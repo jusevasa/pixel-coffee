@@ -108,6 +108,19 @@ describe('transactions', () => {
     expect(await stockOf(app, 'tinto-espacial')).toBe(6);
   });
 
+  it('POST twice with the same key and fresh consent tokens returns the first id', async () => {
+    const key = randomUUID();
+    const first = await post(key, body(tintoId));
+    const fresh = body(tintoId);
+    fresh.payment.acceptanceToken = 'dddd.eeee.ffff';
+    fresh.payment.personalAuthToken = 'gggg.hhhh.iiii';
+    const second = await post(key, fresh);
+    expect(second.status).toBe(201);
+    expect(second.body.id).toBe(first.body.id);
+    expect(gateway.chargeCalls).toHaveLength(1);
+    expect(await stockOf(app, 'tinto-espacial')).toBe(6);
+  });
+
   it('POST with the same key and another body returns 422 IDEMPOTENCY_CONFLICT', async () => {
     const key = randomUUID();
     await post(key, body(tintoId));

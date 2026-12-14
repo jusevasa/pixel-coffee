@@ -71,7 +71,7 @@ Si falta una variable obligatoria o tiene un valor inválido, el backend no arra
 
 ## Arquitectura
 
-El backend (`backend/`) es un monorepo de pnpm con NestJS 11, TypeScript estricto, TypeORM y PostgreSQL. Sigue arquitectura hexagonal por módulos:
+El repositorio es un monorepo de pnpm y `backend/` es uno de sus paquetes: NestJS 11, TypeScript estricto, TypeORM y PostgreSQL. Sigue arquitectura hexagonal por módulos:
 
 - **Dominio:** funciones y tipos puros, sin NestJS ni TypeORM.
 - **Aplicación:** casos de uso que solo dependen del dominio y de puertos (interfaces).
@@ -201,7 +201,7 @@ erDiagram
   }
   assigned_copies {
     uuid transaction_id FK
-    uuid product_id PK
+    uuid product_id PK, FK
     integer copy_number PK
   }
 ```
@@ -226,12 +226,12 @@ stateDiagram-v2
   PENDING --> VOIDED: Wompi anula, libera el stock
   PENDING --> ERROR: error del cobro, libera el stock
   PENDING --> EXPIRED: pasan 15 minutos, libera el stock
-  EXPIRED --> APPROVED: Wompi aprueba tarde
+  EXPIRED --> APPROVED: el webhook de Wompi informa la aprobación tarde
 ```
 
 Toda transición es un `UPDATE` condicional sobre el estado actual (`APPROVED` acepta `PENDING` y `EXPIRED`; los demás solo `PENDING`). Procesar dos veces el mismo resultado, sea por consulta, webhook o tarea automática, no repite efectos.
 
-La transacción se confirma por tres caminos que terminan en el mismo caso de uso:
+La transacción se confirma por tres caminos que terminan en el mismo caso de uso. El paso de `EXPIRED` a `APPROVED` solo lo aplica el webhook de Wompi; la consulta del `GET` y la tarea automática solo miran transacciones `PENDING`:
 
 1. `GET /transactions/:id`: si sigue `PENDING`, el backend le pregunta a Wompi antes de responder.
 2. La tarea automática, cada minuto.
@@ -255,11 +255,11 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 
 Reglas de negocio: cantidad de 1 a 5, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 
-Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` devuelve la transacción existente sin cobrar de nuevo.
+Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
 
 En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request.
 
-Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (más estricto al crear transacciones y en el webhook), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
+Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (10 al crear transacciones, 30 al cotizar, 60 en el webhook y 20 al pedir tokens de aceptación), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
 
 ## Tests y cobertura
 
@@ -279,17 +279,17 @@ Resultados de la última corrida:
 
 | Medida | Resultado | Umbral |
 |---|---|---|
-| Líneas | 96,04 % | 80 % |
-| Funciones | 96,72 % | 80 % |
-| Ramas | 90,1 % | 75 % |
-| Sentencias | 95,47 % | sin umbral |
+| Líneas | 96,08 % | 80 % |
+| Funciones | 96,75 % | 80 % |
+| Ramas | 90,14 % | 75 % |
+| Sentencias | 95,51 % | sin umbral |
 
 | Suite | Archivos | Tests |
 |---|---|---|
-| Unitarias | 25 | 183 |
-| Integración (PostgreSQL) | 4 | 27 |
-| e2e (Supertest) | 8 | 71 |
-| Total | 37 | 281 |
+| Unitarias | 25 | 189 |
+| Integración (PostgreSQL) | 5 | 31 |
+| e2e (Supertest) | 8 | 73 |
+| Total | 38 | 293 |
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 
@@ -308,11 +308,11 @@ El script tokeniza la tarjeta `4242424242424242` en Wompi, compra una copia de M
 ## Decisiones
 
 - **Copia numerada:** el "producto asignado" es una copia concreta de la edición. Al aprobarse el pago se asignan las siguientes copias libres en orden desde `products.next_copy_number` (con tres vendidas de diez, una compra de dos recibe la #4 y la #5). La llave primaria `(product_id, copy_number)` garantiza que ninguna se repita.
-- **Reserva de 15 minutos:** como un boleto de cine, el stock queda apartado mientras se paga. Si el pago no se completa, la reserva vence y la copia vuelve a estar disponible. Una transacción `EXPIRED` todavía puede pasar a `APPROVED` si Wompi aprueba tarde.
+- **Reserva de 15 minutos:** como un boleto de cine, el stock queda apartado mientras se paga. Si el pago no se completa, la reserva vence y la copia vuelve a estar disponible. Una transacción `EXPIRED` todavía puede pasar a `APPROVED` si Wompi aprueba tarde, y solo el webhook aplica ese paso.
 - **Tokens de aceptación de un solo uso:** Wompi rechaza con 422 un `acceptance_token` ya usado, así que el backend no los cachea y el cliente pide unos nuevos antes de cada intento de compra.
-- **`Idempotency-Key`:** `POST /transactions` exige un uuid v4 en este header. Repetir la misma clave con el mismo cuerpo devuelve la misma transacción sin reservar ni cobrar de nuevo. La misma clave con otro cuerpo (se compara un sha256 del cuerpo, `request_fingerprint`) responde 422.
+- **`Idempotency-Key`:** `POST /transactions` exige un uuid v4 en este header. Repetir la misma clave con la misma compra devuelve la misma transacción sin reservar ni cobrar de nuevo. La misma clave con otra compra (se compara un sha256 del cuerpo sin los tokens de aceptación, `request_fingerprint`) responde 422. Los tokens son de un solo uso y cambian en cada intento, por eso no cuentan.
 - **Comercio compartido y webhook:** las llaves del sandbox son de un comercio que usan muchas personas, y su URL de eventos se configura en el panel de Wompi, así que no se puede apuntar a este servidor. El endpoint `/webhooks/wompi` está implementado y probado: verifica la firma (`signature.checksum` contra `WOMPI_EVENTS_SECRET`) y, además, confirma el estado consultando a Wompi por el id firmado, en lugar de fiarse solo del cuerpo del evento. Una firma inválida responde 401.
-- **Reconciliador:** una tarea programada cada minuto toma con `FOR UPDATE SKIP LOCKED` las transacciones `PENDING` de más de 30 s, consulta a Wompi por id (o por referencia si no hay id) y llama al mismo caso de uso de cierre. Después vence las reservas de más de 15 minutos. Si el cobro no respondió (timeout o 5xx), la transacción sigue `PENDING` y no se marca como fallida, porque Wompi pudo haberla creado. No hay reintento automático del cobro, para no arriesgar un doble cobro.
+- **Reconciliador:** una tarea programada cada minuto toma las transacciones `PENDING` de más de 30 s y consulta primero a Wompi por cada una (por id, o por referencia si no hay id). Si Wompi devuelve un estado final, la cierra con el mismo caso de uso de cierre. Si Wompi no tiene la transacción o sigue `PENDING` y la reserva ya venció, la expira. Si Wompi responde con error, salta esa orden y la reintenta el minuto siguiente; la transacción sigue `PENDING` y no se marca como fallida, porque Wompi pudo haberla creado. Un guard evita que dos corridas se solapen. No hay reintento automático del cobro, para no arriesgar un doble cobro.
 - **Aprobado sin stock:** si una transacción `EXPIRED` se aprueba tarde y entretanto la edición se agotó, el pago ya está hecho. La transacción queda `APPROVED` con `needs_review = true`, la entrega queda `CANCELLED` con el motivo `OUT_OF_STOCK_AFTER_PAYMENT` y no se asigna ninguna copia. Es un caso extremo que requiere intervención manual (contactar al comprador).
 - **Usuarios de base de datos:** la app se conecta como `pixel_app`, que no es dueño del esquema; migraciones y seed corren como `pixel`.
 - **Cabecera de origen:** con `ORIGIN_VERIFY_SECRET` definido, la API rechaza con 403 lo que no traiga `X-Origin-Verify`. Está pensado para el tramo CloudFront a servidor en el despliegue.

@@ -14,7 +14,7 @@ const CARD_BRANDS: readonly CardBrand[] = ['VISA', 'MASTERCARD'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const PHONE_PATTERN = /^3\d{9}$/;
 const LAST4_PATTERN = /^\d{4}$/;
-const NAME_PATTERN = /^[\p{L}][\p{L} .'-]*$/u;
+const NAME_PATTERN = /^[\p{L}][\p{L} .'\u2019-]*$/u;
 const MAX_EMAIL_LENGTH = 254;
 
 export function parseEmail(raw: string): Result<string, string> {
@@ -59,7 +59,7 @@ export function parseLast4(raw: string): Result<string, string> {
 }
 
 export function parseFullName(raw: string): Result<string, string> {
-  const value = raw.trim();
+  const value = raw.normalize('NFC').trim();
   if (value.length < 3 || value.length > 120 || !NAME_PATTERN.test(value)) {
     return err('Nombre inválido');
   }

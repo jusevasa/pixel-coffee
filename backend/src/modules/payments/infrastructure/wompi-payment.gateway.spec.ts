@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { AppConfig } from '../../../config/env';
 import { ChargeRequest } from '../application/payment-gateway.port';
 import { WompiPaymentGateway } from './wompi-payment.gateway';
@@ -62,6 +63,15 @@ const charge: ChargeRequest = {
 };
 
 describe('WompiPaymentGateway', () => {
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('charge sends the signed body with the private key', async () => {
     const { fetchFn, calls } = fakeFetch(() => jsonResponse(201, transactionBody));
     const gateway = new WompiPaymentGateway(config, fetchFn);

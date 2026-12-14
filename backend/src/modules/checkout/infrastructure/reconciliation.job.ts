@@ -14,7 +14,7 @@ export class ReconciliationJob {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  @Cron(CronExpression.EVERY_MINUTE)
+  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
   async run(): Promise<void> {
     if (!this.config.reconciliationEnabled) return;
     const { resolved, expired, skipped } = await this.reconcile.execute(this.clock.now());

@@ -120,6 +120,19 @@ describe('CreateTransactionUseCase', () => {
     expect(stock()).toBe(6);
   });
 
+  it('create with the same key and fresh consent tokens returns the same transaction without charging again', async () => {
+    const first = await run();
+    const retry = validInput();
+    retry.payment.acceptanceToken = 'fresh.acceptance.token';
+    retry.payment.personalAuthToken = 'fresh.personal.token';
+    const second = await run(retry);
+    expect(first.ok && second.ok && second.value.transaction.id).toBe(
+      first.ok ? first.value.transaction.id : '',
+    );
+    expect(gateway.chargeCalls).toHaveLength(1);
+    expect(stock()).toBe(6);
+  });
+
   it('create with the same key and a different body returns IdempotencyConflict', async () => {
     await run();
     const result = await run({ ...validInput(), quantity: 2 });
