@@ -1,16 +1,16 @@
 import { DataSource } from 'typeorm';
-import { appDataSource, ownerTestDataSource, resetTestDb } from '../../../../test/support/test-db';
 import {
   buildProduct,
   describeStoreContract,
   NOW,
   readStock,
-  seedTransaction,
   StoreHandle,
+  seedTransaction,
 } from '../../../../test/support/store-contract';
+import { appDataSource, ownerTestDataSource, resetTestDb } from '../../../../test/support/test-db';
+import { ok } from '../../../shared/result';
 import { ProductRecord } from '../../catalog/domain/product';
 import { ProductOrmEntity } from '../../catalog/infrastructure/product.orm-entity';
-import { ok } from '../../../shared/result';
 import {
   AssignedCopyOrmEntity,
   CustomerOrmEntity,

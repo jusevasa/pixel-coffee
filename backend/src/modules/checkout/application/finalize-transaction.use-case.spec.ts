@@ -1,6 +1,3 @@
-import { ProductRecord } from '../../catalog/domain/product';
-import { AppErrors } from '../../../shared/app-error';
-import { err, ok } from '../../../shared/result';
 import { FakeCheckoutStore } from '../../../../test/fakes/fake-checkout-store';
 import { FixedClock } from '../../../../test/fakes/fixed-clock';
 import {
@@ -8,6 +5,9 @@ import {
   buildNewTransaction,
   buildProduct,
 } from '../../../../test/support/store-contract';
+import { AppErrors } from '../../../shared/app-error';
+import { err, ok } from '../../../shared/result';
+import { ProductRecord } from '../../catalog/domain/product';
 import { GatewayTransaction } from '../../payments/application/payment-gateway.port';
 import { FinalizeTransactionUseCase, Outcome } from './finalize-transaction.use-case';
 

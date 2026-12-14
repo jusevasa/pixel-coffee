@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
+import { ForbiddenException } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 function safeEqual(a: string, b: string): boolean {
@@ -10,10 +10,16 @@ function safeEqual(a: string, b: string): boolean {
 
 export function originVerifyMiddleware(secret: string | null) {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    if (secret === null) return next();
+    if (secret === null) {
+      next();
+      return;
+    }
     const header = req.headers['x-origin-verify'];
     const provided = typeof header === 'string' ? header : '';
-    if (!safeEqual(provided, secret)) return next(new ForbiddenException());
+    if (!safeEqual(provided, secret)) {
+      next(new ForbiddenException());
+      return;
+    }
     next();
   };
 }

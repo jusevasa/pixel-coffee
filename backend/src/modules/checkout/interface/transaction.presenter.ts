@@ -1,10 +1,10 @@
-import { OrderAmounts } from '../domain/pricing';
-import { CITIES, CardBrand, CityCode } from '../domain/values';
-import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
-import { maskEmail } from '../domain/masking';
 import { joinUrl } from '../../catalog/interface/product.presenter';
-import { Quote } from '../application/quote-transaction.use-case';
 import { TransactionDetails } from '../application/checkout-store.port';
+import { Quote } from '../application/quote-transaction.use-case';
+import { maskEmail } from '../domain/masking';
+import { OrderAmounts } from '../domain/pricing';
+import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
+import { CardBrand, CITIES, CityCode } from '../domain/values';
 
 export interface TransactionView {
   id: string;

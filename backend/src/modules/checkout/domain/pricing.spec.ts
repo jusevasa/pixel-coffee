@@ -1,5 +1,5 @@
-import { parseCity } from './values';
 import { priceOrder } from './pricing';
+import { parseCity } from './values';
 
 describe('priceOrder', () => {
   it('prices 2 copies to Medellín', () => {

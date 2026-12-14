@@ -1,8 +1,8 @@
-import { Result, err, ok } from '../../../shared/result';
+import { err, ok, Result } from '../../../shared/result';
 import { CITIES, City } from './cities';
 
-export type { CityCode, City } from './cities';
-export { CITIES, BASE_FEE_IN_CENTS } from './cities';
+export type { City, CityCode } from './cities';
+export { BASE_FEE_IN_CENTS, CITIES } from './cities';
 
 export type CardBrand = 'VISA' | 'MASTERCARD';
 

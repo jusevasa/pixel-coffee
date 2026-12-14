@@ -43,29 +43,29 @@ Para comprobar que las llaves de Wompi funcionan: `pnpm --filter backend wompi:c
 
 Todas viven en el `.env` de la raíz. `.env.example` trae los nombres con valores locales o vacíos; nunca se suben llaves reales.
 
-| Variable | Obligatoria | Por defecto | Descripción |
-|---|---|---|---|
-| `NODE_ENV` | no | `development` | `development`, `test` o `production`. |
-| `PORT` | no | `3000` | Puerto HTTP de la API. |
-| `DB_HOST` | no | `localhost` | Host de PostgreSQL. |
-| `DB_PORT` | no | `5433` | Puerto de PostgreSQL. |
-| `DB_USER` | sí | | Usuario de la app (`pixel_app` en local). |
-| `DB_PASSWORD` | sí | | Contraseña del usuario de la app. |
-| `DB_NAME` | sí | | Nombre de la base. |
-| `DB_SSL` | no | `false` | Activa TLS hacia la base. |
-| `DB_SSL_CA_PATH` | no | vacío | Ruta del certificado de la autoridad certificadora de la base. |
-| `DB_MIGRATION_USER` | para `db:migrate` y `db:seed` | | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local). |
-| `DB_MIGRATION_PASSWORD` | para `db:migrate` y `db:seed` | | Contraseña del usuario de migraciones. |
-| `WOMPI_API_URL` | no | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi. |
-| `WOMPI_PUBLIC_KEY` | sí | | Llave pública del sandbox. |
-| `WOMPI_PRIVATE_KEY` | sí | | Llave privada del sandbox. |
-| `WOMPI_INTEGRITY_SECRET` | sí | | Secreto para la firma de integridad de cada cobro. |
-| `WOMPI_EVENTS_SECRET` | sí | | Secreto para verificar la firma de los webhooks. |
-| `MEDIA_BASE_URL` | no | `/media` | Prefijo con el que la API arma las `imageUrl`. |
-| `SERVE_MEDIA` | no | `false` (`true` en `.env.example`) | La API sirve `media/` en `/media`. |
-| `ORIGIN_VERIFY_SECRET` | no | vacío | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403. |
-| `TRUST_PROXY` | no | `false` | Confía en el primer proxy para la IP del cliente. |
-| `RECONCILIATION_ENABLED` | no | `true` (`false` con `NODE_ENV=test`) | Activa la tarea automática que concilia pagos pendientes. |
+| Variable                 | Obligatoria                   | Por defecto                               | Descripción                                                                                                    |
+| ------------------------ | ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`               | no                            | `development`                             | `development`, `test` o `production`.                                                                          |
+| `PORT`                   | no                            | `3000`                                    | Puerto HTTP de la API.                                                                                         |
+| `DB_HOST`                | no                            | `localhost`                               | Host de PostgreSQL.                                                                                            |
+| `DB_PORT`                | no                            | `5433`                                    | Puerto de PostgreSQL.                                                                                          |
+| `DB_USER`                | sí                            |                                           | Usuario de la app (`pixel_app` en local).                                                                      |
+| `DB_PASSWORD`            | sí                            |                                           | Contraseña del usuario de la app.                                                                              |
+| `DB_NAME`                | sí                            |                                           | Nombre de la base.                                                                                             |
+| `DB_SSL`                 | no                            | `false`                                   | Activa TLS hacia la base.                                                                                      |
+| `DB_SSL_CA_PATH`         | no                            | vacío                                     | Ruta del certificado de la autoridad certificadora de la base.                                                 |
+| `DB_MIGRATION_USER`      | para `db:migrate` y `db:seed` |                                           | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                    |
+| `DB_MIGRATION_PASSWORD`  | para `db:migrate` y `db:seed` |                                           | Contraseña del usuario de migraciones.                                                                         |
+| `WOMPI_API_URL`          | no                            | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi.                                                                                             |
+| `WOMPI_PUBLIC_KEY`       | sí                            |                                           | Llave pública del sandbox.                                                                                     |
+| `WOMPI_PRIVATE_KEY`      | sí                            |                                           | Llave privada del sandbox.                                                                                     |
+| `WOMPI_INTEGRITY_SECRET` | sí                            |                                           | Secreto para la firma de integridad de cada cobro.                                                             |
+| `WOMPI_EVENTS_SECRET`    | sí                            |                                           | Secreto para verificar la firma de los webhooks.                                                               |
+| `MEDIA_BASE_URL`         | no                            | `/media`                                  | Prefijo con el que la API arma las `imageUrl`.                                                                 |
+| `SERVE_MEDIA`            | no                            | `false` (`true` en `.env.example`)        | La API sirve `media/` en `/media`.                                                                             |
+| `ORIGIN_VERIFY_SECRET`   | no                            | vacío                                     | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403. |
+| `TRUST_PROXY`            | no                            | `false`                                   | Confía en el primer proxy para la IP del cliente.                                                              |
+| `RECONCILIATION_ENABLED` | no                            | `true` (`false` con `NODE_ENV=test`)      | Activa la tarea automática que concilia pagos pendientes.                                                      |
 
 Si falta una variable obligatoria o tiene un valor inválido, el backend no arranca y lista todos los problemas juntos.
 
@@ -241,17 +241,17 @@ La transacción se confirma por tres caminos que terminan en el mismo caso de us
 
 Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está en [`/api/docs`](http://localhost:3000/api/docs) y la colección de Postman en [`docs/postman/pixel-coffee.postman_collection.json`](docs/postman/pixel-coffee.postman_collection.json), con el entorno [`docs/postman/pixel-coffee.local.postman_environment.json`](docs/postman/pixel-coffee.local.postman_environment.json).
 
-| Método | Ruta | Uso |
-|---|---|---|
-| GET | `/api/v1/health` | Salud de la app y de la base. |
-| GET | `/api/v1/products` | Catálogo con stock e `imageUrl`. |
-| GET | `/api/v1/products/:slug` | Detalle de una obra. |
-| GET | `/api/v1/delivery/cities` | Ciudades con su tarifa de envío y la tarifa base. |
-| GET | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi. |
-| POST | `/api/v1/transactions/quote` | Calcula subtotal, tarifa base, envío y total, sin crear nada. |
-| POST | `/api/v1/transactions` | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4). |
-| GET | `/api/v1/transactions/:id` | Estado de la transacción, con entrega, copias asignadas y cliente enmascarado. |
-| POST | `/api/v1/webhooks/wompi` | Eventos `transaction.updated` de Wompi, con firma verificada. |
+| Método | Ruta                                 | Uso                                                                               |
+| ------ | ------------------------------------ | --------------------------------------------------------------------------------- |
+| GET    | `/api/v1/health`                     | Salud de la app y de la base.                                                     |
+| GET    | `/api/v1/products`                   | Catálogo con stock e `imageUrl`.                                                  |
+| GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                              |
+| GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                 |
+| GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                          |
+| POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                     |
+| POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4). |
+| GET    | `/api/v1/transactions/:id`           | Estado de la transacción, con entrega, copias asignadas y cliente enmascarado.    |
+| POST   | `/api/v1/webhooks/wompi`             | Eventos `transaction.updated` de Wompi, con firma verificada.                     |
 
 Reglas de negocio: cantidad de 1 a 5, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 
@@ -272,24 +272,26 @@ pnpm --filter backend test -- --testPathPatterns <patrón>
 
 - `pnpm test`: pruebas de los scripts y de `media/`, y las tres suites del backend (unitarias, integración y e2e). Las de integración y e2e usan la base `pixel_coffee_test`, que crea `db:up`.
 - `pnpm run test:cov`: las tres suites en serie con cobertura combinada. Falla si las líneas o las funciones bajan de 80 % o las ramas de 75 %.
+- `pnpm run lint`: Biome (formato, reglas y orden de imports) en todo el repositorio, y `tsc --noEmit` para los tipos del backend y de `media/`.
+- `pnpm run format`: aplica el formato de Biome y los arreglos seguros.
 - `pnpm run verify`: lint, chequeo de comentarios, tests, cobertura y `pnpm audit --audit-level high`.
 - Para correr solo algunos archivos: `pnpm --filter backend test -- --testPathPatterns checkout`.
 
 Resultados de la última corrida:
 
-| Medida | Resultado | Umbral |
-|---|---|---|
-| Líneas | 96,08 % | 80 % |
-| Funciones | 96,75 % | 80 % |
-| Ramas | 90,14 % | 75 % |
-| Sentencias | 95,51 % | sin umbral |
+| Medida     | Resultado | Umbral     |
+| ---------- | --------- | ---------- |
+| Líneas     | 96,08 %   | 80 %       |
+| Funciones  | 96,75 %   | 80 %       |
+| Ramas      | 90,14 %   | 75 %       |
+| Sentencias | 95,51 %   | sin umbral |
 
-| Suite | Archivos | Tests |
-|---|---|---|
-| Unitarias | 25 | 189 |
-| Integración (PostgreSQL) | 5 | 31 |
-| e2e (Supertest) | 8 | 73 |
-| Total | 38 | 293 |
+| Suite                    | Archivos | Tests |
+| ------------------------ | -------- | ----- |
+| Unitarias                | 25       | 189   |
+| Integración (PostgreSQL) | 5        | 31    |
+| e2e (Supertest)          | 8        | 73    |
+| Total                    | 38       | 293   |
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 

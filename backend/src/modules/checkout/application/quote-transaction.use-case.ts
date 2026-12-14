@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError, AppErrors } from '../../../shared/app-error';
-import { Result, andThen, andThenAsync, err, ok, validateAll } from '../../../shared/result';
+import { andThen, andThenAsync, err, ok, Result, validateAll } from '../../../shared/result';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,

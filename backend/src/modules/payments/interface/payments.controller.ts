@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { ApiErrorResponse } from '../../../shared/http/api-error.dto';
 import { unwrapResult } from '../../../shared/http/result-to-http';
 import { GetAcceptanceTokensUseCase } from '../application/get-acceptance-tokens.use-case';
