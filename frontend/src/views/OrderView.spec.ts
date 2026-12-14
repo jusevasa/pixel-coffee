@@ -157,4 +157,42 @@ describe('OrderView', () => {
     expect(store.state.checkout.delivery).toEqual(kept);
     expect(store.state.payment.transactionId).toBeNull();
   });
+
+  it('does not start polling when it unmounts while the first fetch is in flight', async () => {
+    let release: (value: ReturnType<typeof aTransactionView>) => void = () => undefined;
+    const getTransaction = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    expect(getTransaction).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    release(aTransactionView({ status: 'PENDING' }));
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(getTransaction).toHaveBeenCalledTimes(1);
+    expect(store.state.payment.polling).not.toBe('polling');
+  });
+
+  it('never polls the old id when the route id changes during the first fetch', async () => {
+    const releases: Record<string, (value: ReturnType<typeof aTransactionView>) => void> = {};
+    const getTransaction = vi.fn().mockImplementation(
+      (id: string) =>
+        new Promise((resolve) => {
+          releases[id] = resolve;
+        }),
+    );
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    await router.push('/pedidos/t2');
+    await flushPromises();
+    releases.t2?.(aTransactionView({ id: 't2', status: 'DECLINED' }));
+    await flushPromises();
+    releases.t1?.(aTransactionView({ id: 't1', status: 'PENDING' }));
+    await vi.advanceTimersByTimeAsync(20000);
+    const ids = getTransaction.mock.calls.map((call) => call[0]);
+    expect(ids.filter((item) => item === 't1')).toHaveLength(1);
+    expect(wrapper.text()).toContain('Pago rechazado');
+  });
 });
