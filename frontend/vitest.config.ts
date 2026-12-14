@@ -1,12 +1,12 @@
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config.ts';
 
+const nodeSpecs = ['src/domain/**/*.spec.ts', 'src/services/**/*.spec.ts'];
+
 export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      environment: 'jsdom',
-      include: ['src/**/*.spec.ts'],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,vue}'],
@@ -14,6 +14,21 @@ export default mergeConfig(
         reporter: ['text', ['lcov', { projectRoot: '..' }]],
         thresholds: { lines: 80, functions: 80, branches: 75 },
       },
+      projects: [
+        {
+          extends: true,
+          test: { name: 'node', environment: 'node', include: nodeSpecs },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'jsdom',
+            environment: 'jsdom',
+            include: ['src/**/*.spec.ts'],
+            exclude: nodeSpecs,
+          },
+        },
+      ],
     },
   }),
 );
