@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 
@@ -53,7 +54,7 @@ async function onOpenChange(value: boolean) {
         <DialogDescription>Enviamos a toda Colombia. El costo depende de la ciudad.</DialogDescription>
       </DialogHeader>
       <div v-if="!loaded && failed" class="flex flex-col items-start gap-3">
-        <p class="text-sm">No pudimos cargar las tarifas</p>
+        <p class="text-sm">{{ FAILURE_COPY.loadDelivery.fallback }}</p>
         <Button type="button" data-testid="shipping-retry" @click="load">Reintentar</Button>
       </div>
       <p v-else-if="!loaded" class="text-sm">Cargando tarifas…</p>

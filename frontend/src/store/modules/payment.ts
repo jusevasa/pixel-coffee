@@ -1,15 +1,17 @@
-import type { ActionContext, Module } from 'vuex';
+import type { Module } from 'vuex';
 import { parseExpiry } from '@/domain/card/card-expiry';
 import { detectBrand, normalizeCardNumber } from '@/domain/card/card-number';
-import type { DeliveryField } from '@/domain/delivery/delivery.types';
 import { normalizePhone } from '@/domain/delivery/phone';
-import type { FieldErrors } from '@/domain/field-errors.types';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { ApiError } from '@/services/api/api.error';
-import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
+import { describeFailure } from '@/services/errors/describe-failure';
+import { errorCodeOf } from '@/services/errors/error-code-of';
 import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
 import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { TransactionView } from '@/services/types/transaction-view';
+import { PAY_ERROR_REACTIONS } from '@/store/modules/pay-error-reactions.map';
+import type { PaymentCtx } from '@/store/modules/payment.types';
 import type { CardMeta } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
 import type { RootState } from '@/store/types/root-state';
@@ -19,26 +21,7 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_WINDOW_MS = 60_000;
 const MAX_POLLS = 30;
 
-const TOKENIZATION_REJECTED = 'La pasarela de pago no aceptó la tarjeta. Revisa los datos.';
-const TOKENIZATION_UNAVAILABLE = 'No pudimos conectar con la pasarela de pago. Intenta de nuevo.';
-const PAY_FAILED =
-  'No pudimos completar el pago. Puedes intentarlo de nuevo sin riesgo de un doble cobro.';
-const KEY_CONFLICT =
-  'Ya enviamos un pago con estos datos. Deja los datos como estaban para continuar.';
-const OUT_OF_STOCK = 'Se agotaron las copias mientras pagabas. Revisa el stock.';
-const LOAD_ORDER_ERROR = 'No pudimos consultar tu pedido';
-export const LOAD_TERMS_ERROR = 'No pudimos cargar los términos';
-
-const SERVER_FIELDS: Record<string, DeliveryField> = {
-  'customer.email': 'email',
-  'customer.fullName': 'fullName',
-  'customer.phone': 'phone',
-  'delivery.cityCode': 'cityCode',
-  'delivery.addressLine': 'addressLine',
-  'delivery.addressDetail': 'addressDetail',
-};
-
-type Ctx = ActionContext<PaymentState, RootState>;
+type Ctx = PaymentCtx;
 
 function initialPaymentState(): PaymentState {
   return {
@@ -64,15 +47,6 @@ function isNotFound(error: unknown): boolean {
 function markMissing({ state, commit }: Ctx, id: string): void {
   commit('SET_POLLING', 'notFound');
   if (state.transactionId === id) commit('CLEAR_TRANSACTION');
-}
-
-function mapServerFields(fields: Record<string, string>): FieldErrors<DeliveryField> {
-  const mapped: FieldErrors<DeliveryField> = {};
-  for (const [key, message] of Object.entries(fields)) {
-    const target = SERVER_FIELDS[key];
-    if (target) mapped[target] = message;
-  }
-  return mapped;
 }
 
 function buildInput(root: RootState, tokens: AcceptanceTokens): CreateTransactionInput {
@@ -119,38 +93,10 @@ function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<vo
   );
 }
 
-async function handleOutOfStock({ commit, dispatch, rootState }: Ctx): Promise<void> {
-  commit('checkout/SET_STEP', 'product', { root: true });
-  commit('checkout/SET_QUOTE', null, { root: true });
-  await dispatch('ui/closeDetails', undefined, { root: true });
-  await dispatch('ui/queueNotice', OUT_OF_STOCK, { root: true });
-  const slug = rootState.checkout.slug;
-  if (slug) await dispatch('catalog/fetchProduct', slug, { root: true });
-  await dispatch('checkout/setQuantity', rootState.checkout.quantity, { root: true });
-}
-
-async function handleValidation({ commit, dispatch }: Ctx, error: ApiError): Promise<void> {
-  const mapped = mapServerFields(error.fields);
-  if (Object.keys(mapped).length === 0) {
-    commit('SET_ERROR', error.message);
-    return;
-  }
-  commit('checkout/SET_SERVER_ERRORS', mapped, { root: true });
-  commit('checkout/SET_STEP', 'details', { root: true });
-  await dispatch('ui/openDetails', 'delivery', { root: true });
-}
-
 async function handlePayError(ctx: Ctx, error: unknown): Promise<null> {
-  const { commit } = ctx;
-  if (error instanceof ApiError && error.code === 'OUT_OF_STOCK') {
-    await handleOutOfStock(ctx);
-  } else if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
-    await handleValidation(ctx, error);
-  } else if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
-    commit('SET_ERROR', KEY_CONFLICT);
-  } else {
-    commit('SET_ERROR', PAY_FAILED);
-  }
+  const reaction = error instanceof ApiError ? PAY_ERROR_REACTIONS[errorCodeOf(error)] : undefined;
+  if (reaction && error instanceof ApiError) await reaction(ctx, error);
+  else ctx.commit('SET_ERROR', describeFailure('pay', error));
   return null;
 }
 
@@ -248,10 +194,7 @@ async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
     await storeToken(ctx, result.token, meta);
     return true;
   } catch (error) {
-    commit(
-      'SET_ERROR',
-      error instanceof TokenizationRejectedError ? TOKENIZATION_REJECTED : TOKENIZATION_UNAVAILABLE,
-    );
+    commit('SET_ERROR', describeFailure('tokenize', error));
     return false;
   } finally {
     commit('SET_BUSY', null);
@@ -376,7 +319,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
         if (!state.idempotencyKey) commit('SET_IDEMPOTENCY_KEY', deps.newId());
       },
       async loadAcceptanceLinks({ state, commit }) {
-        if (state.error === LOAD_TERMS_ERROR) commit('SET_ERROR', null);
+        if (state.error === FAILURE_COPY.loadTerms.fallback) commit('SET_ERROR', null);
         const [terms, config] = await Promise.allSettled([
           deps.api.getAcceptanceTokens(),
           deps.paymentConfig(),
@@ -386,7 +329,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
           config.status === 'fulfilled' ? config.value.displayName : null,
         );
         if (terms.status === 'fulfilled') commit('SET_ACCEPTANCE', terms.value);
-        else commit('SET_ERROR', LOAD_TERMS_ERROR);
+        else commit('SET_ERROR', FAILURE_COPY.loadTerms.fallback);
       },
       tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
       pay: (ctx) => pay(ctx, deps),
@@ -408,7 +351,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
             return null;
           }
           ctx.commit('SET_POLLING', 'error');
-          ctx.commit('SET_ERROR', LOAD_ORDER_ERROR);
+          ctx.commit('SET_ERROR', FAILURE_COPY.loadOrder.fallback);
           return null;
         }
       },

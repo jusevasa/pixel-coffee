@@ -4,8 +4,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { useAppStore } from '@/store';
-import { LOAD_TERMS_ERROR } from '@/store/modules/payment';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
 const store = useAppStore();
@@ -27,7 +27,7 @@ const cities = computed(() => store.getters['catalog/cities'] as { code: string;
 const acceptance = computed(() => store.state.payment.acceptance);
 const providerName = computed(() => store.state.payment.providerName ?? 'la pasarela de pago');
 const termsFailed = computed(
-  () => !acceptance.value && store.state.payment.error === LOAD_TERMS_ERROR,
+  () => !acceptance.value && store.state.payment.error === FAILURE_COPY.loadTerms.fallback,
 );
 
 onMounted(async () => {
@@ -204,7 +204,7 @@ function retryTerms() {
         </Label>
       </div>
       <p v-if="termsFailed" class="text-xs">
-        No pudimos cargar los términos.
+        {{ FAILURE_COPY.loadTerms.fallback }}.
         <button
           type="button"
           class="underline underline-offset-2 hover:text-primary"

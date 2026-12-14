@@ -154,9 +154,31 @@ describe('checkout module', () => {
     expect(store.state.checkout.step).toBe('product');
     await store.dispatch('checkout/goToSummary');
     expect(store.state.checkout.step).toBe('details');
-    expect(store.state.checkout.quoteError).toBe('Sin stock');
+    expect(store.state.checkout.quoteError).toBe('No hay suficientes copias disponibles');
     await store.dispatch('checkout/goToSummary');
     expect(store.state.checkout.quoteError).toBe('No pudimos calcular el total. Intenta de nuevo.');
+  });
+
+  it('goToSummary shows the quote fallback instead of the backend message for an unmapped code', async () => {
+    const quote = vi
+      .fn()
+      .mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Ocurrió un error inesperado'));
+    const { store } = await ready({ api: fakeApi({ quote }) });
+    await store.dispatch('checkout/updateDelivery', validDelivery);
+    store.commit('payment/SET_CARD_TOKEN', token);
+    await store.dispatch('checkout/goToSummary');
+    expect(store.state.checkout.quoteError).toBe('No pudimos calcular el total. Intenta de nuevo.');
+  });
+
+  it('goToSummary shows the dictionary text for a rate limited quote', async () => {
+    const quote = vi.fn().mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'otro texto'));
+    const { store } = await ready({ api: fakeApi({ quote }) });
+    await store.dispatch('checkout/updateDelivery', validDelivery);
+    store.commit('payment/SET_CARD_TOKEN', token);
+    await store.dispatch('checkout/goToSummary');
+    expect(store.state.checkout.quoteError).toBe(
+      'Demasiadas solicitudes, intenta de nuevo más tarde',
+    );
   });
 
   it('goToSummary reports a failure loading delivery options', async () => {
@@ -252,7 +274,7 @@ describe('restoreFlow', () => {
     expect(store.state.checkout.step).toBe('details');
     expect(store.state.ui.detailsOpen).toBe(true);
     expect(store.state.ui.detailsTab).toBe('delivery');
-    expect(store.state.checkout.quoteError).toBe('Mensaje del servidor');
+    expect(store.state.checkout.quoteError).toBe('No pudimos calcular el total. Intenta de nuevo.');
   });
 
   it('restoreFlow opens the dialog for a restored details step', async () => {
