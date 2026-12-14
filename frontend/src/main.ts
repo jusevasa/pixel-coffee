@@ -3,7 +3,8 @@ import App from '@/App.vue';
 import { loadConfig } from '@/config';
 import { createAppRouter } from '@/router';
 import { createApiClient } from '@/services/api/create-api-client';
-import { createWompiClient } from '@/services/wompi/create-wompi-client';
+import { createCardTokenizer } from '@/services/payments/create-card-tokenizer';
+import { createPaymentConfigLoader } from '@/services/payments/payment-config.loader';
 import { createAppStore, storeKey } from '@/store';
 import { bootTarget } from '@/store/resume/boot-target';
 import './styles.css';
@@ -16,11 +17,13 @@ function safeStorage(): Storage | null {
   }
 }
 
-const config = loadConfig(import.meta.env);
+const config = loadConfig({ VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL });
 const api = createApiClient(config);
+const paymentConfig = createPaymentConfigLoader(() => api.getPaymentConfig());
 const store = createAppStore({
   api,
-  wompi: createWompiClient(config, async () => (await api.getPaymentConfig()).client.encryptionKey),
+  tokenizer: createCardTokenizer(paymentConfig),
+  paymentConfig,
   now: () => new Date(),
   newId: () => crypto.randomUUID(),
   storage: safeStorage(),

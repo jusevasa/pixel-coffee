@@ -47,7 +47,7 @@ describe('DeliveryForm', () => {
     expect(phone.attributes('aria-invalid')).toBeUndefined();
   });
 
-  it('links the Wompi permalinks with rel noopener', async () => {
+  it('links the acceptance permalinks with rel noopener', async () => {
     const { wrapper, store } = await renderForm();
     await store.dispatch('payment/loadAcceptanceLinks');
     await flushPromises();
@@ -61,7 +61,25 @@ describe('DeliveryForm', () => {
       expect(link.attributes('rel')).toBe('noopener noreferrer');
     }
     expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
+      'autorización de datos personales de Wompi',
+    );
+  });
+
+  it('names the provider in the acceptance text', async () => {
+    const { wrapper, store } = await renderForm();
+    store.commit('payment/SET_PROVIDER_NAME', 'Wompi');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
       'Acepto los términos y condiciones y la autorización de datos personales de Wompi',
+    );
+  });
+
+  it('falls back to a neutral name', async () => {
+    const { wrapper, store } = await renderForm();
+    store.commit('payment/SET_PROVIDER_NAME', null);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
+      'Acepto los términos y condiciones y la autorización de datos personales de la pasarela de pago',
     );
   });
 

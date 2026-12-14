@@ -76,7 +76,8 @@ describe('SummarySheet', () => {
     expect(text).toContain('Cra. 7 # 72-41, Apto 502, Bogotá');
     expect(text).toContain('laura@example.com');
     expect(wrapper.get('[data-testid="summary-pay"]').text()).toBe('Pagar $101.000');
-    expect(text).toContain('Pago procesado por Wompi · modo sandbox');
+    expect(text).not.toContain('Wompi');
+    expect(text).not.toContain('sandbox');
   });
 
   it('shows the quote total even when it does not match the sum of its parts', async () => {

@@ -13,6 +13,13 @@ describe('App', () => {
     expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
   });
 
+  it('renders the catalog when the payment config fails', async () => {
+    const { store } = aStore({ paymentConfig: vi.fn().mockRejectedValue(new Error('down')) });
+    const { wrapper } = await renderWithStore(App, { route: '/', store });
+    expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
+    expect(wrapper.text()).toContain('Aurora');
+  });
+
   it('renders the product view', async () => {
     const { wrapper } = await renderWithStore(App, { route: '/obras/aurora' });
     expect(wrapper.find('h1').text()).toBe('Aurora');

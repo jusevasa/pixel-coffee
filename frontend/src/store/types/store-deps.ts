@@ -1,9 +1,11 @@
 import type { ApiClient } from '@/services/api/api-client.interface';
-import type { WompiClient } from '@/services/wompi/wompi-client.interface';
+import type { CardTokenizer } from '@/services/payments/card-tokenizer.interface';
+import type { PaymentConfig } from '@/services/types/payment-config';
 
 export interface StoreDeps {
   api: ApiClient;
-  wompi: WompiClient;
+  tokenizer: CardTokenizer;
+  paymentConfig: () => Promise<PaymentConfig>;
   now: () => Date;
   newId: () => string;
   storage: Storage | null;

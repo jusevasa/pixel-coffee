@@ -5,11 +5,7 @@ import { ApiError } from '@/services/api/api.error';
 import { createApiClient } from '@/services/api/create-api-client';
 import { NetworkError } from '@/services/api/network.error';
 
-const config: AppConfig = {
-  apiBaseUrl: '/api/v1',
-  wompiApiUrl: 'https://w.example/v1',
-  wompiPublicKey: 'pub_test_x',
-};
+const config: AppConfig = { apiBaseUrl: '/api/v1' };
 
 interface Call {
   url: string;

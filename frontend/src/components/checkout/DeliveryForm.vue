@@ -25,6 +25,7 @@ const errors = computed(
 );
 const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
 const acceptance = computed(() => store.state.payment.acceptance);
+const providerName = computed(() => store.state.payment.providerName ?? 'la pasarela de pago');
 const termsFailed = computed(
   () => !acceptance.value && store.state.payment.error === LOAD_TERMS_ERROR,
 );
@@ -195,10 +196,10 @@ function retryTerms() {
             <a :href="acceptance.acceptancePermalink" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">términos y condiciones</a>
             y la
             <a :href="acceptance.personalAuthPermalink" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">autorización de datos personales</a>
-            de Wompi
+            de {{ providerName }}
           </template>
           <template v-else>
-            Acepto los términos y condiciones y la autorización de datos personales de Wompi
+            Acepto los términos y condiciones y la autorización de datos personales de {{ providerName }}
           </template>
         </Label>
       </div>

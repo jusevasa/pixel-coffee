@@ -117,7 +117,6 @@ function editDetails() {
       <Button type="button" size="lg" class="w-full" data-testid="summary-pay" :disabled="paying" @click="pay">
         {{ paying ? 'Procesando…' : `Pagar ${formatCop(quote.totalInCents)}` }}
       </Button>
-      <p class="text-center text-xs md:text-paper">Pago procesado por Wompi · modo sandbox</p>
     </div>
   </section>
 </template>
