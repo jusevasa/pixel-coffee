@@ -5,6 +5,7 @@ import { aTransactionView } from '@tests/support/factories/transaction-view.fact
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import OrderView from '@/views/OrderView.vue';
 
 function buttonByText(
@@ -72,7 +73,7 @@ describe('OrderView', () => {
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
     await router.push('/pedidos/t2');
     await flushPromises();
-    expect(getTransaction).toHaveBeenLastCalledWith('t2');
+    expect(getTransaction).toHaveBeenLastCalledWith('t2', { signal: expect.any(AbortSignal) });
     expect(store.state.payment.transactionId).toBe('t2');
     expect(wrapper.text()).toContain('Pago rechazado');
   });
@@ -224,5 +225,26 @@ describe('OrderView', () => {
     const ids = getTransaction.mock.calls.map((call) => call[0]);
     expect(ids.filter((item) => item === 't1')).toHaveLength(1);
     expect(wrapper.text()).toContain('Pago rechazado');
+  });
+
+  it('unmounting aborts the pending getTransaction signal', async () => {
+    const signals: AbortSignal[] = [];
+    const getTransaction = vi.fn().mockImplementation(
+      (_id: string, options?: { signal?: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          const signal = options?.signal as AbortSignal;
+          signals.push(signal);
+          signal.addEventListener('abort', () => reject(new RequestAbortedError()));
+        }),
+    );
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    expect(signals[0].aborted).toBe(false);
+    wrapper.unmount();
+    await flushPromises();
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+    expect(getTransaction).toHaveBeenCalledTimes(1);
+    expect(store.state.payment.polling).not.toBe('error');
+    expect(store.state.payment.error).toBeNull();
   });
 });

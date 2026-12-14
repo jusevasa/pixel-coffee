@@ -8,6 +8,7 @@ import { aTransactionView } from '@tests/support/factories/transaction-view.fact
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import ProductView from '@/views/ProductView.vue';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -179,7 +180,7 @@ describe('ProductView', () => {
   it('restores a half-done flow for the same slug', async () => {
     const storage = memoryStorage();
     const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', 'aurora');
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
     await first.dispatch('checkout/selectProduct', aProduct());
     await first.dispatch('checkout/startDetails');
 
@@ -245,7 +246,7 @@ describe('ProductView', () => {
   it('a restored quantity of 3 with stock 1 shows 1', async () => {
     const storage = memoryStorage();
     const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', 'aurora');
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
     await first.dispatch('checkout/selectProduct', aProduct());
     await first.dispatch('checkout/setQuantity', 3);
 
@@ -287,7 +288,7 @@ describe('ProductView', () => {
   it('shows the quote error in the reopened dialog when the restored summary cannot be quoted', async () => {
     const storage = memoryStorage();
     const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', 'aurora');
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
     await first.dispatch('checkout/selectProduct', aProduct());
     await first.dispatch('checkout/updateDelivery', delivery);
     first.commit('payment/SET_CARD_TOKEN', 'tok_1');
@@ -319,7 +320,7 @@ describe('ProductView', () => {
       createTransaction: vi.fn().mockReturnValue(new Promise(() => undefined)),
     });
     const first = aStore({ api: firstApi, storage }).store;
-    await first.dispatch('catalog/fetchProduct', 'aurora');
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
     await first.dispatch('checkout/selectProduct', aProduct());
     await first.dispatch('checkout/updateDelivery', delivery);
     first.commit('payment/SET_CARD_TOKEN', 'tok_1');
@@ -347,5 +348,51 @@ describe('ProductView', () => {
     expect(quote).not.toHaveBeenCalled();
     expect(second.state.checkout.step).toBe('result');
     wrapper.unmount();
+  });
+
+  describe('cancellation', () => {
+    function pendingProducts() {
+      const signals: Record<string, AbortSignal> = {};
+      const releases: Record<string, (product: ReturnType<typeof aProduct>) => void> = {};
+      const getProduct = vi.fn().mockImplementation(
+        (slug: string, options?: { signal?: AbortSignal }) =>
+          new Promise((resolve, reject) => {
+            const signal = options?.signal as AbortSignal;
+            signals[slug] = signal;
+            releases[slug] = resolve;
+            signal.addEventListener('abort', () => reject(new RequestAbortedError()));
+          }),
+      );
+      return { getProduct, signals, releases };
+    }
+
+    it('changing the slug aborts the pending load and renders the second product', async () => {
+      const { getProduct, signals, releases } = pendingProducts();
+      const { store } = aStore({ api: fakeApi({ getProduct }) });
+      const { wrapper, router } = await renderWithStore(ProductView, {
+        route: '/obras/aurora',
+        store,
+      });
+      expect(signals.aurora.aborted).toBe(false);
+      await router.push('/obras/luna');
+      await flushPromises();
+      expect(signals.aurora.aborted).toBe(true);
+      releases.luna(aProduct({ id: 'p2', slug: 'luna', name: 'Luna' }));
+      await flushPromises();
+      expect(wrapper.get('h1').text()).toBe('Luna');
+      expect(store.state.catalog.notFound).toBe(false);
+      expect(store.state.checkout.slug).toBe('luna');
+    });
+
+    it('unmounting aborts the pending load and skips the follow-up steps', async () => {
+      const { getProduct, signals } = pendingProducts();
+      const { store } = aStore({ api: fakeApi({ getProduct }) });
+      const { wrapper } = await renderWithStore(ProductView, { route: '/obras/aurora', store });
+      wrapper.unmount();
+      await flushPromises();
+      expect(signals.aurora.aborted).toBe(true);
+      expect(store.state.checkout.productId).toBeNull();
+      expect(store.state.catalog.notFound).toBe(false);
+    });
   });
 });

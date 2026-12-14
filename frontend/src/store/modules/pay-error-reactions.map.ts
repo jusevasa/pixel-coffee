@@ -10,7 +10,7 @@ async function handleOutOfStock({ commit, dispatch, rootState }: PaymentCtx): Pr
   await dispatch('ui/closeDetails', undefined, { root: true });
   await dispatch('ui/queueNotice', FAILURE_COPY.pay.byCode.OUT_OF_STOCK, { root: true });
   const slug = rootState.checkout.slug;
-  if (slug) await dispatch('catalog/fetchProduct', slug, { root: true });
+  if (slug) await dispatch('catalog/fetchProduct', { slug }, { root: true });
   await dispatch('checkout/setQuantity', rootState.checkout.quantity, { root: true });
 }
 

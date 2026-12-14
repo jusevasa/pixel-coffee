@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
@@ -33,21 +33,31 @@ const deliveryLine = computed(() => {
   return `Envío a toda Colombia · Bogotá ${formatCop(bogota.deliveryFeeInCents)} · resto del país ${formatCop(rest)}`;
 });
 
-async function ensureDelivery() {
+async function ensureDelivery(signal: AbortSignal) {
   if (store.state.catalog.delivery) return;
   try {
-    await store.dispatch('catalog/fetchDeliveryOptions');
+    await store.dispatch('catalog/fetchDeliveryOptions', { signal });
   } catch {
     return;
   }
 }
 
-async function load() {
+let controller: AbortController | null = null;
+
+function begin(): AbortController {
+  controller?.abort();
+  controller = new AbortController();
+  return controller;
+}
+
+async function load(signal: AbortSignal) {
   const current = slug.value;
-  await store.dispatch('catalog/fetchProduct', current);
+  await store.dispatch('catalog/fetchProduct', { slug: current, signal });
+  if (signal.aborted) return;
   const loaded = store.getters['catalog/productBySlug'](current);
   if (!store.state.catalog.notFound && loaded && store.state.catalog.status === 'ready') {
     const orderId = await store.dispatch('checkout/restoreFlow', current);
+    if (signal.aborted) return;
     if (orderId) {
       await router.replace({ name: 'order', params: { id: orderId } });
       return;
@@ -55,7 +65,12 @@ async function load() {
     await store.dispatch('checkout/selectProduct', loaded);
     await store.dispatch('checkout/setQuantity', store.state.checkout.quantity);
   }
-  await ensureDelivery();
+  if (signal.aborted) return;
+  await ensureDelivery(signal);
+}
+
+function retry() {
+  return load(begin().signal);
 }
 
 async function showNotice() {
@@ -64,7 +79,16 @@ async function showNotice() {
   if (text) toast(text);
 }
 
-watch(slug, load, { immediate: true });
+watch(
+  slug,
+  (_value, _previous, onCleanup) => {
+    const current = begin();
+    onCleanup(() => current.abort());
+    return load(current.signal);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => controller?.abort());
 watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 
 async function setQuantity(value: number) {
@@ -118,7 +142,7 @@ async function pay() {
   </main>
   <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
     <p>{{ store.state.catalog.error }}</p>
-    <Button type="button" data-testid="retry" @click="load">Reintentar</Button>
+    <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
   </main>
   <main v-else class="mx-auto max-w-[960px] p-4">
     <p>Cargando obra…</p>

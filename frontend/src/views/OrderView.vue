@@ -8,15 +8,19 @@ import { useAppStore } from '@/store';
 const store = useAppStore();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
-let unmounted = false;
+let controller: AbortController | null = null;
 
 async function load() {
   if (route.name !== 'order') return;
   const current = id.value;
+  controller?.abort();
+  const attempt = new AbortController();
+  controller = attempt;
+  const { signal } = attempt;
   await store.dispatch('payment/stopPolling');
-  const loaded = await store.dispatch('payment/loadTransaction', current);
+  const loaded = await store.dispatch('payment/loadTransaction', { id: current, signal });
   if (
-    unmounted ||
+    signal.aborted ||
     route.name !== 'order' ||
     !loaded ||
     current !== id.value ||
@@ -29,7 +33,7 @@ async function load() {
 watch(id, load, { immediate: true });
 
 onBeforeUnmount(() => {
-  unmounted = true;
+  controller?.abort();
   void store.dispatch('payment/stopPolling');
 });
 </script>

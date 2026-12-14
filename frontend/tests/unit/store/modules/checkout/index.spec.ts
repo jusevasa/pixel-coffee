@@ -132,6 +132,14 @@ describe('checkout module', () => {
     expect(store.state.checkout.quote?.totalInCents).toBe(10500000);
   });
 
+  it('goToSummary requests the quote without a cancellation signal', async () => {
+    const { store, deps } = await ready();
+    await store.dispatch('checkout/updateDelivery', validDelivery);
+    store.commit('payment/SET_CARD_TOKEN', token);
+    await store.dispatch('checkout/goToSummary');
+    expect(vi.mocked(deps.api.quote).mock.calls[0][1]?.signal).toBeUndefined();
+  });
+
   it('entering the summary creates one idempotency key', async () => {
     const { store } = await ready();
     await store.dispatch('checkout/updateDelivery', validDelivery);

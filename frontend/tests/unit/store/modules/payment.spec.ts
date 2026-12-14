@@ -7,6 +7,7 @@ import { fakeTokenizer } from '@tests/support/factories/tokenizer.fake';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NetworkError } from '@/services/api/network.error';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 import { TokenizationUnavailableError } from '@/services/payments/tokenization-unavailable.error';
 import { bootTarget } from '@/store/resume/boot-target';
@@ -250,6 +251,14 @@ describe('payment module', () => {
       expect(store.state.payment.acceptance).toBeNull();
     });
 
+    it('pay posts the transaction without a cancellation signal', async () => {
+      const api = fakeApi({ createTransaction: vi.fn().mockResolvedValue(aTransactionView()) });
+      const { store } = await atSummary({ api });
+      await store.dispatch('payment/pay');
+      const call = vi.mocked(api.createTransaction).mock.calls[0];
+      expect(call[2]?.signal).toBeUndefined();
+    });
+
     it('pay sends the address detail when present', async () => {
       const api = fakeApi({ createTransaction: vi.fn().mockResolvedValue(aTransactionView()) });
       const { store } = await atSummary({ api });
@@ -295,7 +304,7 @@ describe('payment module', () => {
       expect(store.state.ui.pendingNotice).toBe(
         'Se agotaron las copias mientras pagabas. Revisa el stock.',
       );
-      expect(api.getProduct).toHaveBeenCalledWith('aurora');
+      expect(api.getProduct).toHaveBeenCalledWith('aurora', { signal: undefined });
       expect(store.state.catalog.current?.stock).toBe(1);
       expect(store.state.checkout.quantity).toBe(1);
       expect(store.state.payment.busy).toBeNull();
@@ -597,12 +606,61 @@ describe('payment module', () => {
       expect(store.state.payment.status).toBeNull();
     });
 
+    it('stopPolling aborts the in-flight getTransaction signal without flagging an error', async () => {
+      const signals: AbortSignal[] = [];
+      const getTransaction = vi.fn().mockImplementation(
+        (_id: string, options?: { signal?: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            const signal = options?.signal as AbortSignal;
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(new RequestAbortedError()));
+          }),
+      );
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      const done = store.dispatch('payment/pollTransaction', 't1');
+      await Promise.resolve();
+      expect(signals[0].aborted).toBe(false);
+      await store.dispatch('payment/stopPolling');
+      expect(signals[0].aborted).toBe(true);
+      await done;
+      expect(store.state.payment.polling).toBe('idle');
+    });
+
+    it('stopPolling during the wait between polls ends the poll at once', async () => {
+      vi.useFakeTimers();
+      const getTransaction = vi.fn().mockResolvedValue(aTransactionView());
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      const done = store.dispatch('payment/pollTransaction', 't1');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getTransaction).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(500);
+      await store.dispatch('payment/stopPolling');
+      await done;
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(getTransaction).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('an aborted loadTransaction returns null and sets neither error nor polling', async () => {
+      const getTransaction = vi.fn().mockRejectedValue(new RequestAbortedError());
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      const controller = new AbortController();
+      const result = await store.dispatch('payment/loadTransaction', {
+        id: 't1',
+        signal: controller.signal,
+      });
+      expect(result).toBeNull();
+      expect(getTransaction).toHaveBeenCalledWith('t1', { signal: controller.signal });
+      expect(store.state.payment.error).toBeNull();
+      expect(store.state.payment.polling).toBe('idle');
+    });
+
     it('loadTransaction reads the order once', async () => {
       const api = fakeApi({
         getTransaction: vi.fn().mockResolvedValue(aTransactionView({ status: 'DECLINED' })),
       });
       const { store } = aStore({ api });
-      const view = await store.dispatch('payment/loadTransaction', 't1');
+      const view = await store.dispatch('payment/loadTransaction', { id: 't1' });
       expect(view?.id).toBe('t1');
       expect(store.state.payment.transactionId).toBe('t1');
       expect(store.state.payment.reference).toBe('PC-0001');
@@ -613,7 +671,7 @@ describe('payment module', () => {
     it('loadTransaction reports an error when the order cannot be read', async () => {
       const api = fakeApi({ getTransaction: vi.fn().mockRejectedValue(new NetworkError()) });
       const { store } = aStore({ api });
-      expect(await store.dispatch('payment/loadTransaction', 't1')).toBeNull();
+      expect(await store.dispatch('payment/loadTransaction', { id: 't1' })).toBeNull();
       expect(store.state.payment.polling).toBe('error');
       expect(store.state.payment.error).toBe('No pudimos consultar tu pedido');
     });
@@ -626,7 +684,7 @@ describe('payment module', () => {
       store.commit('payment/SET_TRANSACTION_ID', 't1');
       store.commit('payment/SET_REFERENCE', 'PC-0001');
       store.commit('payment/SET_STATUS', 'PENDING');
-      expect(await store.dispatch('payment/loadTransaction', 't1')).toBeNull();
+      expect(await store.dispatch('payment/loadTransaction', { id: 't1' })).toBeNull();
       expect(store.state.payment.polling).toBe('notFound');
       expect(store.state.payment.error).toBeNull();
       expect(store.state.payment.transactionId).toBeNull();
@@ -641,7 +699,7 @@ describe('payment module', () => {
       });
       const { store } = aStore({ api });
       store.commit('payment/SET_TRANSACTION_ID', 't1');
-      await store.dispatch('payment/loadTransaction', 'otro');
+      await store.dispatch('payment/loadTransaction', { id: 'otro' });
       expect(store.state.payment.polling).toBe('notFound');
       expect(store.state.payment.transactionId).toBe('t1');
     });
@@ -662,8 +720,8 @@ describe('payment module', () => {
         .mockRejectedValueOnce(anApiError(404, 'NOT_FOUND'))
         .mockResolvedValue(aTransactionView({ status: 'DECLINED' }));
       const { store } = aStore({ api: fakeApi({ getTransaction }) });
-      await store.dispatch('payment/loadTransaction', 'otro');
-      await store.dispatch('payment/loadTransaction', 't1');
+      await store.dispatch('payment/loadTransaction', { id: 'otro' });
+      await store.dispatch('payment/loadTransaction', { id: 't1' });
       expect(store.state.payment.polling).toBe('idle');
     });
 
@@ -673,9 +731,9 @@ describe('payment module', () => {
         .mockRejectedValueOnce(new NetworkError())
         .mockResolvedValue(aTransactionView({ status: 'DECLINED' }));
       const { store } = aStore({ api: fakeApi({ getTransaction }) });
-      await store.dispatch('payment/loadTransaction', 't1');
+      await store.dispatch('payment/loadTransaction', { id: 't1' });
       expect(store.state.payment.polling).toBe('error');
-      await store.dispatch('payment/loadTransaction', 't1');
+      await store.dispatch('payment/loadTransaction', { id: 't1' });
       expect(store.state.payment.polling).toBe('idle');
       expect(store.state.payment.status).toBe('DECLINED');
     });

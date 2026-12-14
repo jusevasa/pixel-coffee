@@ -5,6 +5,8 @@ import { normalizePhone } from '@/domain/delivery/phone';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { ApiError } from '@/services/api/api.error';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
+import type { RequestOptions } from '@/services/api/request-options.types';
 import { describeFailure } from '@/services/errors/describe-failure';
 import { errorCodeOf } from '@/services/errors/error-code-of';
 import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
@@ -203,17 +205,37 @@ async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
 
 export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootState> {
   let generation = 0;
+  let pollController: AbortController | null = null;
 
-  function sleep(): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  function sleep(signal: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      if (signal.aborted) {
+        resolve();
+        return;
+      }
+      const onAbort = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, POLL_INTERVAL_MS);
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
   }
 
-  async function fetchOnce(ctx: Ctx, id: string, mine: number): Promise<TransactionView | null> {
+  async function fetchOnce(
+    ctx: Ctx,
+    id: string,
+    mine: number,
+    signal: AbortSignal,
+  ): Promise<TransactionView | null> {
     try {
-      const view = await deps.api.getTransaction(id);
+      const view = await deps.api.getTransaction(id, { signal });
       return mine === generation ? view : null;
     } catch (error) {
-      if (mine !== generation) return null;
+      if (error instanceof RequestAbortedError || mine !== generation) return null;
       if (isNotFound(error)) markMissing(ctx, id);
       else ctx.commit('SET_POLLING', 'error');
       return null;
@@ -223,13 +245,16 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
   async function runPoll(ctx: Ctx, id: string): Promise<void> {
     generation += 1;
     const mine = generation;
+    pollController?.abort();
+    const controller = new AbortController();
+    pollController = controller;
     const deadline = deps.now().getTime() + POLL_WINDOW_MS;
     ctx.commit('SET_POLLING', 'polling');
     for (let attempt = 0; attempt < MAX_POLLS; attempt += 1) {
-      if (attempt > 0) await sleep();
+      if (attempt > 0) await sleep(controller.signal);
       if (mine !== generation) return;
       if (deps.now().getTime() >= deadline) break;
-      const view = await fetchOnce(ctx, id, mine);
+      const view = await fetchOnce(ctx, id, mine, controller.signal);
       if (!view) return;
       await applyView(ctx, view);
       if (isFinalStatus(view.status)) {
@@ -334,10 +359,11 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
       pay: (ctx) => pay(ctx, deps),
       replayPayment: (ctx) => replayPayment(ctx, deps),
-      async loadTransaction(ctx, id: string) {
+      async loadTransaction(ctx, payload: { id: string } & RequestOptions) {
+        const { id, signal } = payload;
         const mine = generation;
         try {
-          const view = await deps.api.getTransaction(id);
+          const view = await deps.api.getTransaction(id, { signal });
           if (mine !== generation) return null;
           if (ctx.state.polling === 'error' || ctx.state.polling === 'notFound') {
             ctx.commit('SET_POLLING', 'idle');
@@ -345,7 +371,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
           await applyView(ctx, view);
           return view;
         } catch (error) {
-          if (mine !== generation) return null;
+          if (error instanceof RequestAbortedError || mine !== generation) return null;
           if (isNotFound(error)) {
             markMissing(ctx, id);
             return null;
@@ -358,6 +384,8 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       pollTransaction: (ctx, id: string) => runPoll(ctx, id),
       stopPolling({ state, commit }) {
         generation += 1;
+        pollController?.abort();
+        pollController = null;
         if (state.polling === 'polling') commit('SET_POLLING', 'idle');
       },
       async retryWithNewCard({ state, commit, dispatch }) {

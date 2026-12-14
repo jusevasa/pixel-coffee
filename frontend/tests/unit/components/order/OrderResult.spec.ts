@@ -46,7 +46,7 @@ describe('OrderResult renders each status', () => {
     expect(wrapper.text()).toContain('Seguimos confirmando');
     await wrapper.get('[data-testid="recheck"]').trigger('click');
     await flushPromises();
-    expect(getTransaction).toHaveBeenCalledWith('t1');
+    expect(getTransaction).toHaveBeenCalledWith('t1', { signal: expect.any(AbortSignal) });
     expect(store.state.payment.status).toBe('APPROVED');
     expect(wrapper.text()).toContain('¡Pago aprobado!');
   });
@@ -164,7 +164,7 @@ describe('OrderResult', () => {
     expect(wrapper.text()).toContain('No pudimos consultar tu pedido');
     await wrapper.get('[data-testid="recheck"]').trigger('click');
     await flushPromises();
-    expect(getTransaction).toHaveBeenCalledWith('t1');
+    expect(getTransaction).toHaveBeenCalledWith('t1', { signal: expect.any(AbortSignal) });
     expect(api.createTransaction).not.toHaveBeenCalled();
     expect(store.state.payment.polling).toBe('idle');
     expect(wrapper.text()).toContain('¡Pago aprobado!');
