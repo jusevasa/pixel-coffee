@@ -1,0 +1,188 @@
+import type { ActionContext, Module } from 'vuex';
+import { type DeliveryField, type DeliveryInput, validateDelivery } from '@/domain/delivery';
+import { ApiError } from '@/services/api';
+import type { Product } from '@/services/types';
+import type { CardMeta, CheckoutState, RootState, StoreDeps } from '../../types';
+import { pickVisible } from '../visible';
+import { createCardModule } from './card';
+
+const MAX_PER_ORDER = 5;
+const QUOTE_ERROR = 'No pudimos calcular el total. Intenta de nuevo.';
+
+type Ctx = ActionContext<CheckoutState, RootState>;
+
+function emptyDelivery(): DeliveryInput {
+  return {
+    fullName: '',
+    email: '',
+    phone: '',
+    cityCode: '',
+    addressLine: '',
+    addressDetail: '',
+    acceptedTerms: false,
+  };
+}
+
+function initialCheckoutState(): CheckoutState {
+  return {
+    productId: null,
+    slug: null,
+    quantity: 1,
+    step: 'product',
+    delivery: emptyDelivery(),
+    deliveryTouched: {},
+    deliverySubmitted: false,
+    cardMeta: null,
+    quote: null,
+    quoteError: null,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : QUOTE_ERROR;
+}
+
+async function ensureCities(ctx: Ctx): Promise<void> {
+  if (!ctx.rootState.catalog.delivery) {
+    await ctx.dispatch('catalog/fetchDeliveryOptions', undefined, { root: true });
+  }
+}
+
+async function requestQuote(ctx: Ctx, deps: StoreDeps): Promise<void> {
+  const { state, commit, dispatch } = ctx;
+  try {
+    const quote = await deps.api.quote({
+      productId: state.productId ?? '',
+      quantity: state.quantity,
+      cityCode: state.delivery.cityCode,
+    });
+    commit('SET_QUOTE', quote);
+    commit('SET_STEP', 'summary');
+    await dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
+  } catch (error) {
+    commit('SET_QUOTE_ERROR', errorMessage(error));
+  }
+}
+
+async function goToSummary(ctx: Ctx, deps: StoreDeps): Promise<void> {
+  const { getters, commit, dispatch, rootState } = ctx;
+  commit('SET_QUOTE_ERROR', null);
+  try {
+    await ensureCities(ctx);
+  } catch (error) {
+    commit('SET_QUOTE_ERROR', errorMessage(error));
+    return;
+  }
+  if (!getters.deliveryValid) {
+    commit('SET_DELIVERY_SUBMITTED', true);
+    await dispatch('ui/setDetailsTab', 'delivery', { root: true });
+    return;
+  }
+  if (!rootState.payment.cardToken) {
+    await dispatch('ui/setDetailsTab', 'card', { root: true });
+    return;
+  }
+  await requestQuote(ctx, deps);
+}
+
+async function endFlow({ commit, dispatch }: Ctx): Promise<void> {
+  commit('RESET_PROGRESS');
+  commit('checkout/card/RESET', undefined, { root: true });
+  commit('payment/RESET', undefined, { root: true });
+  await dispatch('ui/closeDetails', undefined, { root: true });
+}
+
+export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, RootState> {
+  return {
+    namespaced: true,
+    state: initialCheckoutState,
+    modules: { card: createCardModule(deps) },
+    getters: {
+      product: (state, _getters, rootState): Product | null => {
+        const { products, current } = rootState.catalog;
+        const found = products.find((item) => item.id === state.productId);
+        if (found) return found;
+        return current?.id === state.productId ? current : null;
+      },
+      maxQuantity: (_state, getters) => Math.min(MAX_PER_ORDER, getters.product?.stock ?? 0),
+      deliveryErrors: (state, _getters, rootState) =>
+        validateDelivery(
+          state.delivery,
+          (rootState.catalog.delivery?.cities ?? []).map((city) => city.code),
+        ),
+      deliveryValid: (_state, getters) => Object.keys(getters.deliveryErrors).length === 0,
+      visibleDeliveryErrors: (state, getters) =>
+        pickVisible<DeliveryField>(
+          getters.deliveryErrors,
+          state.deliveryTouched,
+          state.deliverySubmitted,
+        ),
+    },
+    mutations: {
+      SET_PRODUCT(state, payload: { id: string; slug: string }) {
+        if (state.productId !== payload.id) state.quantity = 1;
+        state.productId = payload.id;
+        state.slug = payload.slug;
+      },
+      SET_QUANTITY(state, quantity: number) {
+        state.quantity = quantity;
+      },
+      SET_STEP(state, step: CheckoutState['step']) {
+        state.step = step;
+      },
+      PATCH_DELIVERY(state, patch: Partial<DeliveryInput>) {
+        Object.assign(state.delivery, patch);
+      },
+      TOUCH_DELIVERY(state, field: DeliveryField) {
+        state.deliveryTouched = { ...state.deliveryTouched, [field]: true };
+      },
+      SET_DELIVERY_SUBMITTED(state, value: boolean) {
+        state.deliverySubmitted = value;
+      },
+      SET_CARD_META(state, meta: CardMeta | null) {
+        state.cardMeta = meta;
+      },
+      SET_QUOTE(state, quote: CheckoutState['quote']) {
+        state.quote = quote;
+      },
+      SET_QUOTE_ERROR(state, message: string | null) {
+        state.quoteError = message;
+      },
+      RESET_PROGRESS(state) {
+        const delivery = { ...state.delivery, acceptedTerms: false };
+        Object.assign(state, initialCheckoutState(), { delivery });
+      },
+    },
+    actions: {
+      selectProduct({ commit }, product: Product) {
+        commit('SET_PRODUCT', { id: product.id, slug: product.slug });
+      },
+      setQuantity({ commit, getters }, quantity: number) {
+        commit('SET_QUANTITY', Math.max(1, Math.min(quantity, getters.maxQuantity)));
+      },
+      async startDetails({ commit, dispatch }) {
+        commit('SET_STEP', 'details');
+        await dispatch('ui/openDetails', undefined, { root: true });
+      },
+      updateDelivery({ commit }, patch: Partial<DeliveryInput>) {
+        commit('PATCH_DELIVERY', patch);
+      },
+      touchDelivery({ commit }, field: DeliveryField) {
+        commit('TOUCH_DELIVERY', field);
+      },
+      goToSummary: (ctx) => goToSummary(ctx, deps),
+      async editDetails({ commit, dispatch }) {
+        commit('SET_STEP', 'details');
+        await dispatch('ui/openDetails', undefined, { root: true });
+      },
+      async backToProduct({ commit, dispatch }) {
+        commit('SET_STEP', 'product');
+        await dispatch('ui/closeDetails', undefined, { root: true });
+      },
+      setCardMeta({ commit }, meta: CardMeta | null) {
+        commit('SET_CARD_META', meta);
+      },
+      endFlow,
+    },
+  };
+}
