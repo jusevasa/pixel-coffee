@@ -1,5 +1,113 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
+import { toast } from 'vue-sonner';
+import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
+import StockIndicator from '@/components/catalog/StockIndicator.vue';
+import { Button } from '@/components/ui/button';
+import { formatCop } from '@/domain/money';
+import { useAppStore } from '@/store';
+import NotFoundView from './NotFoundView.vue';
+
+const store = useAppStore();
+const route = useRoute();
+
+const slug = computed(() => String(route.params.slug));
+const product = computed(() => store.getters['catalog/productBySlug'](slug.value));
+const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
+const maxQuantity = computed(() => store.getters['checkout/maxQuantity'] as number);
+const quantity = computed(() => store.state.checkout.quantity);
+
+const deliveryLine = computed(() => {
+  const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
+  const bogota = cities.find((city) => city.code === 'BOG');
+  if (!bogota) return null;
+  const others = cities
+    .filter((city) => city.code !== 'BOG')
+    .map((city) => city.deliveryFeeInCents);
+  const rest = others.length > 0 ? Math.max(...others) : bogota.deliveryFeeInCents;
+  return `Envío a toda Colombia · Bogotá ${formatCop(bogota.deliveryFeeInCents)} · resto del país ${formatCop(rest)}`;
+});
+
+async function ensureDelivery() {
+  if (store.state.catalog.delivery) return;
+  try {
+    await store.dispatch('catalog/fetchDeliveryOptions');
+  } catch {
+    return;
+  }
+}
+
+async function load() {
+  const current = slug.value;
+  await store.dispatch('catalog/fetchProduct', current);
+  const loaded = store.getters['catalog/productBySlug'](current);
+  if (!store.state.catalog.notFound && loaded && store.state.catalog.status === 'ready') {
+    await store.dispatch('checkout/restoreFlow', current);
+    await store.dispatch('checkout/selectProduct', loaded);
+  }
+  await ensureDelivery();
+}
+
+async function showNotice() {
+  if (store.state.ui.pendingNotice === null) return;
+  const text = await store.dispatch('ui/takeNotice');
+  if (text) toast(text);
+}
+
+watch(slug, load, { immediate: true });
+watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
+
+async function setQuantity(value: number) {
+  await store.dispatch('checkout/setQuantity', value);
+}
+
+async function pay() {
+  await store.dispatch('checkout/startDetails');
+}
+</script>
+
 <template>
-  <main class="mx-auto max-w-[960px] p-4">
-    <h1 class="font-pixel text-2xl">Obra</h1>
+  <NotFoundView v-if="store.state.catalog.notFound" />
+  <main
+    v-else-if="product"
+    class="mx-auto grid max-w-[960px] gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8"
+  >
+    <div class="md:col-span-2">
+      <RouterLink to="/" class="font-pixel text-xs uppercase">‹ Colección</RouterLink>
+    </div>
+    <div class="border-2 border-border bg-paper shadow-hard">
+      <img
+        :src="product.imageUrl"
+        :alt="product.name"
+        width="512"
+        height="512"
+        loading="eager"
+        fetchpriority="high"
+        class="pixelated block aspect-square h-auto w-full"
+        :class="soldOut ? 'grayscale' : ''"
+      >
+    </div>
+    <div class="flex min-w-0 flex-col gap-4">
+      <h1 class="font-pixel text-2xl uppercase">{{ product.name }}</h1>
+      <p class="text-sm">Lámina impresa 30×30 cm · Edición numerada de {{ product.editionSize }}</p>
+      <p>{{ product.description }}</p>
+      <StockIndicator :stock="product.stock" :edition-size="product.editionSize" />
+      <p class="font-pixel text-2xl">{{ formatCop(product.priceInCents) }}</p>
+      <QuantityStepper :model-value="quantity" :max="maxQuantity" :disabled="soldOut" @update:model-value="setQuantity" />
+      <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:border-0 md:bg-transparent md:p-0">
+        <Button type="button" size="lg" class="w-full" data-testid="pay-button" :disabled="soldOut" @click="pay">
+          {{ soldOut ? 'Agotada' : 'Pagar con tarjeta de crédito' }}
+        </Button>
+        <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
+      </div>
+    </div>
+  </main>
+  <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
+    <p>{{ store.state.catalog.error }}</p>
+    <Button type="button" data-testid="retry" @click="load">Reintentar</Button>
+  </main>
+  <main v-else class="mx-auto max-w-[960px] p-4">
+    <p>Cargando obra…</p>
   </main>
 </template>

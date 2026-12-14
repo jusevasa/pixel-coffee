@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aProduct, aStore, fakeApi } from '@/test/factories';
+import { anApiError, aProduct, aStore, fakeApi } from '@/test/factories';
 
 describe('catalog module', () => {
   it('fetchProducts loads the list and sets ready', async () => {
@@ -56,5 +56,23 @@ describe('catalog module', () => {
     await store.dispatch('catalog/fetchDeliveryOptions');
     expect(store.getters['catalog/cities']).toHaveLength(2);
     expect(store.getters['catalog/baseFeeInCents']).toBe(500000);
+  });
+
+  it('flags notFound only for a 404 and clears it on success', async () => {
+    const getProduct = vi
+      .fn()
+      .mockRejectedValueOnce(anApiError(404, 'NOT_FOUND'))
+      .mockRejectedValueOnce(anApiError(500, 'X'))
+      .mockRejectedValueOnce(anApiError(404, 'NOT_FOUND'))
+      .mockResolvedValueOnce(aProduct());
+    const { store } = aStore({ api: fakeApi({ getProduct }) });
+    await store.dispatch('catalog/fetchProduct', 'x');
+    expect(store.state.catalog.notFound).toBe(true);
+    await store.dispatch('catalog/fetchProduct', 'x');
+    expect(store.state.catalog.notFound).toBe(false);
+    await store.dispatch('catalog/fetchProduct', 'x');
+    expect(store.state.catalog.notFound).toBe(true);
+    await store.dispatch('catalog/fetchProduct', 'aurora');
+    expect(store.state.catalog.notFound).toBe(false);
   });
 });

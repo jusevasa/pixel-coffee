@@ -27,6 +27,7 @@ export interface CatalogState {
   delivery: DeliveryOptions | null;
   status: CatalogStatus;
   error: string | null;
+  notFound: boolean;
 }
 
 export type DetailsTab = 'card' | 'delivery';

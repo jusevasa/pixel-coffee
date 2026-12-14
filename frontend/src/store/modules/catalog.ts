@@ -1,4 +1,5 @@
 import type { Module } from 'vuex';
+import { ApiError } from '@/services/api';
 import type { Product } from '@/services/types';
 import type { CatalogState, RootState, StoreDeps } from '../types';
 
@@ -20,6 +21,7 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
       delivery: null,
       status: 'idle',
       error: null,
+      notFound: false,
     }),
     getters: {
       productBySlug: (state) => (slug: string) =>
@@ -31,6 +33,9 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
       SET_STATUS(state, payload: { status: CatalogState['status']; error?: string | null }) {
         state.status = payload.status;
         state.error = payload.error ?? null;
+      },
+      SET_NOT_FOUND(state, value: boolean) {
+        state.notFound = value;
       },
       SET_PRODUCTS(state, products: Product[]) {
         state.products = products;
@@ -62,8 +67,10 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
         commit('SET_STATUS', { status: 'loading' });
         try {
           commit('UPSERT_PRODUCT', await deps.api.getProduct(slug));
+          commit('SET_NOT_FOUND', false);
           commit('SET_STATUS', { status: 'ready' });
-        } catch {
+        } catch (error) {
+          commit('SET_NOT_FOUND', error instanceof ApiError && error.status === 404);
           commit('SET_STATUS', { status: 'error', error: PRODUCT_ERROR });
         }
       },
