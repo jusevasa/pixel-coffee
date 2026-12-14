@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { DeliveryRepository } from '@/modules/checkout/application/ports/out/delivery.repository.port';
+import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
 import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
-import { DeliveryStatus } from '@/modules/checkout/domain/transaction-status';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
 
 export class TypeOrmDeliveryRepository implements DeliveryRepository {

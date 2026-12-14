@@ -1,4 +1,4 @@
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 
 export interface TransactionPatch {
   status?: TransactionStatus;

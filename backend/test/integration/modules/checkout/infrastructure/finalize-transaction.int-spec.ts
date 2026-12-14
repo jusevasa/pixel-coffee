@@ -6,10 +6,8 @@ import { buildProduct } from '@test/support/product.factory';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import {
-  FinalizeTransactionUseCase,
-  Outcome,
-} from '@/modules/checkout/application/finalize-transaction.use-case';
+import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
+import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
 

@@ -1,4 +1,4 @@
-import { CityCode } from '@/modules/checkout/domain/values';
+import { CityCode } from '@/modules/checkout/domain/city.types';
 
 export interface NewDelivery {
   id: string;

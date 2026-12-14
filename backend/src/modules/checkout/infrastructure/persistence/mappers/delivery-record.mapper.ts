@@ -1,6 +1,6 @@
+import { CityCode } from '@/modules/checkout/domain/city.types';
+import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
 import { DeliveryRecord } from '@/modules/checkout/domain/records/delivery.record';
-import { DeliveryStatus } from '@/modules/checkout/domain/transaction-status';
-import { CityCode } from '@/modules/checkout/domain/values';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
 
 export function toDeliveryRecord(row: DeliveryOrmEntity): DeliveryRecord {

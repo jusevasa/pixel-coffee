@@ -1,5 +1,5 @@
+import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { priceOrder } from '@/modules/checkout/domain/pricing';
-import { parseCity } from '@/modules/checkout/domain/values';
 
 describe('priceOrder', () => {
   it('prices 2 copies to Medellín', () => {

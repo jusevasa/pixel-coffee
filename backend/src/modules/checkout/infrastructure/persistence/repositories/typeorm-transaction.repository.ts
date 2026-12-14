@@ -6,7 +6,7 @@ import { NewTransaction } from '@/modules/checkout/domain/records/new-transactio
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
 import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';

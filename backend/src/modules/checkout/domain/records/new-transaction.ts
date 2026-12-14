@@ -1,5 +1,5 @@
-import { OrderAmounts } from '@/modules/checkout/domain/pricing';
-import { CardBrand } from '@/modules/checkout/domain/values';
+import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
+import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
 
 export interface NewTransaction {
   id: string;
