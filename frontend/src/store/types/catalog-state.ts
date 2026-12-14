@@ -5,6 +5,7 @@ export type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface CatalogState {
   products: Product[];
+  listed: boolean;
   current: Product | null;
   delivery: DeliveryOptions | null;
   status: CatalogStatus;

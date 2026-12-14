@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
   <main class="mx-auto grid max-w-[960px] gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8">
     <div role="status" aria-busy="true" class="contents">
       <span class="sr-only">Cargando obra…</span>
-      <div class="md:col-span-2">
+      <div class="flex h-6 items-center md:col-span-2">
         <Skeleton class="h-4 w-24" />
       </div>
       <div class="border-2 border-border bg-paper shadow-hard">
