@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
+import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
 import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
@@ -144,7 +145,5 @@ async function pay() {
     <p>{{ store.state.catalog.error }}</p>
     <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
   </main>
-  <main v-else class="mx-auto max-w-[960px] p-4">
-    <p>Cargando obra…</p>
-  </main>
+  <ProductDetailSkeleton v-else />
 </template>

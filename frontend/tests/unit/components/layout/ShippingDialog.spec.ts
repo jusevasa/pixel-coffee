@@ -27,6 +27,28 @@ describe('ShippingDialog', () => {
     expect(document.body.textContent).not.toContain('No pudimos cargar las tarifas');
   });
 
+  it('shows four skeleton rows while loading and removes them once loaded', async () => {
+    let release: (value: ReturnType<typeof deliveryOptions>) => void = () => {};
+    const getDeliveryOptions = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const { store, wrapper } = await renderWithStore(ShippingDialog, {
+      store: aStore({ api: fakeApi({ getDeliveryOptions }) }).store,
+    });
+    await store.dispatch('ui/toggleShipping', true);
+    await flushPromises();
+    const status = document.body.querySelector('[role="status"][aria-busy="true"]');
+    expect(status?.textContent).toContain('Cargando tarifas…');
+    expect(status?.querySelectorAll('[data-testid="rate-row"]')).toHaveLength(4);
+    release(deliveryOptions());
+    await flushPromises();
+    expect(document.body.querySelector('[role="status"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Cargando tarifas');
+    wrapper.unmount();
+  });
+
   it('caps the dialog height with dynamic viewport units', async () => {
     const { store, wrapper } = await renderWithStore(ShippingDialog);
     await store.dispatch('ui/toggleShipping', true);
