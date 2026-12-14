@@ -5,8 +5,8 @@ import { buildProduct } from '@test/support/product.factory';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
-import { PaymentEvent } from '@/modules/payments/application/payment-event-verifier.port';
-import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { PaymentEvent } from '@/modules/payments/domain/payment-event';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 

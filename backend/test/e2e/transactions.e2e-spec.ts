@@ -5,7 +5,7 @@ import { createTestApp } from '@test/support/test-app';
 import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
 import { seedProducts } from '@/database/seed';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/payment-gateway.port';
+import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { ok } from '@/shared/result';
 
 const JWT = 'aaaa.bbbb.cccc';

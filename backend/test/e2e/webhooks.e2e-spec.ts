@@ -5,12 +5,10 @@ import { createTestApp } from '@test/support/test-app';
 import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
 import { seedProducts } from '@/database/seed';
-import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
-import {
-  GatewayTransaction,
-  PAYMENT_GATEWAY,
-} from '@/modules/payments/application/payment-gateway.port';
-import { eventChecksum } from '@/modules/payments/infrastructure/wompi-signatures';
+import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 

@@ -7,7 +7,7 @@ import {
   FinalizeTransactionUseCase,
   Outcome,
 } from '@/modules/checkout/application/finalize-transaction.use-case';
-import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 

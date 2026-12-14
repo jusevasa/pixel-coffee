@@ -5,7 +5,7 @@ import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle
 import {
   PAYMENT_EVENT_VERIFIER,
   PaymentEventVerifier,
-} from '@/modules/payments/application/payment-event-verifier.port';
+} from '@/modules/payments/application/ports/out/payment-event-verifier.port';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
 

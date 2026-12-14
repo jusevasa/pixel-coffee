@@ -1,5 +1,8 @@
-import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
-import { eventChecksum, signIntegrity } from '@/modules/payments/infrastructure/wompi-signatures';
+import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
+import {
+  eventChecksum,
+  signIntegrity,
+} from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 
 function vectorBody(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
   return {

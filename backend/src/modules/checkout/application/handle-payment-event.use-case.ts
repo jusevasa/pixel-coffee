@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PaymentEvent } from '@/modules/payments/application/payment-event-verifier.port';
 import {
   PAYMENT_GATEWAY,
   PaymentGateway,
-} from '@/modules/payments/application/payment-gateway.port';
+} from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { PaymentEvent } from '@/modules/payments/domain/payment-event';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';

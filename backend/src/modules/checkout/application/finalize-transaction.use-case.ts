@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { assignCopies } from '@/modules/checkout/domain/copies';
 import { sourcesFor, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
-import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { CLOCK, Clock } from '@/shared/clock.port';

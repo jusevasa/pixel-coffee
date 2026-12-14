@@ -1,7 +1,7 @@
 import { AppConfig } from '@/config/app-config';
-import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
-import { WompiEventVerifier } from '@/modules/payments/infrastructure/wompi-event.verifier';
-import { eventChecksum } from '@/modules/payments/infrastructure/wompi-signatures';
+import { WompiEventVerifier } from '@/modules/payments/infrastructure/wompi/wompi-event.verifier';
+import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 
 const SECRET = 'test_events_secret_vector';
 const VECTOR_CHECKSUM = '45ce2563f15235e175788f0c55925770e594e40499ffac0cbbb2d19e4bc19583';

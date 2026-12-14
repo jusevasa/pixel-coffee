@@ -1,17 +1,18 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
+import { PaymentEventVerifier } from '@/modules/payments/application/ports/out/payment-event-verifier.port';
+import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
+import { PaymentEvent } from '@/modules/payments/domain/payment-event';
+import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
 import {
-  PaymentEvent,
-  PaymentEventVerifier,
-  WompiEventBody,
-} from '@/modules/payments/application/payment-event-verifier.port';
-import { GatewayStatus } from '@/modules/payments/application/payment-gateway.port';
+  eventChecksum,
+  resolveEventValues,
+} from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
-import { eventChecksum, resolveEventValues } from './wompi-signatures';
 
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
 const TRANSACTION_UPDATED = 'transaction.updated';

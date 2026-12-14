@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   PAYMENT_GATEWAY,
   PaymentGateway,
-} from '@/modules/payments/application/payment-gateway.port';
+} from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
