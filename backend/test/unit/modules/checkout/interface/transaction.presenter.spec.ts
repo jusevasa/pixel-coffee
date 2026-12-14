@@ -1,6 +1,6 @@
+import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
-import { TransactionDetails } from '@/modules/checkout/application/checkout-store.port';
+import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { toTransactionView } from '@/modules/checkout/interface/transaction.presenter';
 
 function details(): TransactionDetails {

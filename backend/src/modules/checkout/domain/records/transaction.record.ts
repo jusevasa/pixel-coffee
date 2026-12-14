@@ -1,0 +1,12 @@
+import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
+import { TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+
+export interface TransactionRecord extends Omit<NewTransaction, 'createdAt'> {
+  status: TransactionStatus;
+  statusMessage: string | null;
+  wompiTransactionId: string | null;
+  needsReview: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  finalizedAt: Date | null;
+}

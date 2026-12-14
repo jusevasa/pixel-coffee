@@ -1,27 +1,28 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { CatalogModule } from '@/modules/catalog/catalog.module';
 import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { CreateTransactionUseCase } from '@/modules/checkout/application/create-transaction.use-case';
+import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
+import { GetDeliveryOptionsUseCase } from '@/modules/checkout/application/get-delivery-options.use-case';
+import { GetTransactionUseCase } from '@/modules/checkout/application/get-transaction.use-case';
+import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
+import { TRANSACTION_REPOSITORY } from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import { UNIT_OF_WORK } from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { QuoteTransactionUseCase } from '@/modules/checkout/application/quote-transaction.use-case';
+import { ReconcilePendingUseCase } from '@/modules/checkout/application/reconcile-pending.use-case';
+import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
+import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
+import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
+import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
+import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
+import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
+import { ReconciliationJob } from '@/modules/checkout/infrastructure/reconciliation.job';
+import { DeliveryController } from '@/modules/checkout/interface/delivery.controller';
+import { TransactionsController } from '@/modules/checkout/interface/transactions.controller';
+import { WebhooksController } from '@/modules/checkout/interface/webhooks.controller';
 import { PaymentsModule } from '@/modules/payments/payments.module';
-import { CHECKOUT_STORE } from './application/checkout-store.port';
-import { CreateTransactionUseCase } from './application/create-transaction.use-case';
-import { FinalizeTransactionUseCase } from './application/finalize-transaction.use-case';
-import { GetDeliveryOptionsUseCase } from './application/get-delivery-options.use-case';
-import { GetTransactionUseCase } from './application/get-transaction.use-case';
-import { HandlePaymentEventUseCase } from './application/handle-payment-event.use-case';
-import { QuoteTransactionUseCase } from './application/quote-transaction.use-case';
-import { ReconcilePendingUseCase } from './application/reconcile-pending.use-case';
-import {
-  AssignedCopyOrmEntity,
-  CustomerOrmEntity,
-  DeliveryOrmEntity,
-  TransactionOrmEntity,
-} from './infrastructure/orm-entities';
-import { ReconciliationJob } from './infrastructure/reconciliation.job';
-import { TypeOrmCheckoutStore } from './infrastructure/typeorm-checkout.store';
-import { DeliveryController } from './interface/delivery.controller';
-import { TransactionsController } from './interface/transactions.controller';
-import { WebhooksController } from './interface/webhooks.controller';
 
 @Module({
   imports: [
@@ -37,7 +38,12 @@ import { WebhooksController } from './interface/webhooks.controller';
   ],
   controllers: [DeliveryController, TransactionsController, WebhooksController],
   providers: [
-    { provide: CHECKOUT_STORE, useClass: TypeOrmCheckoutStore },
+    {
+      provide: TRANSACTION_REPOSITORY,
+      inject: [DataSource],
+      useFactory: (dataSource: DataSource) => new TypeOrmTransactionRepository(dataSource.manager),
+    },
+    { provide: UNIT_OF_WORK, useClass: TypeOrmUnitOfWork },
     GetDeliveryOptionsUseCase,
     FinalizeTransactionUseCase,
     QuoteTransactionUseCase,

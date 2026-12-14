@@ -1,5 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
+import {
+  TRANSACTION_REPOSITORY,
+  TransactionRepository,
+} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import {
+  CheckoutRepositories,
+  UNIT_OF_WORK,
+  UnitOfWork,
+} from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { assignCopies } from '@/modules/checkout/domain/copies';
+import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
 import { sourcesFor, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { AppError } from '@/shared/app-error.types';
@@ -7,14 +19,6 @@ import { AppErrors } from '@/shared/app-errors';
 import { CLOCK, Clock } from '@/shared/clock.port';
 import { andThenAsync, err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
-import {
-  CHECKOUT_STORE,
-  CheckoutStore,
-  CheckoutTx,
-  TransactionDetails,
-  TransactionPatch,
-  TransactionRecord,
-} from './checkout-store.port';
 
 export type Outcome =
   { kind: 'gateway'; result: GatewayTransaction } | { kind: 'rejected' } | { kind: 'expire' };
@@ -24,7 +28,8 @@ const OUT_OF_STOCK_AFTER_PAYMENT = 'OUT_OF_STOCK_AFTER_PAYMENT';
 @Injectable()
 export class FinalizeTransactionUseCase {
   constructor(
-    @Inject(CHECKOUT_STORE) private readonly store: CheckoutStore,
+    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -34,19 +39,19 @@ export class FinalizeTransactionUseCase {
   }): Promise<Result<TransactionDetails, AppError>> {
     const { transactionId, outcome } = input;
     const now = this.clock.now();
-    const applied = await this.store.inTransaction(async (tx) => {
-      const current = await tx.lockTransaction(transactionId);
+    const applied = await this.unitOfWork.run(async (repos) => {
+      const current = await repos.transactions.lock(transactionId);
       if (!current) return err(AppErrors.notFound('Transaction'));
-      return this.apply(tx, current, outcome, now);
+      return this.apply(repos, current, outcome, now);
     });
     return andThenAsync(applied, async () => {
-      const details = await this.store.findDetails(transactionId);
+      const details = await this.transactions.findDetails(transactionId);
       return details ? ok(details) : err(AppErrors.notFound('Transaction'));
     });
   }
 
   private apply(
-    tx: CheckoutTx,
+    repos: CheckoutRepositories,
     current: TransactionRecord,
     outcome: Outcome,
     now: Date,
@@ -54,7 +59,7 @@ export class FinalizeTransactionUseCase {
     switch (outcome.kind) {
       case 'rejected':
         return this.cancel(
-          tx,
+          repos,
           current,
           'ERROR',
           {
@@ -66,7 +71,7 @@ export class FinalizeTransactionUseCase {
         );
       case 'expire':
         return this.cancel(
-          tx,
+          repos,
           current,
           'EXPIRED',
           {
@@ -76,18 +81,23 @@ export class FinalizeTransactionUseCase {
           now,
         );
       case 'gateway':
-        return this.applyGateway(tx, current, outcome.result, now);
+        return this.applyGateway(repos, current, outcome.result, now);
     }
   }
 
   private async applyGateway(
-    tx: CheckoutTx,
+    repos: CheckoutRepositories,
     current: TransactionRecord,
     result: GatewayTransaction,
     now: Date,
   ): Promise<Result<void, AppError>> {
     if (result.status === 'PENDING') {
-      await tx.updateTransaction(current.id, ['PENDING'], { wompiTransactionId: result.id }, now);
+      await repos.transactions.update(
+        current.id,
+        ['PENDING'],
+        { wompiTransactionId: result.id },
+        now,
+      );
       return ok(undefined);
     }
     const patch: TransactionPatch = {
@@ -96,44 +106,44 @@ export class FinalizeTransactionUseCase {
       wompiTransactionId: result.id,
       finalizedAt: now,
     };
-    if (result.status === 'APPROVED') return this.approve(tx, current, patch, now);
-    return this.cancel(tx, current, result.status, patch, now);
+    if (result.status === 'APPROVED') return this.approve(repos, current, patch, now);
+    return this.cancel(repos, current, result.status, patch, now);
   }
 
   private async cancel(
-    tx: CheckoutTx,
+    repos: CheckoutRepositories,
     current: TransactionRecord,
     target: TransactionStatus,
     patch: TransactionPatch,
     now: Date,
   ): Promise<Result<void, AppError>> {
-    const updated = await tx.updateTransaction(current.id, sourcesFor(target), patch, now);
+    const updated = await repos.transactions.update(current.id, sourcesFor(target), patch, now);
     if (!updated) return ok(undefined);
-    await tx.releaseStock(current.productId, current.quantity);
-    await tx.setDeliveryStatus(current.id, 'CANCELLED', now);
+    await repos.inventory.releaseStock(current.productId, current.quantity);
+    await repos.deliveries.setStatus(current.id, 'CANCELLED', now);
     return ok(undefined);
   }
 
   private async approve(
-    tx: CheckoutTx,
+    repos: CheckoutRepositories,
     current: TransactionRecord,
     patch: TransactionPatch,
     now: Date,
   ): Promise<Result<void, AppError>> {
-    const product = await tx.lockProduct(current.productId);
+    const product = await repos.inventory.lockProduct(current.productId);
     if (!product) return err(AppErrors.notFound('Product'));
-    const updated = await tx.updateTransaction(current.id, sourcesFor('APPROVED'), patch, now);
+    const updated = await repos.transactions.update(current.id, sourcesFor('APPROVED'), patch, now);
     if (!updated) return ok(undefined);
     if (current.status === 'EXPIRED') {
-      const reserved = await tx.reserveStock(current.productId, current.quantity);
+      const reserved = await repos.inventory.reserveStock(current.productId, current.quantity);
       if (!reserved) {
-        await tx.updateTransaction(
+        await repos.transactions.update(
           current.id,
           ['APPROVED'],
           { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
           now,
         );
-        await tx.setDeliveryStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
+        await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
         return ok(undefined);
       }
     }
@@ -143,9 +153,9 @@ export class FinalizeTransactionUseCase {
       editionSize: product.editionSize,
     });
     if (!copies.ok) return copies;
-    await tx.insertAssignedCopies(current.id, current.productId, copies.value);
-    await tx.advanceNextCopyNumber(current.productId, current.quantity);
-    await tx.setDeliveryStatus(current.id, 'ASSIGNED', now);
+    await repos.inventory.insertAssignedCopies(current.id, current.productId, copies.value);
+    await repos.inventory.advanceNextCopyNumber(current.productId, current.quantity);
+    await repos.deliveries.setStatus(current.id, 'ASSIGNED', now);
     return ok(undefined);
   }
 }

@@ -5,8 +5,18 @@ import {
   ProductRepository,
 } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
+import {
+  TRANSACTION_REPOSITORY,
+  TransactionRepository,
+} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import {
+  UNIT_OF_WORK,
+  UnitOfWork,
+} from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/masking';
 import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';
+import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import {
   CardBrand,
   City,
@@ -32,12 +42,6 @@ import { CLOCK, Clock } from '@/shared/clock.port';
 import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator.port';
 import { andThenAsync, err, ok, validateAll } from '@/shared/result';
 import { Result } from '@/shared/result.types';
-import {
-  CHECKOUT_STORE,
-  CheckoutStore,
-  TransactionDetails,
-  TransactionRecord,
-} from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 
 export interface CreateTransactionInput {
@@ -103,7 +107,8 @@ export class CreateTransactionUseCase {
   constructor(
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
-    @Inject(CHECKOUT_STORE) private readonly store: CheckoutStore,
+    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     private readonly finalize: FinalizeTransactionUseCase,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
@@ -156,7 +161,7 @@ export class CreateTransactionUseCase {
     hash: string,
     mayRetry: boolean,
   ): Promise<Result<TransactionDetails, AppError>> {
-    const existing = await this.store.findByIdempotencyKey(key);
+    const existing = await this.transactions.findByIdempotencyKey(key);
     if (existing) return this.replay(existing, hash);
     const product = await this.products.findById(input.productId);
     if (!product) return err(AppErrors.notFound('Product'));
@@ -191,19 +196,19 @@ export class CreateTransactionUseCase {
     amounts: OrderAmounts,
   ): Promise<Result<Placed, AppError>> {
     const now = this.clock.now();
-    return this.store.inTransaction(async (tx) => {
-      const reserved = await tx.reserveStock(product.id, valid.quantity);
+    return this.unitOfWork.run(async (repos) => {
+      const reserved = await repos.inventory.reserveStock(product.id, valid.quantity);
       if (!reserved) return err(AppErrors.outOfStock());
-      const customer = await tx.upsertCustomer(
+      const customer = await repos.customers.upsert(
         { email: valid.email, fullName: valid.fullName, phone: valid.phone },
         now,
       );
       const reference = formatReference(
-        await tx.nextReferenceNumber(),
+        await repos.transactions.nextReferenceNumber(),
         referenceSuffix(this.ids.uuid()),
       );
       const id = this.ids.uuid();
-      await tx.insertTransaction({
+      await repos.transactions.insert({
         id,
         reference,
         idempotencyKey: key,
@@ -218,7 +223,7 @@ export class CreateTransactionUseCase {
         reservationExpiresAt: new Date(now.getTime() + RESERVATION_MINUTES * 60_000),
         createdAt: now,
       });
-      await tx.insertDelivery(
+      await repos.deliveries.insert(
         {
           id: this.ids.uuid(),
           transactionId: id,
@@ -264,7 +269,7 @@ export class CreateTransactionUseCase {
   }
 
   private async details(id: string): Promise<Result<TransactionDetails, AppError>> {
-    const found = await this.store.findDetails(id);
+    const found = await this.transactions.findDetails(id);
     return found ? ok(found) : err(AppErrors.notFound('Transaction'));
   }
 }

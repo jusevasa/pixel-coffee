@@ -1,7 +1,7 @@
-import { TransactionDetails } from '@/modules/checkout/application/checkout-store.port';
 import { Quote } from '@/modules/checkout/application/quote-transaction.use-case';
 import { maskEmail } from '@/modules/checkout/domain/masking';
 import { OrderAmounts } from '@/modules/checkout/domain/pricing';
+import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
 import { CardBrand, CITIES, CityCode } from '@/modules/checkout/domain/values';
 import { joinUrl } from '@/shared/url';
