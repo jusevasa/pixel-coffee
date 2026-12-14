@@ -57,6 +57,7 @@ function twoDigits(value: number): string {
 
 export function createWompiClient(
   config: AppConfig,
+  loadTokenizationKey: () => Promise<string>,
   fetchFn: typeof fetch = globalThis.fetch.bind(globalThis),
 ): WompiClient {
   const authorization = { Authorization: `Bearer ${config.wompiPublicKey}` };
@@ -71,11 +72,6 @@ export function createWompiClient(
     const body = await readJson(response);
     if (!response.ok) throw new WompiError(response.status, extractMessages(body));
     return body;
-  }
-
-  async function fetchTokenizationKey(): Promise<string> {
-    const body = await send('/tokens/keys/tokenization', { headers: authorization });
-    return (body as { data: { publicKey: string } }).data.publicKey;
   }
 
   async function encryptCard(pem: string, card: CardInput): Promise<string> {
@@ -94,7 +90,7 @@ export function createWompiClient(
 
   return {
     async tokenizeCard(card) {
-      const pem = await fetchTokenizationKey();
+      const pem = await loadTokenizationKey();
       const payload = await encryptCard(pem, card);
       const body = await send('/tokens/cards', {
         method: 'POST',

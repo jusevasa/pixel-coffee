@@ -1,7 +1,8 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { PAYMENT_GATEWAY } from '../../src/modules/payments/application/payment-gateway.port';
-import { ok } from '../../src/shared/result';
+import { AppErrors } from '../../src/shared/app-error';
+import { err, ok } from '../../src/shared/result';
 import { createTestApp } from '../support/test-app';
 
 const tokens = {
@@ -11,11 +12,16 @@ const tokens = {
   personalAuthPermalink: 'https://wompi.test/per.pdf',
 };
 
+const pem = '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----';
+
 describe('payments', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const gateway = { getAcceptanceTokens: () => Promise.resolve(ok(tokens)) };
+    const gateway = {
+      getAcceptanceTokens: () => Promise.resolve(ok(tokens)),
+      getTokenizationKey: () => Promise.resolve(ok(pem)),
+    };
     app = (await createTestApp({
       providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
     })) as NestExpressApplication;
@@ -29,6 +35,35 @@ describe('payments', () => {
     const res = await request(app.getHttpServer()).get('/api/v1/payments/acceptance-tokens');
     expect(res.status).toBe(200);
     expect(res.body).toEqual(tokens);
+  });
+
+  it('GET /api/v1/payments/tokenization-key returns the public key', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/tokenization-key');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ publicKey: pem });
+  });
+});
+
+describe('payments tokenization key failure', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    const gateway = {
+      getTokenizationKey: () => Promise.resolve(err(AppErrors.gatewayUnavailable())),
+    };
+    app = (await createTestApp({
+      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+    })) as NestExpressApplication;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/v1/payments/tokenization-key returns 502 with the error envelope', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/tokenization-key');
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('GATEWAY_UNAVAILABLE');
   });
 });
 

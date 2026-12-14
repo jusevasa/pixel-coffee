@@ -248,6 +248,7 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 | GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                              |
 | GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                 |
 | GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                          |
+| GET    | `/api/v1/payments/tokenization-key`  | Llave pública de cifrado de Wompi para tokenizar la tarjeta en el navegador.      |
 | POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                     |
 | POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4). |
 | GET    | `/api/v1/transactions/:id`           | Estado de la transacción, con entrega, copias asignadas y cliente enmascarado.    |

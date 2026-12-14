@@ -183,6 +183,17 @@ describe('payment module', () => {
     });
   });
 
+  describe('tokenization key', () => {
+    it('payment tokenizeCard shows the Wompi connection message when the key cannot be loaded', async () => {
+      const wompi = fakeWompi({
+        tokenizeCard: vi.fn().mockRejectedValue(anApiError(502, 'GATEWAY_UNAVAILABLE')),
+      });
+      const { store } = await prepared({ wompi });
+      expect(await store.dispatch('payment/tokenizeCard')).toBe(false);
+      expect(store.state.payment.error).toBe('No pudimos conectar con Wompi. Intenta de nuevo.');
+    });
+  });
+
   describe('pay', () => {
     it('pay fetches fresh acceptance tokens and posts the transaction', async () => {
       const calls: string[] = [];
