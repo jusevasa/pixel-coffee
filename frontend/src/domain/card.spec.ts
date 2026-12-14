@@ -125,4 +125,6 @@ it('formatExpiry inserts the slash after the month and lets the user delete it',
   expect(formatExpiry('0825', '08/2')).toBe('08/25');
   expect(formatExpiry('08/2a5x9', '08/')).toBe('08/25');
   expect(formatExpiry('', '0')).toBe('');
+  expect(formatExpiry('08/2027', '')).toBe('08/27');
+  expect(formatExpiry('082027', '')).toBe('08/27');
 });

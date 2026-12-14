@@ -69,12 +69,34 @@ describe('CardForm', () => {
     expect(wrapper.find('input[autocomplete="cc-name"]').exists()).toBe(true);
     expect(wrapper.find('input[autocomplete="cc-exp"]').exists()).toBe(true);
     const cvc = wrapper.get('input[autocomplete="cc-csc"]');
-    expect(cvc.attributes('type')).toBe('password');
+    expect(cvc.attributes('type')).toBe('text');
     expect(cvc.attributes('inputmode')).toBe('numeric');
     expect(cvc.attributes('maxlength')).toBe('3');
     for (const input of wrapper.findAll('input, select')) {
       expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true);
     }
+  });
+
+  it('keeps a pasted MM/YYYY expiry as MM/YY without errors', async () => {
+    const { wrapper } = await renderForm();
+    const expiry = wrapper.get('input[autocomplete="cc-exp"]');
+    expect(expiry.attributes('maxlength')).toBeUndefined();
+    await expiry.setValue('08/2030');
+    await expiry.trigger('blur');
+    expect((expiry.element as HTMLInputElement).value).toBe('08/30');
+    expect(wrapper.text()).not.toContain('Usa el formato');
+    expect(wrapper.text()).not.toContain('ya venció');
+  });
+
+  it('normalizes a pasted number with separators and uses a neutral placeholder', async () => {
+    const { wrapper, store } = await renderForm();
+    const number = wrapper.get('input[autocomplete="cc-number"]');
+    expect(number.attributes('placeholder')).toBe('1234 5678 9012 3456');
+    expect(number.attributes('maxlength')).toBeUndefined();
+    await number.setValue('4242 - 4242 - 4242 - 4242');
+    expect((number.element as HTMLInputElement).value).toBe('4242 4242 4242 4242');
+    await number.trigger('blur');
+    expect(store.getters['checkout/card/errors'].number).toBeUndefined();
   });
 
   it('offers 1 to 36 installments', async () => {

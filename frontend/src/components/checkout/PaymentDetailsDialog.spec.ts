@@ -172,6 +172,26 @@ describe('PaymentDetailsDialog', () => {
     expect(deps.api.getAcceptanceTokens).not.toHaveBeenCalled();
   });
 
+  it('does not move to the summary when the dialog was closed while tokenizing', async () => {
+    let resolve: (value: { token: string; brand: string; lastFour: string }) => void = () => {};
+    const tokenizeCard = vi.fn().mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    const { store } = await openDialog({ wompi: fakeWompi({ tokenizeCard }) });
+    await store.dispatch('ui/setDetailsTab', 'delivery');
+    await flushPromises();
+    button('Ver resumen')?.click();
+    await flushPromises();
+    button('Cerrar')?.click();
+    await flushPromises();
+    resolve({ token: 'tok_1', brand: 'VISA', lastFour: '4242' });
+    await flushPromises();
+    expect(store.state.checkout.step).toBe('product');
+    expect(store.state.ui.detailsOpen).toBe(false);
+  });
+
   it('closing with the X button goes back to the product', async () => {
     const { store } = await openDialog();
     button('Cerrar')?.click();

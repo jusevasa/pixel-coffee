@@ -116,7 +116,7 @@ function retryTerms() {
         >+57</span>
         <Input
           :id="ids.phone"
-          type="tel"
+          type="text"
           inputmode="tel"
           autocomplete="tel-national"
           maxlength="14"

@@ -23,6 +23,7 @@ describe('DeliveryForm', () => {
     expect(wrapper.get('[data-testid="phone-prefix"]').text()).toBe('+57');
     const phone = wrapper.get('input[autocomplete="tel-national"]');
     expect(phone.attributes('inputmode')).toBe('tel');
+    expect(phone.attributes('type')).toBe('text');
     await phone.setValue('1234');
     await phone.trigger('blur');
     expect(wrapper.text()).toContain('Celular colombiano de 10 dígitos que empieza en 3');

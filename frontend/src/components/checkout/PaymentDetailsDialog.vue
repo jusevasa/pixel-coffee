@@ -65,9 +65,9 @@ async function onSummary() {
   submitting.value = true;
   try {
     const tokenized = await store.dispatch('payment/tokenizeCard');
-    if (tokenized) {
+    if (tokenized && open.value) {
       await store.dispatch('checkout/goToSummary');
-    } else if (cardError.value) {
+    } else if (!tokenized && cardError.value) {
       await setTab('card');
     }
   } finally {

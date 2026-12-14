@@ -110,8 +110,7 @@ function useAnother() {
           type="text"
           inputmode="numeric"
           autocomplete="cc-number"
-          maxlength="19"
-          placeholder="4242 4242 4242 4242"
+          placeholder="1234 5678 9012 3456"
           :class="[fieldClass, 'pr-24']"
           :value="card.number"
           :aria-invalid="invalid('number')"
@@ -151,7 +150,6 @@ function useAnother() {
           type="text"
           inputmode="numeric"
           autocomplete="cc-exp"
-          maxlength="5"
           placeholder="MM/AA"
           :class="fieldClass"
           :value="card.expiry"
@@ -166,7 +164,7 @@ function useAnother() {
         <label :for="ids.cvc" :class="labelClass">CVC</label>
         <input
           :id="ids.cvc"
-          type="password"
+          type="text"
           inputmode="numeric"
           autocomplete="cc-csc"
           maxlength="3"
