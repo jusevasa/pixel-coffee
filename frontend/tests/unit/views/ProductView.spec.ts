@@ -173,8 +173,17 @@ describe('ProductView', () => {
     const status = wrapper.get('[role="status"][aria-busy="true"]');
     expect(status.text()).toContain('Cargando obra…');
     expect(status.find('[data-slot="skeleton"].aspect-square').exists()).toBe(true);
+    expect(status.get('.sr-only').text()).toBe('Cargando obra…');
     expect(wrapper.find('main').exists()).toBe(true);
+    expect(wrapper.get('main').attributes('role')).toBeUndefined();
     expect(wrapper.find('h1').exists()).toBe(false);
+    const loaded = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    expect(wrapper.get('main').attributes('class')).toBe(
+      loaded.wrapper.get('main').attributes('class'),
+    );
   });
 
   it('hides the delivery line when the options cannot be loaded', async () => {

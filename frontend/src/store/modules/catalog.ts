@@ -19,6 +19,7 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
     namespaced: true,
     state: (): CatalogState => ({
       products: [],
+      listed: false,
       current: null,
       delivery: null,
       status: 'idle',
@@ -41,6 +42,7 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
       },
       SET_PRODUCTS(state, products: Product[]) {
         state.products = products;
+        state.listed = true;
       },
       UPSERT_PRODUCT(state, product: Product) {
         state.products = replaceProduct(state.products, product);

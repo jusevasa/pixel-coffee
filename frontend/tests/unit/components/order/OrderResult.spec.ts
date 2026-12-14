@@ -27,6 +27,7 @@ describe('OrderResult renders each status', () => {
     const { wrapper } = await renderWithStore(OrderResult, { store, props: { orderId: 't1' } });
     const status = wrapper.get('[role="status"][aria-busy="true"]');
     expect(status.text()).toContain('Cargando pedido…');
+    expect(status.get('.sr-only').text()).toBe('Cargando pedido…');
     expect(status.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
     expect(wrapper.find('h1').exists()).toBe(false);
   });

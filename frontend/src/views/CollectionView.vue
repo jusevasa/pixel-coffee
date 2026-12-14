@@ -7,7 +7,7 @@ import { useAppStore } from '@/store';
 
 const store = useAppStore();
 
-const hasProducts = computed(() => store.state.catalog.products.length > 0);
+const listed = computed(() => store.state.catalog.listed);
 
 let controller: AbortController | null = null;
 
@@ -26,7 +26,7 @@ onBeforeUnmount(() => controller?.abort());
   <main class="mx-auto max-w-[960px] p-4">
     <h1 class="font-pixel text-2xl uppercase">Ilustraciones curiosas de café</h1>
     <p class="mt-2 text-sm">Láminas numeradas en ediciones limitadas. Envío a toda Colombia.</p>
-    <div v-if="hasProducts" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div v-if="listed" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       <ProductCard v-for="product in store.state.catalog.products" :key="product.id" :product="product" />
     </div>
     <div v-else-if="store.state.catalog.status === 'error'" class="mt-6 flex flex-col items-start gap-3">

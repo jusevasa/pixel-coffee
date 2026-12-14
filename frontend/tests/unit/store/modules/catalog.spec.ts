@@ -6,6 +6,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 
 describe('catalog module', () => {
+  it('listed starts false, turns true after fetchProducts and stays false after fetchProduct', async () => {
+    const first = aStore().store;
+    expect(first.state.catalog.listed).toBe(false);
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
+    expect(first.state.catalog.listed).toBe(false);
+    const second = aStore().store;
+    await second.dispatch('catalog/fetchProducts');
+    expect(second.state.catalog.listed).toBe(true);
+  });
+
   it('fetchProducts loads the list and sets ready', async () => {
     const { store } = aStore();
     await store.dispatch('catalog/fetchProducts');

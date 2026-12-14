@@ -5,6 +5,7 @@ import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { describe, expect, it, vi } from 'vitest';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
+import type { Product } from '@/services/types/product';
 import CollectionView from '@/views/CollectionView.vue';
 
 describe('CollectionView', () => {
@@ -70,6 +71,7 @@ describe('CollectionView', () => {
       const status = wrapper.get('[role="status"][aria-busy="true"]');
       expect(status.findAll('.aspect-square')).toHaveLength(8);
       expect(status.text()).toContain('Cargando obras…');
+      expect(status.get('.sr-only').text()).toBe('Cargando obras…');
       expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(0);
     });
 
@@ -87,6 +89,7 @@ describe('CollectionView', () => {
       store.commit('catalog/SET_PRODUCTS', [aProduct()]);
       const { wrapper } = await renderWithStore(CollectionView, { store });
       expect(listProducts).toHaveBeenCalled();
+      expect(store.state.catalog.status).toBe('error');
       expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(1);
       expect(wrapper.text()).not.toContain('Reintentar');
     });
@@ -99,6 +102,38 @@ describe('CollectionView', () => {
       expect(wrapper.text()).toContain('No pudimos cargar la colección');
       expect(wrapper.text()).toContain('Reintentar');
     });
+  });
+
+  describe('after entering a single work directly', () => {
+    const seeded = (listProducts: () => Promise<Product[]>) => {
+      const api = fakeApi({ listProducts, getProduct: vi.fn().mockResolvedValue(aProduct()) });
+      return aStore({ api }).store;
+    };
+
+    it('shows the skeleton and no card while the list is pending', async () => {
+      const store = seeded(() => new Promise<Product[]>(() => {}));
+      await store.dispatch('catalog/fetchProduct', { slug: 'aurora' });
+      const { wrapper } = await renderWithStore(CollectionView, { store });
+      expect(wrapper.find('[role="status"]').exists()).toBe(true);
+      expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(0);
+    });
+
+    it('shows the error and retry, and no card, when the list is rejected', async () => {
+      const store = seeded(() => Promise.reject(anApiError(500, 'X')));
+      await store.dispatch('catalog/fetchProduct', { slug: 'aurora' });
+      const { wrapper } = await renderWithStore(CollectionView, { store });
+      expect(wrapper.text()).toContain('No pudimos cargar la colección');
+      expect(wrapper.text()).toContain('Reintentar');
+      expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(0);
+    });
+  });
+
+  it('renders an empty grid and no status when the list resolves empty', async () => {
+    const { wrapper } = await renderWithStore(CollectionView, {
+      store: aStore({ api: fakeApi({ listProducts: vi.fn().mockResolvedValue([]) }) }).store,
+    });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(0);
   });
 
   describe('cancellation', () => {
