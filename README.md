@@ -4,7 +4,7 @@ Tienda de láminas impresas de ilustraciones de café en pixel art, en ediciones
 
 Cada obra es una edición limitada. Al aprobarse el pago, el comprador recibe una copia numerada (por ejemplo, la #4 de 10) y esa copia no se repite jamás.
 
-Estado actual: el backend está completo. El front y el despliegue están pendientes (ver más abajo).
+Estado actual: el backend y el front están completos, con el flujo de compra de cinco pasos probado de punta a punta contra el sandbox de Wompi. El despliegue está pendiente (ver más abajo).
 
 ## Requisitos
 
@@ -29,10 +29,11 @@ pnpm run dev
 2. `db:up` levanta PostgreSQL 17 en el puerto 5433 y crea los usuarios `pixel` (dueño del esquema) y `pixel_app` (solo lee y escribe datos).
 3. `db:migrate` corre con el usuario `pixel`; `db:seed` carga las ocho obras de prueba de forma idempotente.
 4. `media:build` convierte las cuadrículas de `media/source/` en las imágenes WebP de `media/products/`.
-5. `dev` levanta la base y el backend con recarga automática.
+5. `dev` levanta la base, el backend y el front con recarga automática.
 
 Con el backend corriendo:
 
+- Tienda (front): `http://localhost:5173`
 - API: `http://localhost:3000/api/v1`
 - Swagger: `http://localhost:3000/api/docs`
 - Imágenes: `http://localhost:3000/media/products/<archivo>`
@@ -68,6 +69,16 @@ Todas viven en el `.env` de la raíz. `.env.example` trae los nombres con valore
 | `RECONCILIATION_ENABLED` | no                            | `true` (`false` con `NODE_ENV=test`)      | Activa la tarea automática que concilia pagos pendientes.                                                      |
 
 Si falta una variable obligatoria o tiene un valor inválido, el backend no arranca y lista todos los problemas juntos.
+
+El front lee el mismo `.env` de la raíz, pero Vite solo expone las variables con prefijo `VITE_`:
+
+| Variable                | Obligatoria | Por defecto                               | Descripción                                                                          |
+| ----------------------- | ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `VITE_API_BASE_URL`     | no          | `/api/v1`                                 | Base de la API. En local, Vite redirige `/api` y `/media` a `http://localhost:3000`. |
+| `VITE_WOMPI_API_URL`    | no          | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi a la que el navegador envía la tarjeta cifrada.                    |
+| `VITE_WOMPI_PUBLIC_KEY` | sí          |                                           | Llave pública del sandbox (la misma de `WOMPI_PUBLIC_KEY`).                          |
+
+Las llaves privadas y los secretos nunca llevan prefijo `VITE_` y no llegan al navegador.
 
 ## Arquitectura
 
@@ -308,6 +319,95 @@ pnpm --filter backend sandbox:e2e
 
 El script tokeniza la tarjeta `4242424242424242` en Wompi, compra una copia de Moka cohete a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
 
+## Front
+
+El front vive en `frontend/` y es el segundo paquete del monorepo. Es una SPA con Vue 3 y Vite, Vuex por módulos, Vue Router, Tailwind 4 y componentes de shadcn-vue (reka-ui). Las fuentes (Silkscreen para títulos, precios y botones; Inter para el texto) las sirve el propio sitio con `@fontsource`. Está pensado primero para el celular (mínimo 375×667 sin desbordes) y pasa a dos columnas desde 768 px.
+
+El flujo de compra tiene cinco pasos: elegir la obra, tarjeta y entrega (en un diálogo con dos pestañas), resumen con el total que calcula el backend, estado final del pago y vuelta a la tienda con el stock actualizado. El front nunca calcula totales: muestra lo que devuelve `POST /transactions/quote`.
+
+### Estructura
+
+```
+frontend/
+├── e2e/                 Prueba de punta a punta con Playwright
+├── playwright.config.ts
+└── src/
+    ├── components/      catalog, checkout, layout, order y ui (shadcn-vue)
+    ├── domain/          Reglas puras: dinero, tarjeta, entrega, stock, pedido
+    ├── services/        Cliente de la API y cliente de Wompi
+    ├── store/           Vuex: módulos, persistencia y recuperación al recargar
+    ├── views/           Colección, obra, pedido y 404
+    ├── router.ts
+    └── main.ts
+```
+
+### Estado (Vuex, estilo Flux)
+
+Los componentes solo leen getters y despachan acciones; las mutaciones son la única forma de cambiar el estado. Los módulos son:
+
+- `catalog`: obras, detalle de una obra y opciones de entrega (ciudades y tarifas).
+- `checkout`: el paso actual, la obra y la cantidad, los datos de entrega, la cotización y el borrador de la compra.
+- `checkout/card`: número, titular, vencimiento y CVC. Solo vive en memoria y es un submódulo aparte para poder excluirlo de la persistencia.
+- `payment`: tokenización de la tarjeta, tokens de aceptación, `Idempotency-Key`, creación de la transacción y consulta de estado.
+- `ui`: diálogo y pestaña abiertos, y el aviso pendiente que se muestra al volver a la tienda.
+
+### Persistencia
+
+El progreso de la compra se guarda en `localStorage` con la clave `pixel-coffee:v1`, junto con `version` y `savedAt`.
+
+- Se guarda: obra y cantidad, paso, datos de entrega, la marca y los últimos cuatro dígitos de la tarjeta, el token de la tarjeta, la `Idempotency-Key`, el id y la referencia de la transacción y su estado.
+- Nunca se guarda: número, CVC, vencimiento ni titular de la tarjeta, ni los tokens de aceptación. Lo guardado se arma con una lista blanca de campos.
+- Dura 30 minutos. Si está vencido, está corrupto o su forma no es válida, se descarta entero. Si `localStorage` no se puede usar (por ejemplo en Safari privado), la app funciona igual, solo que sin recuperación.
+- Al aprobarse el pago o al volver a la tienda se borra todo menos el borrador de entrega, con la casilla de términos desmarcada, porque cada compra pide aceptar de nuevo.
+
+### Recuperación al recargar
+
+Antes del primer render, `main.ts` calcula el destino con `resumeTarget` (`store/resume.ts`): si hay una transacción en curso vuelve a `/pedidos/:id` y retoma la consulta de estado; si el comprador iba en la tarjeta o en el resumen de una obra, vuelve a esa obra con el flujo restaurado. Si la página se recargó antes de que llegara la respuesta del cobro, el resumen paga de nuevo con la misma `Idempotency-Key` y tokens de aceptación nuevos, y el backend devuelve la misma transacción sin cobrar dos veces.
+
+### Tokenización de la tarjeta
+
+Los datos de la tarjeta nunca pasan por el backend. El navegador pide la llave pública de cifrado de Wompi a nuestra API (`GET /api/v1/payments/tokenization-key`, porque el endpoint de llaves de Wompi no permite CORS), cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a Wompi con `POST /tokens/cards`. Wompi responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API.
+
+### Cómo correrlo
+
+```sh
+pnpm run dev
+```
+
+Abre `http://localhost:5173`. Necesita el backend y la base arriba, que `pnpm run dev` levanta junto con el front, y la llave `VITE_WOMPI_PUBLIC_KEY` en el `.env`.
+
+### Tests y cobertura del front
+
+```sh
+pnpm --filter frontend test
+pnpm --filter frontend test:cov
+```
+
+Son 260 tests en 30 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts`, los tests ni los ayudantes de test.
+
+| Medida     | Resultado | Umbral     |
+| ---------- | --------- | ---------- |
+| Líneas     | 98,98 %   | 80 %       |
+| Funciones  | 97,62 %   | 80 %       |
+| Ramas      | 94,38 %   | 75 %       |
+| Sentencias | 98,23 %   | sin umbral |
+
+### E2E con Playwright
+
+La prueba de punta a punta compra de verdad contra el sandbox de Wompi, así que necesita las llaves reales en el `.env` y el stack corriendo. Una sola vez, instala el navegador:
+
+```sh
+pnpm --filter frontend exec playwright install chromium
+```
+
+Luego, con `pnpm run dev` corriendo en otra terminal:
+
+```sh
+pnpm --filter frontend test:e2e
+```
+
+Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma edición. Cubre la compra aprobada, el rechazo con la tarjeta `4111 1111 1111 1111`, la recarga durante el pago, que no haya desbordes en el iPhone SE y que la tarjeta nunca se guarde en `localStorage`. Cada compra aprobada consume una copia de Moka cohete y `db:seed` no restablece el stock, así que la prueba falla con un mensaje claro cuando la edición se agota.
+
 ## Decisiones
 
 - **Copia numerada:** el "producto asignado" es una copia concreta de la edición. Al aprobarse el pago se asignan las siguientes copias libres en orden desde `products.next_copy_number` (con tres vendidas de diez, una compra de dos recibe la #4 y la #5). La llave primaria `(product_id, copy_number)` garantiza que ninguna se repita.
@@ -320,11 +420,7 @@ El script tokeniza la tarjeta `4242424242424242` en Wompi, compra una copia de M
 - **Usuarios de base de datos:** la app se conecta como `pixel_app`, que no es dueño del esquema; migraciones y seed corren como `pixel`.
 - **Cabecera de origen:** con `ORIGIN_VERIFY_SECRET` definido, la API rechaza con 403 lo que no traiga `X-Origin-Verify`. Está pensado para el tramo CloudFront a servidor en el despliegue.
 
-## Pendiente (plan 2/3)
-
-### Front
-
-Vue 3 con Vite, Vuex por módulos, Tailwind y shadcn-vue, con el flujo de cinco pasos (producto, tarjeta y entrega, resumen, estado final y producto actualizado), tokenización de la tarjeta directo contra Wompi y persistencia segura del progreso. Consumirá esta API sin cambios. Se agregará a `pnpm run dev` cuando exista.
+## Pendiente
 
 ### Despliegue
 
