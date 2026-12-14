@@ -173,6 +173,7 @@ describe('ProductView', () => {
     const status = wrapper.get('[role="status"][aria-busy="true"]');
     expect(status.text()).toContain('Cargando obra…');
     expect(status.find('[data-slot="skeleton"].aspect-square').exists()).toBe(true);
+    expect(wrapper.find('main').exists()).toBe(true);
     expect(wrapper.find('h1').exists()).toBe(false);
   });
 
