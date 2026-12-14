@@ -25,8 +25,8 @@ describe('payments', () => {
     await app.close();
   });
 
-  it('GET /api/payments/acceptance-tokens returns tokens and permalinks', async () => {
-    const res = await request(app.getHttpServer()).get('/api/payments/acceptance-tokens');
+  it('GET /api/v1/payments/acceptance-tokens returns tokens and permalinks', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/acceptance-tokens');
     expect(res.status).toBe(200);
     expect(res.body).toEqual(tokens);
   });
