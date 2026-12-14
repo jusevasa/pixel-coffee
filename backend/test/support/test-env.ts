@@ -1,0 +1,14 @@
+process.env.NODE_ENV = 'test';
+process.env.DB_HOST = 'localhost';
+process.env.DB_PORT = '5433';
+process.env.DB_USER = 'pixel_app';
+process.env.DB_PASSWORD = 'pixel_app';
+process.env.DB_NAME = 'pixel_coffee_test';
+process.env.WOMPI_API_URL = 'https://api-sandbox.co.uat.wompi.dev/v1';
+process.env.WOMPI_PUBLIC_KEY = 'pub_test_fake';
+process.env.WOMPI_PRIVATE_KEY = 'prv_test_fake';
+process.env.WOMPI_INTEGRITY_SECRET = 'test_integrity_secret';
+process.env.WOMPI_EVENTS_SECRET = 'test_events_secret_vector';
+process.env.RECONCILIATION_ENABLED = 'false';
+process.env.SERVE_MEDIA = 'true';
+process.env.ORIGIN_VERIFY_SECRET = '';
