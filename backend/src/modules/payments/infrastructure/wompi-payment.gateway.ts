@@ -1,0 +1,208 @@
+import { Logger } from '@nestjs/common';
+import { AppConfig } from '../../../config/env';
+import { AppError, AppErrors } from '../../../shared/app-error';
+import { Clock } from '../../../shared/clock';
+import { err, ok, Result } from '../../../shared/result';
+import {
+  AcceptanceTokens,
+  ChargeRequest,
+  GatewayStatus,
+  GatewayTransaction,
+  PaymentGateway,
+} from '../application/payment-gateway.port';
+import { signIntegrity } from './wompi-signatures';
+
+const REQUEST_TIMEOUT_MS = 10_000;
+const TOKENS_TTL_MS = 5 * 60_000;
+const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
+const COLOMBIA_PHONE_PREFIX = '57';
+
+type Json = Record<string, unknown>;
+
+type Outcome =
+  | { kind: 'success'; status: number; body: unknown }
+  | { kind: 'client-error'; status: number; body: unknown }
+  | { kind: 'not-found' }
+  | { kind: 'unavailable' };
+
+function asRecord(value: unknown): Json | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Json)
+    : null;
+}
+
+function readString(source: Json | null, key: string): string | null {
+  const value = source?.[key];
+  return typeof value === 'string' ? value : null;
+}
+
+export class WompiPaymentGateway implements PaymentGateway {
+  private readonly logger = new Logger(WompiPaymentGateway.name);
+  private cachedTokens: { value: AcceptanceTokens; expiresAt: number } | null = null;
+
+  constructor(
+    private readonly config: AppConfig['wompi'],
+    private readonly fetchFn: typeof fetch,
+    private readonly clock: Clock,
+  ) {}
+
+  async getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {
+    const now = this.clock.now().getTime();
+    if (this.cachedTokens !== null && now < this.cachedTokens.expiresAt) {
+      return ok(this.cachedTokens.value);
+    }
+    const outcome = await this.send('GET', '/merchants/info', {
+      'x-merchant-public-key': this.config.publicKey,
+    });
+    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
+    const data = asRecord(asRecord(outcome.body)?.data);
+    const acceptance = asRecord(data?.presigned_acceptance);
+    const personal = asRecord(data?.presigned_personal_data_auth);
+    const tokens: AcceptanceTokens | null = this.buildTokens(acceptance, personal);
+    if (tokens === null) {
+      this.logger.error('Wompi devolvió tokens de aceptación con forma inesperada');
+      return err(AppErrors.gatewayUnavailable());
+    }
+    this.cachedTokens = { value: tokens, expiresAt: now + TOKENS_TTL_MS };
+    return ok(tokens);
+  }
+
+  async charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>> {
+    const body = {
+      acceptance_token: request.acceptanceToken,
+      accept_personal_auth: request.personalAuthToken,
+      amount_in_cents: request.amountInCents,
+      currency: 'COP',
+      signature: signIntegrity(
+        { reference: request.reference, amountInCents: request.amountInCents, currency: 'COP' },
+        this.config.integritySecret,
+      ),
+      customer_email: request.customerEmail,
+      reference: request.reference,
+      payment_method: {
+        type: 'CARD',
+        token: request.cardToken,
+        installments: request.installments,
+      },
+      customer_data: {
+        full_name: request.customerFullName,
+        phone_number: `${COLOMBIA_PHONE_PREFIX}${request.customerPhone}`,
+      },
+    };
+    const outcome = await this.send('POST', '/transactions', this.privateHeaders(), body);
+    if (outcome.kind === 'client-error') {
+      this.logWompiError('charge', outcome.status, outcome.body);
+      if (outcome.status === 400 || outcome.status === 422) {
+        return err(AppErrors.paymentRejected());
+      }
+      return err(AppErrors.gatewayUnavailable());
+    }
+    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
+    return this.toTransaction(asRecord(asRecord(outcome.body)?.data));
+  }
+
+  async findById(id: string): Promise<Result<GatewayTransaction | null, AppError>> {
+    const outcome = await this.send(
+      'GET',
+      `/transactions/${encodeURIComponent(id)}`,
+      this.privateHeaders(),
+    );
+    if (outcome.kind === 'not-found') return ok(null);
+    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
+    return this.toTransaction(asRecord(asRecord(outcome.body)?.data));
+  }
+
+  async findByReference(reference: string): Promise<Result<GatewayTransaction | null, AppError>> {
+    const outcome = await this.send(
+      'GET',
+      `/transactions?reference=${encodeURIComponent(reference)}`,
+      this.privateHeaders(),
+    );
+    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
+    const list = asRecord(outcome.body)?.data;
+    if (!Array.isArray(list)) return err(AppErrors.gatewayUnavailable());
+    if (list.length === 0) return ok(null);
+    return this.toTransaction(asRecord(list[0]));
+  }
+
+  private buildTokens(acceptance: Json | null, personal: Json | null): AcceptanceTokens | null {
+    const acceptanceToken = readString(acceptance, 'acceptance_token');
+    const acceptancePermalink = readString(acceptance, 'permalink');
+    const personalAuthToken = readString(personal, 'acceptance_token');
+    const personalAuthPermalink = readString(personal, 'permalink');
+    if (
+      acceptanceToken === null ||
+      acceptancePermalink === null ||
+      personalAuthToken === null ||
+      personalAuthPermalink === null
+    ) {
+      return null;
+    }
+    return { acceptanceToken, acceptancePermalink, personalAuthToken, personalAuthPermalink };
+  }
+
+  private toTransaction(data: Json | null): Result<GatewayTransaction, AppError> {
+    const id = readString(data, 'id');
+    const reference = readString(data, 'reference');
+    const status = readString(data, 'status');
+    if (id === null || reference === null || status === null) {
+      this.logger.error('Wompi devolvió una transacción con forma inesperada');
+      return err(AppErrors.gatewayUnavailable());
+    }
+    if (!KNOWN_STATUSES.includes(status)) {
+      this.logger.error(`Wompi devolvió un estado desconocido: ${status}`);
+      return err(AppErrors.gatewayUnavailable());
+    }
+    return ok({
+      id,
+      reference,
+      status: status as GatewayStatus,
+      statusMessage: readString(data, 'status_message'),
+    });
+  }
+
+  private privateHeaders(): Record<string, string> {
+    return { authorization: `Bearer ${this.config.privateKey}` };
+  }
+
+  private async send(
+    method: 'GET' | 'POST',
+    path: string,
+    headers: Record<string, string>,
+    body?: unknown,
+  ): Promise<Outcome> {
+    let response: Response;
+    try {
+      response = await this.fetchFn(`${this.config.apiUrl}${path}`, {
+        method,
+        headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      const name = readString(asRecord(error), 'name') ?? 'unknown';
+      this.logger.error(`Wompi no respondió (${name})`);
+      return { kind: 'unavailable' };
+    }
+    const status = response.status;
+    if (status >= 500) {
+      this.logger.error(`Wompi respondió ${status}`);
+      return { kind: 'unavailable' };
+    }
+    if (status === 401 || status === 403) {
+      this.logger.error(`Wompi respondió ${status}: revisar las llaves configuradas`);
+      return { kind: 'unavailable' };
+    }
+    if (status === 404) return { kind: 'not-found' };
+    const parsed: unknown = await response.json().catch(() => null);
+    if (status >= 400) return { kind: 'client-error', status, body: parsed };
+    return { kind: 'success', status, body: parsed };
+  }
+
+  private logWompiError(operation: string, status: number, body: unknown): void {
+    const error = asRecord(asRecord(body)?.error);
+    const type = readString(error, 'type');
+    const messages = JSON.stringify(error?.messages ?? null);
+    this.logger.warn(`Wompi ${operation} ${status} type=${type} messages=${messages}`);
+  }
+}
