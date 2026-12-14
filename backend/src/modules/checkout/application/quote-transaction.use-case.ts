@@ -5,8 +5,10 @@ import {
 } from '@/modules/catalog/application/product-repository.port';
 import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';
 import { City, parseCity, parseQuantity } from '@/modules/checkout/domain/values';
-import { AppError, AppErrors } from '@/shared/app-error';
-import { andThen, andThenAsync, err, ok, Result, validateAll } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { andThen, andThenAsync, err, ok, validateAll } from '@/shared/result';
+import { Result } from '@/shared/result.types';
 
 export interface QuoteInput {
   productId: string;

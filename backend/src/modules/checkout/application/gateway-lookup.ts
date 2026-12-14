@@ -2,8 +2,8 @@ import {
   GatewayTransaction,
   PaymentGateway,
 } from '@/modules/payments/application/payment-gateway.port';
-import { AppError } from '@/shared/app-error';
-import { Result } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { Result } from '@/shared/result.types';
 
 export function lookupGatewayTransaction(
   gateway: PaymentGateway,

@@ -6,7 +6,7 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/final
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
 import { PaymentEvent } from '@/modules/payments/application/payment-event-verifier.port';
 import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
 const REFERENCE = 'PC-000001-3F9A1C';

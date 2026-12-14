@@ -1,4 +1,4 @@
-import { loadConfig } from '@/config/env';
+import { loadConfig } from '@/config/load-config';
 
 const base: NodeJS.ProcessEnv = {
   DB_USER: 'u',

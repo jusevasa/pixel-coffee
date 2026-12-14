@@ -1,4 +1,5 @@
-import { AppError, AppErrors } from '@/shared/app-error';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
 import { toHttpError } from '@/shared/http/error-presenter';
 
 const table: Array<[string, AppError, number, string]> = [

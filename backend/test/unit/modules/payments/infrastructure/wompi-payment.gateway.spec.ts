@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { AppConfig } from '@/config/env';
+import { AppConfig } from '@/config/app-config';
 import { ChargeRequest } from '@/modules/payments/application/payment-gateway.port';
 import { WompiPaymentGateway } from '@/modules/payments/infrastructure/wompi-payment.gateway';
 import { signIntegrity } from '@/modules/payments/infrastructure/wompi-signatures';

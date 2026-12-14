@@ -1,4 +1,4 @@
-import { Clock } from '@/shared/clock';
+import { Clock } from '@/shared/clock.port';
 
 export class FixedClock implements Clock {
   private current: Date;

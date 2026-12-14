@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dbSslOptions } from '@/config/db-ssl';
-import { loadConfig } from '@/config/env';
+import { loadConfig } from '@/config/load-config';
 import { migrationDataSourceOptions } from '@/database/migration-options';
 
 const base = {

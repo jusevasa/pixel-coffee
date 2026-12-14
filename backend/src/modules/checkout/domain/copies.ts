@@ -1,5 +1,7 @@
-import { AppError, AppErrors } from '@/shared/app-error';
-import { err, ok, Result } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { err, ok } from '@/shared/result';
+import { Result } from '@/shared/result.types';
 
 export function assignCopies(input: {
   nextCopyNumber: number;

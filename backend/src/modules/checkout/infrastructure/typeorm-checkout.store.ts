@@ -19,8 +19,9 @@ import {
 } from '@/modules/checkout/application/checkout-store.port';
 import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
 import { CardBrand, CityCode } from '@/modules/checkout/domain/values';
-import { AppError, AppErrors } from '@/shared/app-error';
-import { Result } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { Result } from '@/shared/result.types';
 import {
   AssignedCopyOrmEntity,
   CustomerOrmEntity,

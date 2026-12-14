@@ -3,8 +3,10 @@ import {
   PAYMENT_GATEWAY,
   PaymentGateway,
 } from '@/modules/payments/application/payment-gateway.port';
-import { AppError, AppErrors } from '@/shared/app-error';
-import { err, ok, Result } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { err, ok } from '@/shared/result';
+import { Result } from '@/shared/result.types';
 import { CHECKOUT_STORE, CheckoutStore, TransactionDetails } from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 import { lookupGatewayTransaction } from './gateway-lookup';

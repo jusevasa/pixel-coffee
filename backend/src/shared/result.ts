@@ -1,7 +1,6 @@
-import { AppError, AppErrors } from './app-error';
-
-export type Result<T, E> =
-  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
+import type { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import type { Result } from '@/shared/result.types';
 
 export function ok<T>(value: T): Result<T, never> {
   return { ok: true, value };

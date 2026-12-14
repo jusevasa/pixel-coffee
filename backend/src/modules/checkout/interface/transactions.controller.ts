@@ -20,12 +20,12 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { APP_CONFIG, AppConfig } from '@/config/env';
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/create-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/get-transaction.use-case';
 import { QuoteTransactionUseCase } from '@/modules/checkout/application/quote-transaction.use-case';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
-import { unwrapResult } from '@/shared/http/result-to-http';
+import { unwrapResult } from '@/shared/http/unwrap-result';
 import { CreateTransactionDto, QuoteDto } from './dto';
 import { IdempotencyKey } from './idempotency-key.decorator';
 import {

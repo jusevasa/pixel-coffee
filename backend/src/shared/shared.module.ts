@@ -1,12 +1,9 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '@/config/env';
-import { CLOCK, systemClock } from './clock';
-import { cryptoIdGenerator, ID_GENERATOR } from './id-generator';
-
-export interface ProviderOverride {
-  provide: symbol | string | (abstract new (...args: any[]) => unknown);
-  useValue: unknown;
-}
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
+import { CLOCK } from '@/shared/clock.port';
+import { cryptoIdGenerator } from '@/shared/crypto-id-generator';
+import { ID_GENERATOR } from '@/shared/id-generator.port';
+import { systemClock } from '@/shared/system-clock';
 
 @Global()
 @Module({})
