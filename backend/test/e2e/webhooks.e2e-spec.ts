@@ -1,0 +1,163 @@
+import { randomUUID } from 'node:crypto';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { seedProducts } from '../../src/database/seed';
+import { WompiEventBody } from '../../src/modules/payments/application/payment-event-verifier.port';
+import {
+  GatewayTransaction,
+  PAYMENT_GATEWAY,
+} from '../../src/modules/payments/application/payment-gateway.port';
+import { eventChecksum } from '../../src/modules/payments/infrastructure/wompi-signatures';
+import { AppErrors } from '../../src/shared/app-error';
+import { err, ok } from '../../src/shared/result';
+import { FakePaymentGateway } from '../fakes/fake-payment-gateway';
+import { createTestApp } from '../support/test-app';
+import { ownerTestDataSource, resetTestDb } from '../support/test-db';
+
+const EVENTS_SECRET = 'test_events_secret_vector';
+const JWT = 'aaaa.bbbb.cccc';
+const WOMPI_ID = 'wompi-webhook-1';
+
+function purchase(productId: string) {
+  return {
+    productId,
+    quantity: 1,
+    customer: { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '300 123 4567' },
+    delivery: { cityCode: 'BOG', addressLine: 'Calle 1 # 2-3', addressDetail: 'Apto 401' },
+    payment: {
+      cardToken: 'tok_test_12345678',
+      installments: 1,
+      brand: 'VISA',
+      last4: '4242',
+      acceptanceToken: JWT,
+      personalAuthToken: JWT,
+    },
+  };
+}
+
+function signedEvent(reference: string, status: string, id = WOMPI_ID): WompiEventBody {
+  const body: WompiEventBody = {
+    event: 'transaction.updated',
+    data: { transaction: { id, reference, status, status_message: null } },
+    signature: { properties: ['transaction.id', 'transaction.status'], checksum: '' },
+    timestamp: 1765620000,
+    environment: 'test',
+  };
+  body.signature.checksum = eventChecksum(body, EVENTS_SECRET);
+  return body;
+}
+
+interface TransactionBody {
+  status: string;
+  assignedCopies: number[];
+  product: { stock: number };
+}
+
+describe('wompi webhook', () => {
+  let app: NestExpressApplication;
+  let gateway: FakePaymentGateway;
+  let transactionId: string;
+  let reference: string;
+
+  const approvedLookup = (): GatewayTransaction => ({
+    id: WOMPI_ID,
+    reference,
+    status: 'APPROVED',
+    statusMessage: null,
+  });
+
+  const send = (body: WompiEventBody, checksum = body.signature.checksum) =>
+    request(app.getHttpServer())
+      .post('/api/webhooks/wompi')
+      .set('x-event-checksum', checksum)
+      .send(body);
+
+  const detail = async (): Promise<TransactionBody> => {
+    gateway.lookups.clear();
+    const res = await request(app.getHttpServer()).get(`/api/transactions/${transactionId}`);
+    return res.body as TransactionBody;
+  };
+
+  beforeEach(async () => {
+    await resetTestDb();
+    const owner = await ownerTestDataSource();
+    await seedProducts(owner);
+    await owner.destroy();
+    gateway = new FakePaymentGateway();
+    app = (await createTestApp({
+      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+    })) as NestExpressApplication;
+    const product = await request(app.getHttpServer()).get('/api/products/tinto-espacial');
+    const productId = (product.body as { id: string }).id;
+    gateway.chargeResult = ok({
+      id: WOMPI_ID,
+      reference: 'PC-000001',
+      status: 'PENDING',
+      statusMessage: null,
+    });
+    const created = await request(app.getHttpServer())
+      .post('/api/transactions')
+      .set('Idempotency-Key', randomUUID())
+      .send(purchase(productId));
+    const createdBody = created.body as { id: string; reference: string };
+    transactionId = createdBody.id;
+    reference = createdBody.reference;
+    gateway.lookups.clear();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('webhook with a valid signature approves the transaction', async () => {
+    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    const res = await send(signedEvent(reference, 'APPROVED'));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ received: true });
+    const after = await detail();
+    expect(after.status).toBe('APPROVED');
+    expect(after.assignedCopies).toEqual([4]);
+  });
+
+  it('webhook with a bad signature returns 401', async () => {
+    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    const res = await send(signedEvent(reference, 'APPROVED'), 'f'.repeat(64));
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+    expect((await detail()).status).toBe('PENDING');
+  });
+
+  it('webhook_with_unknown_reference_returns_200', async () => {
+    gateway.lookups.set(WOMPI_ID, ok({ ...approvedLookup(), reference: 'FOREIGN-1' }));
+    const res = await send(signedEvent('FOREIGN-1', 'APPROVED'));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ received: true });
+    expect((await detail()).status).toBe('PENDING');
+  });
+
+  it('webhook delivered twice assigns the copy once', async () => {
+    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    const event = signedEvent(reference, 'APPROVED');
+    expect((await send(event)).status).toBe(200);
+    expect((await send(event)).status).toBe(200);
+    const after = await detail();
+    expect(after.assignedCopies).toEqual([4]);
+    expect(after.product.stock).toBe(6);
+  });
+
+  it('webhook returns 502 when the gateway lookup fails', async () => {
+    gateway.lookups.set(WOMPI_ID, err(AppErrors.gatewayUnavailable()));
+    const res = await send(signedEvent(reference, 'APPROVED'));
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('GATEWAY_UNAVAILABLE');
+    expect((await detail()).status).toBe('PENDING');
+  });
+
+  it('webhook for another event type returns 200 without touching anything', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/webhooks/wompi')
+      .send({ event: 'nequi_token.updated', data: {} });
+    expect(res.status).toBe(200);
+    expect((await detail()).status).toBe('PENDING');
+  });
+});

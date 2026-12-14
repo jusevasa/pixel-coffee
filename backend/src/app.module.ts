@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { resolve } from 'node:path';
@@ -36,6 +37,7 @@ export class AppModule {
       imports: [
         SharedModule.register(config),
         ThrottlerModule.forRoot([{ ttl: MINUTE_IN_MS, limit: GLOBAL_LIMIT_PER_MINUTE }]),
+        ScheduleModule.forRoot(),
         DatabaseModule,
         HealthModule,
         CatalogModule,

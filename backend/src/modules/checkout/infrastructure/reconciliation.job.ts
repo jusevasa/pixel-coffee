@@ -1,0 +1,23 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { APP_CONFIG, AppConfig } from '../../../config/env';
+import { CLOCK, Clock } from '../../../shared/clock';
+import { ReconcilePendingUseCase } from '../application/reconcile-pending.use-case';
+
+@Injectable()
+export class ReconciliationJob {
+  private readonly logger = new Logger(ReconciliationJob.name);
+
+  constructor(
+    private readonly reconcile: ReconcilePendingUseCase,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async run(): Promise<void> {
+    if (!this.config.reconciliationEnabled) return;
+    const { resolved, expired, skipped } = await this.reconcile.execute(this.clock.now());
+    this.logger.log(`Reconciliation: resolved=${resolved} expired=${expired} skipped=${skipped}`);
+  }
+}
