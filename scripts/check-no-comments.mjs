@@ -3,10 +3,18 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-const EXCLUDED = new Set(['node_modules', 'dist', 'coverage', '.superpowers', '.git']);
+const EXCLUDED = new Set([
+  'node_modules',
+  'dist',
+  'coverage',
+  '.superpowers',
+  '.git',
+  'test-results',
+  'playwright-report',
+]);
 const SCRIPT_EXTENSIONS = new Set(['.ts', '.js', '.mjs', '.cjs']);
 const HASH_EXTENSIONS = new Set(['.sh', '.py', '.yaml', '.yml']);
-const EXTENSIONS = new Set([...SCRIPT_EXTENSIONS, ...HASH_EXTENSIONS, '.vue', '.css']);
+const EXTENSIONS = new Set([...SCRIPT_EXTENSIONS, ...HASH_EXTENSIONS, '.vue', '.html', '.css']);
 
 const REGEX_PRECEDERS = new Set([
   ts.SyntaxKind.Identifier,
@@ -146,7 +154,7 @@ function hashComments(text) {
 
 function commentLines(extension, text) {
   if (SCRIPT_EXTENSIONS.has(extension)) return scriptComments(text);
-  if (extension === '.vue') return vueComments(text);
+  if (extension === '.vue' || extension === '.html') return vueComments(text);
   if (extension === '.css') return cssComments(text);
   return hashComments(text);
 }

@@ -1,6 +1,10 @@
 packages:
   - backend
+  - frontend
 allowBuilds:
   "@parcel/watcher": false
   "@scarf/scarf": false
   esbuild: false
+minimumReleaseAgeExclude:
+  - jsdom@31.3.0
+  - whatwg-url@17.3.2
