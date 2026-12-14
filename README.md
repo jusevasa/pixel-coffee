@@ -10,7 +10,7 @@ Estado actual: el backend está completo. El front y el despliegue están pendie
 
 - Node 24 (ver `.nvmrc`).
 - pnpm 12.4.1.
-- Podman o Docker. `scripts/compose.sh` usa `podman compose` si existe y, si no, `docker compose`. SonarQube local solo corre con Podman.
+- Podman o Docker. `scripts/compose.sh` usa `podman compose` si existe y, si no, `docker compose`.
 - Llaves del sandbox de Wompi (pública, privada, secreto de integridad y secreto de eventos).
 
 ## Cómo correrlo
@@ -295,7 +295,7 @@ Resultados de la última corrida:
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 
-Auditoría: `pnpm audit --audit-level high` termina sin vulnerabilidades altas ni críticas. Reporta 5 de severidad moderada en dependencias transitivas de herramientas de desarrollo (`glob` y `minimatch`, a través de `@nestjs/cli`, `typeorm` y `ts-jest`). Los avisos piden `glob >= 14.0.6` y `minimatch >= 11.0.8`, versiones que esas herramientas todavía fijan por debajo. No se silencian: se revisan en cada `verify` y se actualizan cuando las herramientas suban esas dependencias. `@sonar/scan` fija `node-forge` en 1.4.3, con un aviso bajo; un override en `pnpm-workspace.yaml` lo sube a 1.4.5.
+Auditoría: `pnpm audit --audit-level high` termina sin vulnerabilidades altas ni críticas. Reporta 5 de severidad moderada en dependencias transitivas de herramientas de desarrollo (`glob` y `minimatch`, a través de `@nestjs/cli`, `typeorm` y `ts-jest`). Los avisos piden `glob >= 14.0.6` y `minimatch >= 11.0.8`, versiones que esas herramientas todavía fijan por debajo. No se silencian: se revisan en cada `verify` y se actualizan cuando las herramientas suban esas dependencias.
 
 ### Prueba real contra el sandbox
 
@@ -306,40 +306,6 @@ pnpm --filter backend sandbox:e2e
 ```
 
 El script tokeniza la tarjeta `4242424242424242` en Wompi, compra una copia de Moka cohete a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
-
-## Calidad con SonarQube
-
-Antes de mergear un PR, la rama pasa por un SonarQube local que corre en Podman. GitHub no llega a ese servidor, así que el chequeo se corre a mano en la rama del PR y el merge espera a que el quality gate dé `OK`.
-
-```sh
-pnpm run sonar
-pnpm run sonar -- --skip-tests
-```
-
-`pnpm run sonar` hace todo en orden:
-
-1. Levanta SonarQube Community Build 26.12 y su Postgres con `podman compose -f compose.sonar.yaml` (proyecto `pixel-coffee-sonar`, en `http://localhost:9000`, escuchando solo en `127.0.0.1`).
-2. La primera vez cambia la contraseña `admin/admin` por una aleatoria y la guarda en `.sonar-local/admin-password` (ignorado por git). Con ella se entra al panel.
-3. Crea o actualiza el quality gate `Pixel Coffee`, lo deja por defecto y crea el proyecto `pixel-coffee`.
-4. Corre `pnpm run test:cov` para tener cobertura fresca (`--skip-tests` reutiliza la última).
-5. Analiza con `@sonar/scan` (dependencia de desarrollo) desde el Mac, con un token de análisis que se crea para esa corrida y se revoca al terminar. El scanner descarga su propio Java desde el servidor local a `.sonar-local/scanner`, así que no hay que instalar nada.
-6. Espera a que SonarQube procese el análisis.
-7. Imprime cada condición del gate y termina con código 1 si alguna falla.
-
-El quality gate `Pixel Coffee` mide el código completo, no solo lo nuevo, porque Community Build no analiza ramas ni PRs por separado: cada corrida reemplaza la anterior.
-
-| Condición                       | Umbral         |
-| ------------------------------- | -------------- |
-| Cobertura                       | al menos 80 %  |
-| Líneas duplicadas               | como mucho 3 % |
-| Confiabilidad                   | A              |
-| Seguridad                       | A              |
-| Mantenibilidad                  | A              |
-| Hotspots de seguridad revisados | 100 %          |
-
-La cobertura viene del `lcov` de Jest (`backend/coverage/lcov.info`). `main.ts`, `backend/scripts`, `media/` y `scripts/` se analizan pero no cuentan para la cobertura, igual que en `test:cov`. Los hotspots se revisan en el panel y se marcan como seguros o se corrigen.
-
-Otros comandos: `pnpm run sonar:up` y `pnpm run sonar:down` levantan y apagan el servidor sin perder datos; `pnpm run sonar:reset` borra los volúmenes y la contraseña guardada para empezar de cero. El servidor corre en Podman y el scanner corre fuera: la imagen oficial del scanner solo existe para amd64 y, emulada en Apple Silicon, el analizador de TypeScript no arranca; dentro de la máquina de Podman (4 GiB) tampoco alcanza la memoria para el servidor y el análisis a la vez. SonarQube necesita unos 2 GB de RAM en esa máquina.
 
 ## Decisiones
 
