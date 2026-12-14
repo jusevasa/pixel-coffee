@@ -42,7 +42,7 @@ describe('ShippingDialog', () => {
     const status = document.body.querySelector('[role="status"][aria-busy="true"]');
     expect(status?.textContent).toContain('Cargando tarifas…');
     expect(status?.querySelector('.sr-only')?.textContent).toBe('Cargando tarifas…');
-    expect(status?.querySelectorAll('[data-testid="rate-row"]')).toHaveLength(4);
+    expect(status?.querySelectorAll('[data-testid="rate-row"]')).toHaveLength(10);
     release(deliveryOptions());
     await flushPromises();
     expect(document.body.querySelector('[role="status"]')).toBeNull();

@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
     <Skeleton class="h-5 w-1/3" />
     <div class="flex flex-col divide-y-2 divide-coffee/20 border-2 border-border bg-paper">
       <div
-        v-for="index in 4"
+        v-for="index in 10"
         :key="index"
         data-testid="rate-row"
         class="flex items-center justify-between px-3 py-2"
