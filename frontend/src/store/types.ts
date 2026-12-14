@@ -1,9 +1,8 @@
 import type { CardBrand, CardField } from '@/domain/card';
-import type { DeliveryField, DeliveryInput } from '@/domain/delivery';
+import type { DeliveryField, DeliveryInput, FieldErrors } from '@/domain/delivery';
 import type { ApiClient } from '@/services/api';
 import type {
   AcceptanceTokens,
-  CardToken,
   DeliveryOptions,
   Product,
   Quote,
@@ -55,6 +54,7 @@ export interface CheckoutState {
   delivery: DeliveryInput;
   deliveryTouched: Partial<Record<DeliveryField, boolean>>;
   deliverySubmitted: boolean;
+  serverErrors: FieldErrors<DeliveryField>;
   cardMeta: CardMeta | null;
   quote: Quote | null;
   quoteError: string | null;
@@ -75,7 +75,7 @@ export type PaymentBusy = 'tokenizing' | 'paying';
 
 export interface PaymentState {
   acceptance: AcceptanceTokens | null;
-  cardToken: CardToken | null;
+  cardToken: string | null;
   idempotencyKey: string | null;
   transactionId: string | null;
   reference: string | null;
@@ -92,3 +92,25 @@ export interface RootState {
   checkout: CheckoutState & { card: CardState };
   payment: PaymentState;
 }
+
+export interface PersistedState {
+  version: 1;
+  savedAt: string;
+  checkout: {
+    productId: string | null;
+    slug: string | null;
+    quantity: number;
+    step: CheckoutStep;
+    delivery: DeliveryInput;
+    cardMeta: CardMeta | null;
+  };
+  payment: {
+    cardToken: string | null;
+    idempotencyKey: string | null;
+    transactionId: string | null;
+    reference: string | null;
+    status: TransactionStatus | null;
+  };
+}
+
+export type RestoredState = Pick<PersistedState, 'checkout' | 'payment'>;

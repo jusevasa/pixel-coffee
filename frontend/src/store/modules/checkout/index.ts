@@ -1,8 +1,13 @@
 import type { ActionContext, Module } from 'vuex';
-import { type DeliveryField, type DeliveryInput, validateDelivery } from '@/domain/delivery';
+import {
+  type DeliveryField,
+  type DeliveryInput,
+  type FieldErrors,
+  validateDelivery,
+} from '@/domain/delivery';
 import { ApiError } from '@/services/api';
 import type { Product } from '@/services/types';
-import type { CardMeta, CheckoutState, RootState, StoreDeps } from '../../types';
+import type { CardMeta, CheckoutState, CheckoutStep, RootState, StoreDeps } from '../../types';
 import { pickVisible } from '../visible';
 import { createCardModule } from './card';
 
@@ -32,6 +37,7 @@ function initialCheckoutState(): CheckoutState {
     delivery: emptyDelivery(),
     deliveryTouched: {},
     deliverySubmitted: false,
+    serverErrors: {},
     cardMeta: null,
     quote: null,
     quoteError: null,
@@ -87,10 +93,42 @@ async function goToSummary(ctx: Ctx, deps: StoreDeps): Promise<void> {
 }
 
 async function endFlow({ commit, dispatch }: Ctx): Promise<void> {
+  await dispatch('payment/stopPolling', undefined, { root: true });
   commit('RESET_PROGRESS');
   commit('checkout/card/RESET', undefined, { root: true });
   commit('payment/RESET', undefined, { root: true });
   await dispatch('ui/closeDetails', undefined, { root: true });
+}
+
+function currentStep(ctx: Ctx): CheckoutStep {
+  return ctx.state.step;
+}
+
+async function restoreFlow(ctx: Ctx, deps: StoreDeps, slug: string): Promise<void> {
+  const { state, commit, dispatch, rootState } = ctx;
+  if (state.slug !== slug) return;
+  if (state.step === 'summary' && rootState.payment.cardToken) {
+    await requestQuote(ctx, deps);
+    if (currentStep(ctx) === 'details') {
+      await dispatch('ui/openDetails', undefined, { root: true });
+    }
+    return;
+  }
+  if (state.step === 'summary') {
+    commit('SET_STEP', 'details');
+    await dispatch('ui/openDetails', 'card', { root: true });
+    return;
+  }
+  if (state.step === 'details') await dispatch('ui/openDetails', undefined, { root: true });
+}
+
+function withoutKeys(
+  errors: FieldErrors<DeliveryField>,
+  keys: string[],
+): FieldErrors<DeliveryField> {
+  const rest = { ...errors };
+  for (const key of keys) delete rest[key as DeliveryField];
+  return rest;
 }
 
 export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, RootState> {
@@ -113,11 +151,14 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
         ),
       deliveryValid: (_state, getters) => Object.keys(getters.deliveryErrors).length === 0,
       visibleDeliveryErrors: (state, getters) =>
-        pickVisible<DeliveryField>(
-          getters.deliveryErrors,
-          state.deliveryTouched,
-          state.deliverySubmitted,
-        ),
+        ({
+          ...state.serverErrors,
+          ...pickVisible<DeliveryField>(
+            getters.deliveryErrors,
+            state.deliveryTouched,
+            state.deliverySubmitted,
+          ),
+        }) as FieldErrors<DeliveryField>,
     },
     mutations: {
       SET_PRODUCT(state, payload: { id: string; slug: string }) {
@@ -133,6 +174,10 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
       },
       PATCH_DELIVERY(state, patch: Partial<DeliveryInput>) {
         Object.assign(state.delivery, patch);
+        state.serverErrors = withoutKeys(state.serverErrors, Object.keys(patch));
+      },
+      SET_SERVER_ERRORS(state, errors: FieldErrors<DeliveryField>) {
+        state.serverErrors = errors;
       },
       TOUCH_DELIVERY(state, field: DeliveryField) {
         state.deliveryTouched = { ...state.deliveryTouched, [field]: true };
@@ -183,6 +228,7 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
       setCardMeta({ commit }, meta: CardMeta | null) {
         commit('SET_CARD_META', meta);
       },
+      restoreFlow: (ctx, slug: string) => restoreFlow(ctx, deps, slug),
       endFlow,
     },
   };
