@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { stripLeadingSlashes, stripTrailingSlashes } from '../../../shared/url';
 import { ProductRecord } from '../domain/product';
 
 export class ProductView {
@@ -14,7 +15,7 @@ export class ProductView {
 }
 
 export function joinUrl(base: string, path: string): string {
-  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  return `${stripTrailingSlashes(base)}/${stripLeadingSlashes(path)}`;
 }
 
 export function toProductView(p: ProductRecord, mediaBaseUrl: string): ProductView {

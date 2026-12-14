@@ -35,6 +35,7 @@ const config: Config = {
     '!src/main.ts',
   ],
   coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'clover', 'json', ['lcov', { projectRoot: '..' }]],
   coverageThreshold: { global: { lines: 80, functions: 80, branches: 75 } },
 };
 

@@ -22,7 +22,9 @@ async function buildOne(file: string): Promise<string> {
 
 async function main(): Promise<void> {
   await mkdir(OUTPUT_DIR, { recursive: true });
-  const files = (await readdir(SOURCE_DIR)).filter((file) => file.endsWith('.json')).sort();
+  const files = (await readdir(SOURCE_DIR))
+    .filter((file) => file.endsWith('.json'))
+    .sort((a, b) => a.localeCompare(b));
   for (const file of files) {
     const output = await buildOne(file);
     console.log(path.relative(process.cwd(), output));
