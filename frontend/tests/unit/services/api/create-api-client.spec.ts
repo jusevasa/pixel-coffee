@@ -214,6 +214,27 @@ describe('api client', () => {
     expect(error).toBeInstanceOf(NetworkError);
   });
 
+  it('a timeout while the response body is pending becomes NetworkError', async () => {
+    const controller = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const fetchFn = ((_url: string, init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          }),
+      })) as unknown as typeof fetch;
+    const pending = createApiClient(config, fetchFn)
+      .listProducts()
+      .catch((e: unknown) => e);
+    await Promise.resolve();
+    controller.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+    const error = await pending;
+    expect(error).toBeInstanceOf(NetworkError);
+  });
+
   describe('cancellation', () => {
     function pendingFetch(): { fetchFn: typeof fetch; signals: AbortSignal[] } {
       const signals: AbortSignal[] = [];
