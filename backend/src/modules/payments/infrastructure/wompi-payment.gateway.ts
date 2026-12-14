@@ -1,14 +1,14 @@
 import { Logger } from '@nestjs/common';
-import { AppConfig } from '../../../config/env';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { err, ok, Result } from '../../../shared/result';
+import { AppConfig } from '@/config/env';
 import {
   AcceptanceTokens,
   ChargeRequest,
   GatewayStatus,
   GatewayTransaction,
   PaymentGateway,
-} from '../application/payment-gateway.port';
+} from '@/modules/payments/application/payment-gateway.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 import { signIntegrity } from './wompi-signatures';
 
 const REQUEST_TIMEOUT_MS = 10_000;

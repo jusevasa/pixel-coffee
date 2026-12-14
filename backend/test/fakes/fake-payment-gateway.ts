@@ -3,9 +3,9 @@ import {
   ChargeRequest,
   GatewayTransaction,
   PaymentGateway,
-} from '../../src/modules/payments/application/payment-gateway.port';
-import { AppError, AppErrors } from '../../src/shared/app-error';
-import { err, ok, Result } from '../../src/shared/result';
+} from '@/modules/payments/application/payment-gateway.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 
 export class FakePaymentGateway implements PaymentGateway {
   tokens: Result<AcceptanceTokens, AppError> = ok({

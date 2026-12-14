@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ProductRepository } from '../application/product-repository.port';
-import { ProductRecord } from '../domain/product';
+import { ProductRepository } from '@/modules/catalog/application/product-repository.port';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 import { ProductOrmEntity, toProductRecord } from './product.orm-entity';
 
 @Injectable()

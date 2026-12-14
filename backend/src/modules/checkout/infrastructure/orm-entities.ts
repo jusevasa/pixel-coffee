@@ -1,5 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
-import { bigintToNumber } from '../../../database/transformers';
+import { bigintToNumber } from '@/database/transformers';
 
 @Entity({ name: 'customers' })
 export class CustomerOrmEntity {

@@ -1,6 +1,6 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
-import { createTestApp } from '../support/test-app';
 
 describe('delivery', () => {
   let app: NestExpressApplication;

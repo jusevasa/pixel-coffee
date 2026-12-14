@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { loadConfig, loadDotEnv } from '../src/config/env';
-import { stripTrailingSlashes } from '../src/shared/url';
+import { loadConfig, loadDotEnv } from '@/config/env';
+import { stripTrailingSlashes } from '@/shared/url';
 
 const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
 const PRODUCT_SLUG = 'moka-cohete';

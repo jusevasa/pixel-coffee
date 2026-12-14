@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { WompiEventBody } from '../application/payment-event-verifier.port';
+import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
 
 function sha256Hex(text: string): string {
   return createHash('sha256').update(text).digest('hex');

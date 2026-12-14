@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { andThen, andThenAsync, err, ok, Result, validateAll } from '../../../shared/result';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,
-} from '../../catalog/application/product-repository.port';
-import { OrderAmounts, priceOrder } from '../domain/pricing';
-import { City, parseCity, parseQuantity } from '../domain/values';
+} from '@/modules/catalog/application/product-repository.port';
+import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';
+import { City, parseCity, parseQuantity } from '@/modules/checkout/domain/values';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { andThen, andThenAsync, err, ok, Result, validateAll } from '@/shared/result';
 
 export interface QuoteInput {
   productId: string;

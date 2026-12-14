@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { createTestApp } from '../support/test-app';
 
 describe('health', () => {
   let app: NestExpressApplication;

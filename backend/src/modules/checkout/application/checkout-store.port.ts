@@ -1,9 +1,9 @@
-import { AppError } from '../../../shared/app-error';
-import { Result } from '../../../shared/result';
-import { ProductRecord } from '../../catalog/domain/product';
-import { OrderAmounts } from '../domain/pricing';
-import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
-import { CardBrand, CityCode } from '../domain/values';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import { OrderAmounts } from '@/modules/checkout/domain/pricing';
+import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { CardBrand, CityCode } from '@/modules/checkout/domain/values';
+import { AppError } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 
 export interface CustomerInput {
   email: string;

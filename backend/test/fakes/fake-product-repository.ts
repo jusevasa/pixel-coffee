@@ -1,5 +1,5 @@
-import { ProductRepository } from '../../src/modules/catalog/application/product-repository.port';
-import { ProductRecord } from '../../src/modules/catalog/domain/product';
+import { ProductRepository } from '@/modules/catalog/application/product-repository.port';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 import { FakeCheckoutStore } from './fake-checkout-store';
 
 export class FakeProductRepository implements ProductRepository {

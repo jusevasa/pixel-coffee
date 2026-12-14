@@ -1,8 +1,8 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { createTestApp } from '@test/support/test-app';
+import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
-import { seedProducts } from '../../src/database/seed';
-import { createTestApp } from '../support/test-app';
-import { ownerTestDataSource, resetTestDb } from '../support/test-db';
+import { seedProducts } from '@/database/seed';
 
 describe('products', () => {
   let app: NestExpressApplication;

@@ -1,4 +1,4 @@
-import { ProductRecord } from '../domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 
 export interface ProductRepository {
   findAll(): Promise<ProductRecord[]>;

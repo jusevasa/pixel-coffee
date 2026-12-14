@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CatalogModule } from '../catalog/catalog.module';
-import { ProductOrmEntity } from '../catalog/infrastructure/product.orm-entity';
-import { PaymentsModule } from '../payments/payments.module';
+import { CatalogModule } from '@/modules/catalog/catalog.module';
+import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { PaymentsModule } from '@/modules/payments/payments.module';
 import { CHECKOUT_STORE } from './application/checkout-store.port';
 import { CreateTransactionUseCase } from './application/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from './application/finalize-transaction.use-case';

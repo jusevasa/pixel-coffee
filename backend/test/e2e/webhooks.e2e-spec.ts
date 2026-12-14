@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { createTestApp } from '@test/support/test-app';
+import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
-import { seedProducts } from '../../src/database/seed';
-import { WompiEventBody } from '../../src/modules/payments/application/payment-event-verifier.port';
+import { seedProducts } from '@/database/seed';
+import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
 import {
   GatewayTransaction,
   PAYMENT_GATEWAY,
-} from '../../src/modules/payments/application/payment-gateway.port';
-import { eventChecksum } from '../../src/modules/payments/infrastructure/wompi-signatures';
-import { AppErrors } from '../../src/shared/app-error';
-import { err, ok } from '../../src/shared/result';
-import { FakePaymentGateway } from '../fakes/fake-payment-gateway';
-import { createTestApp } from '../support/test-app';
-import { ownerTestDataSource, resetTestDb } from '../support/test-db';
+} from '@/modules/payments/application/payment-gateway.port';
+import { eventChecksum } from '@/modules/payments/infrastructure/wompi-signatures';
+import { AppErrors } from '@/shared/app-error';
+import { err, ok } from '@/shared/result';
 
 const EVENTS_SECRET = 'test_events_secret_vector';
 const JWT = 'aaaa.bbbb.cccc';

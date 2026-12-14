@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { DataSourceOptions } from 'typeorm';
-import { dbSslOptions, readDbSsl } from '../config/db-ssl';
+import { dbSslOptions, readDbSsl } from '@/config/db-ssl';
 
 export function migrationDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOptions {
   const { ssl, sslCaPath, problems } = readDbSsl(env);

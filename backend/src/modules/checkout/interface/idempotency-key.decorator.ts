@@ -1,7 +1,7 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
-import { AppErrors } from '../../../shared/app-error';
-import { AppErrorException } from '../../../shared/http/result-to-http';
+import { AppErrors } from '@/shared/app-error';
+import { AppErrorException } from '@/shared/http/result-to-http';
 
 const HEADER = 'Idempotency-Key';
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

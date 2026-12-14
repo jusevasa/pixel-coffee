@@ -1,14 +1,14 @@
 import { Body, Controller, Get, Inject, Logger, Module, Post } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { createTestApp } from '@test/support/test-app';
 import { Type } from 'class-transformer';
 import { IsEmail, IsString, ValidateNested } from 'class-validator';
 import request from 'supertest';
-import { configureApp } from '../../src/bootstrap';
-import { APP_CONFIG, AppConfig, loadConfig } from '../../src/config/env';
-import { CLOCK, Clock } from '../../src/shared/clock';
-import { ID_GENERATOR, IdGenerator } from '../../src/shared/id-generator';
-import { createTestApp } from '../support/test-app';
+import { configureApp } from '@/bootstrap';
+import { APP_CONFIG, AppConfig, loadConfig } from '@/config/env';
+import { CLOCK, Clock } from '@/shared/clock';
+import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator';
 
 class CustomerDto {
   @IsEmail()

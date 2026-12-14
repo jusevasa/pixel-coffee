@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { err, ok, Result } from '../../../shared/result';
-import { PaymentEvent } from '../../payments/application/payment-event-verifier.port';
-import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
+import { PaymentEvent } from '@/modules/payments/application/payment-event-verifier.port';
+import {
+  PAYMENT_GATEWAY,
+  PaymentGateway,
+} from '@/modules/payments/application/payment-gateway.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 import { CHECKOUT_STORE, CheckoutStore } from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 

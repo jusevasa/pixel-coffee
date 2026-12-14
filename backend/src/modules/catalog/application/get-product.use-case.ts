@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { err, ok, Result } from '../../../shared/result';
-import { ProductRecord } from '../domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 import { PRODUCT_REPOSITORY, ProductRepository } from './product-repository.port';
 
 @Injectable()

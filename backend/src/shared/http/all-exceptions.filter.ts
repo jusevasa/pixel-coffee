@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
-import { AppErrors } from '../app-error';
+import { AppErrors } from '@/shared/app-error';
 import { ErrorBody, toHttpError } from './error-presenter';
 import { AppErrorException } from './result-to-http';
 

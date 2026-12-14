@@ -1,4 +1,4 @@
-import { AppError } from '../app-error';
+import { AppError } from '@/shared/app-error';
 
 export interface ErrorBody {
   error: { code: string; message: string; fields?: Record<string, string> };

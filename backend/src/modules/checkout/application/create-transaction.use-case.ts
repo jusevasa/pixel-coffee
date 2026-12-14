@@ -1,17 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { CLOCK, Clock } from '../../../shared/clock';
-import { ID_GENERATOR, IdGenerator } from '../../../shared/id-generator';
-import { andThenAsync, err, ok, Result, validateAll } from '../../../shared/result';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,
-} from '../../catalog/application/product-repository.port';
-import { ProductRecord } from '../../catalog/domain/product';
-import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
-import { formatReference, referenceSuffix } from '../domain/masking';
-import { OrderAmounts, priceOrder } from '../domain/pricing';
+} from '@/modules/catalog/application/product-repository.port';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import { formatReference, referenceSuffix } from '@/modules/checkout/domain/masking';
+import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';
 import {
   CardBrand,
   City,
@@ -26,7 +21,15 @@ import {
   parseLast4,
   parseQuantity,
   RESERVATION_MINUTES,
-} from '../domain/values';
+} from '@/modules/checkout/domain/values';
+import {
+  PAYMENT_GATEWAY,
+  PaymentGateway,
+} from '@/modules/payments/application/payment-gateway.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { CLOCK, Clock } from '@/shared/clock';
+import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator';
+import { andThenAsync, err, ok, Result, validateAll } from '@/shared/result';
 import {
   CHECKOUT_STORE,
   CheckoutStore,

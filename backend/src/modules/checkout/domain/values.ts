@@ -1,4 +1,4 @@
-import { err, ok, Result } from '../../../shared/result';
+import { err, ok, Result } from '@/shared/result';
 import { CITIES, City } from './cities';
 
 export type { City, CityCode } from './cities';

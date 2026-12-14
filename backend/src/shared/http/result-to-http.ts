@@ -1,5 +1,5 @@
-import { AppError } from '../app-error';
-import { Result } from '../result';
+import { AppError } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 
 export class AppErrorException extends Error {
   constructor(readonly error: AppError) {

@@ -1,4 +1,4 @@
-import { ProductRecord } from '../../src/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 import {
   CheckoutStore,
   CheckoutTx,
@@ -10,13 +10,10 @@ import {
   TransactionDetails,
   TransactionPatch,
   TransactionRecord,
-} from '../../src/modules/checkout/application/checkout-store.port';
-import {
-  DeliveryStatus,
-  TransactionStatus,
-} from '../../src/modules/checkout/domain/transaction-status';
-import { AppError, AppErrors } from '../../src/shared/app-error';
-import { Result } from '../../src/shared/result';
+} from '@/modules/checkout/application/checkout-store.port';
+import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 
 class DuplicateIdempotencyKey extends Error {}
 
