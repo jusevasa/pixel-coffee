@@ -86,7 +86,7 @@ async function retryWithNewCard() {
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[480px] flex-col items-center gap-4 px-4 py-8 text-center">
+  <section class="mx-auto flex max-w-120 flex-col items-center gap-4 px-4 py-8 text-center">
     <OrderResultSkeleton v-if="view === 'loading'" :label="copy.title" />
 
     <template v-else-if="view === 'notFound'">
