@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { formatCop } from '@/domain/money';
-import { stockIndicator } from '@/domain/stock';
-import type { Product } from '@/services/types';
+import { stockIndicator } from '@/domain/stock/stock-indicator';
+import type { Product } from '@/services/types/product';
 
 const props = defineProps<{ product: Product }>();
 

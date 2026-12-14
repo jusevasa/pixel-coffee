@@ -1,17 +1,15 @@
-import {
-  anApiError,
-  aProduct,
-  aQuote,
-  aStore,
-  aTransactionView,
-  fakeApi,
-} from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { anApiError } from '@tests/support/factories/api-error.factory';
+import { aProduct } from '@tests/support/factories/product.factory';
+import { aQuote } from '@tests/support/factories/quote.factory';
+import { aStore } from '@tests/support/factories/store.factory';
+import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import SummarySheet from '@/components/checkout/SummarySheet.vue';
-import type { Quote } from '@/services/types';
-import type { CardMeta } from '@/store/types';
+import type { Quote } from '@/services/types/quote';
+import type { CardMeta } from '@/store/types/checkout-state';
 
 const delivery = {
   fullName: 'Laura Gómez',

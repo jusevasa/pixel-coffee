@@ -1,11 +1,19 @@
 import type { ActionContext, Module } from 'vuex';
-import { detectBrand, normalizeCardNumber, parseExpiry } from '@/domain/card';
-import { type DeliveryField, type FieldErrors, normalizePhone } from '@/domain/delivery';
-import { isFinalStatus } from '@/domain/order';
-import { ApiError } from '@/services/api';
-import type { AcceptanceTokens, CreateTransactionInput, TransactionView } from '@/services/types';
-import { WompiError } from '@/services/wompi';
-import type { CardMeta, PaymentState, RootState, StoreDeps } from '@/store/types';
+import { parseExpiry } from '@/domain/card/card-expiry';
+import { detectBrand, normalizeCardNumber } from '@/domain/card/card-number';
+import type { DeliveryField } from '@/domain/delivery/delivery.types';
+import { normalizePhone } from '@/domain/delivery/phone';
+import type { FieldErrors } from '@/domain/field-errors.types';
+import { isFinalStatus } from '@/domain/order/order-status';
+import { ApiError } from '@/services/api/api.error';
+import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
+import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
+import type { TransactionView } from '@/services/types/transaction-view';
+import { WompiError } from '@/services/wompi/wompi.error';
+import type { CardMeta } from '@/store/types/checkout-state';
+import type { PaymentState } from '@/store/types/payment-state';
+import type { RootState } from '@/store/types/root-state';
+import type { StoreDeps } from '@/store/types/store-deps';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_WINDOW_MS = 60_000;

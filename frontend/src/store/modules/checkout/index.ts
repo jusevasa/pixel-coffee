@@ -1,14 +1,13 @@
 import type { ActionContext, Module } from 'vuex';
-import {
-  type DeliveryField,
-  type DeliveryInput,
-  type FieldErrors,
-  validateDelivery,
-} from '@/domain/delivery';
-import { ApiError } from '@/services/api';
-import type { Product } from '@/services/types';
+import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
+import { validateDelivery } from '@/domain/delivery/delivery-validation';
+import type { FieldErrors } from '@/domain/field-errors.types';
+import { ApiError } from '@/services/api/api.error';
+import type { Product } from '@/services/types/product';
 import { pickVisible } from '@/store/modules/visible';
-import type { CardMeta, CheckoutState, CheckoutStep, RootState, StoreDeps } from '@/store/types';
+import type { CardMeta, CheckoutState, CheckoutStep } from '@/store/types/checkout-state';
+import type { RootState } from '@/store/types/root-state';
+import type { StoreDeps } from '@/store/types/store-deps';
 import { createCardModule } from './card';
 
 const MAX_PER_ORDER = 5;

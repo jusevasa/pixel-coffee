@@ -3,10 +3,10 @@ import { computed, onMounted, useId } from 'vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { DeliveryField, DeliveryInput } from '@/domain/delivery';
+import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
 import { useAppStore } from '@/store';
 import { LOAD_TERMS_ERROR } from '@/store/modules/payment';
-import { errorClass, fieldClass, labelClass } from './fieldClass';
+import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
 const store = useAppStore();
 const ids = {

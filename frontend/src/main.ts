@@ -1,11 +1,11 @@
 import { createApp } from 'vue';
-import App from './App.vue';
-import { loadConfig } from './config';
-import { createAppRouter } from './router';
-import { createApiClient } from './services/api';
-import { createWompiClient } from './services/wompi';
-import { createAppStore, storeKey } from './store';
-import { bootTarget } from './store/resume';
+import App from '@/App.vue';
+import { loadConfig } from '@/config';
+import { createAppRouter } from '@/router';
+import { createApiClient } from '@/services/api/create-api-client';
+import { createWompiClient } from '@/services/wompi/create-wompi-client';
+import { createAppStore, storeKey } from '@/store';
+import { bootTarget } from '@/store/resume/boot-target';
 import './styles.css';
 
 function safeStorage(): Storage | null {

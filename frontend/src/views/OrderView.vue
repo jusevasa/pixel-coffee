@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import OrderResult from '@/components/order/OrderResult.vue';
-import { isFinalStatus } from '@/domain/order';
+import { isFinalStatus } from '@/domain/order/order-status';
 import { useAppStore } from '@/store';
 
 const store = useAppStore();

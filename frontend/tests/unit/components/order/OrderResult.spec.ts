@@ -1,9 +1,11 @@
-import { aStore, aTransactionView, fakeApi } from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { aStore } from '@tests/support/factories/store.factory';
+import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import OrderResult from '@/components/order/OrderResult.vue';
-import type { TransactionView } from '@/services/types';
+import type { TransactionView } from '@/services/types/transaction-view';
 
 async function render(
   overrides: Partial<TransactionView> = {},

@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
-import { approvalNotice, copiesLabel } from '@/domain/order';
+import { approvalNotice, copiesLabel } from '@/domain/order/copies';
+import { orderView } from '@/domain/order/order-view';
+import { ORDER_VIEW_COPY } from '@/domain/order/order-view.map';
 import { useAppStore } from '@/store';
 
 const props = defineProps<{ orderId: string }>();
@@ -18,24 +20,10 @@ const transaction = computed(() => {
 const polling = computed(() => store.state.payment.polling);
 const status = computed(() => transaction.value?.status ?? null);
 
-const view = computed(() => {
-  if (polling.value === 'notFound') return 'notFound';
-  if (polling.value === 'error') return 'network';
-  if (!transaction.value) return 'loading';
-  switch (transaction.value.status) {
-    case 'APPROVED':
-      return 'approved';
-    case 'DECLINED':
-    case 'VOIDED':
-      return 'declined';
-    case 'ERROR':
-      return 'error';
-    case 'EXPIRED':
-      return 'expired';
-    default:
-      return polling.value === 'timeout' ? 'timeout' : 'pending';
-  }
-});
+const view = computed(() =>
+  orderView({ polling: polling.value, status: transaction.value?.status ?? null }),
+);
+const copy = computed(() => ORDER_VIEW_COPY[view.value]);
 
 const copies = computed(() => transaction.value?.assignedCopies ?? []);
 
@@ -99,17 +87,17 @@ async function retryWithNewCard() {
 <template>
   <section class="mx-auto flex max-w-[480px] flex-col items-center gap-4 px-4 py-8 text-center">
     <template v-if="view === 'loading'">
-      <p>Cargando pedido…</p>
+      <p>{{ copy.title }}</p>
     </template>
 
     <template v-else-if="view === 'notFound'">
-      <h1 class="font-pixel text-lg uppercase">No encontramos ese pedido</h1>
-      <p class="text-sm">Revisa el enlace o vuelve a la tienda.</p>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
+      <p class="text-sm">{{ copy.message }}</p>
       <Button type="button" size="lg" class="w-full" @click="goHome">Volver a la tienda</Button>
     </template>
 
     <template v-else-if="view === 'network'">
-      <h1 class="font-pixel text-lg uppercase">No pudimos consultar tu pedido</h1>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <Button type="button" data-testid="recheck" @click="recheck">Volver a consultar</Button>
     </template>
 
@@ -124,23 +112,23 @@ async function retryWithNewCard() {
         />
       </div>
       <template v-if="view === 'pending'">
-        <h1 class="font-pixel text-lg uppercase">Procesando tu pago</h1>
-        <p class="text-sm">Estamos confirmando con tu banco. Puede tardar unos segundos. Si cierras o recargas, retomamos donde ibas.</p>
+        <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
+        <p class="text-sm">{{ copy.message }}</p>
         <span class="border-2 border-border bg-paper px-3 py-1 text-xs">Pedido {{ transaction?.reference }} · Pendiente</span>
       </template>
       <template v-else>
-        <h1 class="font-pixel text-lg uppercase">Seguimos confirmando</h1>
-        <p class="text-sm">Todavía no tenemos la respuesta de tu banco. Pedido {{ transaction?.reference }}.</p>
+        <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
+        <p class="text-sm">{{ copy.message }} Pedido {{ transaction?.reference }}.</p>
         <Button type="button" data-testid="recheck" @click="recheck">Volver a consultar</Button>
       </template>
     </template>
 
     <template v-else-if="view === 'approved'">
-      <h1 class="font-pixel text-lg uppercase">¡Pago aprobado!</h1>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p v-if="transaction?.needsReview && copies.length === 0" class="text-sm">
         Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.
       </p>
-      <p v-else class="text-sm">Tu lámina ya tiene dueño. Guarda tu número de pedido.</p>
+      <p v-else class="text-sm">{{ copy.message }}</p>
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Obra</dt>
@@ -167,9 +155,9 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'declined'">
-      <h1 class="font-pixel text-lg uppercase">Pago rechazado</h1>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ declinedReason }}</p>
-      <p class="text-sm">No se hizo ningún cobro y la obra sigue disponible para ti.</p>
+      <p class="text-sm">{{ copy.message }}</p>
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
           <dt>Pedido</dt>
@@ -187,13 +175,13 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'error'">
-      <h1 class="font-pixel text-lg uppercase">No pudimos completar el pago</h1>
-      <p class="text-sm">No se hizo ningún cobro.</p>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
+      <p class="text-sm">{{ copy.message }}</p>
     </template>
 
     <template v-else-if="view === 'expired'">
-      <h1 class="font-pixel text-lg uppercase">La reserva venció</h1>
-      <p class="text-sm">Pasaron 15 minutos sin confirmar el pago y la copia volvió a la tienda.</p>
+      <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
+      <p class="text-sm">{{ copy.message }}</p>
     </template>
 
     <div v-if="canRetryCard" class="flex w-full flex-col gap-2">

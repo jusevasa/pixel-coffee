@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
-import { type CardField, formatCardNumber, formatExpiry } from '@/domain/card';
+import type { CardField } from '@/domain/card/card.types';
+import { formatExpiry } from '@/domain/card/card-expiry';
+import { formatCardNumber } from '@/domain/card/card-number';
 import { useAppStore } from '@/store';
 import CardPreview from './CardPreview.vue';
-import { errorClass, fieldClass, labelClass } from './fieldClass';
+import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
 const store = useAppStore();
 const ids = {

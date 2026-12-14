@@ -1,13 +1,11 @@
 import type { Module } from 'vuex';
-import {
-  type CardField,
-  type CardInput,
-  detectBrand,
-  normalizeCardNumber,
-  validateCard,
-} from '@/domain/card';
+import type { CardField, CardInput } from '@/domain/card/card.types';
+import { detectBrand, normalizeCardNumber } from '@/domain/card/card-number';
+import { validateCard } from '@/domain/card/card-validation';
 import { pickVisible } from '@/store/modules/visible';
-import type { CardState, RootState, StoreDeps } from '@/store/types';
+import type { CardState } from '@/store/types/card-state';
+import type { RootState } from '@/store/types/root-state';
+import type { StoreDeps } from '@/store/types/store-deps';
 
 function initialCardState(): CardState {
   return {
