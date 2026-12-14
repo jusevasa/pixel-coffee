@@ -46,6 +46,13 @@ describe('OrderResult renders each status', () => {
     expect(squares[0]?.classes()).toContain('motion-reduce:animate-none');
   });
 
+  it('PENDING dims the second half of the loader squares', async () => {
+    const { wrapper } = await render({ status: 'PENDING' }, 'polling');
+    const squares = wrapper.get('[data-testid="loader"]').findAll('i');
+    for (const square of squares.slice(0, 4)) expect(square.classes()).not.toContain('opacity-30');
+    for (const square of squares.slice(4, 8)) expect(square.classes()).toContain('opacity-30');
+  });
+
   it('timeout shows Seguimos confirmando and a recheck button that polls again', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'APPROVED' }));
     const { wrapper, store } = await render(

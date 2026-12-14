@@ -27,13 +27,13 @@ const mastercardDimmed = computed(() => props.brand !== null && props.brand !== 
           data-testid="badge-visa"
           :data-dimmed="visaDimmed"
           class="font-pixel text-xs text-butter"
-          :class="visaDimmed ? 'opacity-30' : ''"
+          :class="{ 'opacity-30': visaDimmed }"
         >VISA</span>
         <span
           data-testid="badge-mastercard"
           :data-dimmed="mastercardDimmed"
           class="relative flex h-4 w-7 items-center"
-          :class="mastercardDimmed ? 'opacity-30' : ''"
+          :class="{ 'opacity-30': mastercardDimmed }"
         >
           <i class="block size-4 rounded-full bg-terracotta" />
           <i class="-ml-2 block size-4 rounded-full bg-butter mix-blend-screen" />

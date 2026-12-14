@@ -5,6 +5,13 @@ import { stockIndicator } from '@/domain/stock/stock-indicator';
 const props = defineProps<{ stock: number; editionSize: number }>();
 
 const indicator = computed(() => stockIndicator(props.stock, props.editionSize));
+const toneClass = computed(() =>
+  indicator.value.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee',
+);
+
+function squareClass(index: number): string {
+  return index <= indicator.value.filled ? 'bg-current' : 'bg-transparent';
+}
 </script>
 
 <template>
@@ -13,7 +20,7 @@ const indicator = computed(() => stockIndicator(props.stock, props.editionSize))
     :aria-label="indicator.label"
     :data-tone="indicator.tone"
     class="inline-flex items-center gap-2 text-sm"
-    :class="indicator.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee'"
+    :class="toneClass"
   >
     <span class="inline-flex gap-0.5" aria-hidden="true">
       <i
@@ -22,7 +29,7 @@ const indicator = computed(() => stockIndicator(props.stock, props.editionSize))
         data-square
         :data-filled="index <= indicator.filled"
         class="block size-2 border border-current"
-        :class="index <= indicator.filled ? 'bg-current' : 'bg-transparent'"
+        :class="squareClass(index)"
       />
     </span>
     <span>{{ indicator.label }}</span>
