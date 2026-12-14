@@ -1,10 +1,19 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { readDbSsl } from './db-ssl';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
-  db: { host: string; port: number; user: string; password: string; name: string; ssl: boolean };
+  db: {
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    name: string;
+    ssl: boolean;
+    sslCaPath: string | null;
+  };
   wompi: {
     apiUrl: string;
     publicKey: string;
@@ -57,6 +66,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     return fallback;
   };
 
+  const dbSsl = readDbSsl(env);
+  problems.push(...dbSsl.problems);
+
   const nodeEnvValue = raw('NODE_ENV') ?? 'development';
   const nodeEnv = NODE_ENVS.find((candidate) => candidate === nodeEnvValue);
   if (nodeEnv === undefined) problems.push(`NODE_ENV debe ser ${NODE_ENVS.join(', ')}`);
@@ -70,7 +82,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       user: text('DB_USER'),
       password: text('DB_PASSWORD'),
       name: text('DB_NAME'),
-      ssl: bool('DB_SSL', false),
+      ssl: dbSsl.ssl,
+      sslCaPath: dbSsl.sslCaPath,
     },
     wompi: {
       apiUrl: text('WOMPI_API_URL', DEFAULT_WOMPI_API_URL),

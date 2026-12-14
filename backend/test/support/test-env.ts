@@ -12,3 +12,5 @@ process.env.WOMPI_EVENTS_SECRET = 'test_events_secret_vector';
 process.env.RECONCILIATION_ENABLED = 'false';
 process.env.SERVE_MEDIA = 'true';
 process.env.ORIGIN_VERIFY_SECRET = '';
+process.env.DB_MIGRATION_USER = 'pixel';
+process.env.DB_MIGRATION_PASSWORD = 'pixel';
