@@ -1,4 +1,4 @@
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { andThen, andThenAsync, err, map, mapErr, match, ok, validateAll } from '@/shared/result';
 
 describe('Result', () => {

@@ -10,13 +10,14 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { AppConfig } from '@/config/app-config';
+import { loadConfig } from '@/config/load-config';
+import { AppErrors } from '@/shared/app-errors';
+import { AllExceptionsFilter } from '@/shared/http/all-exceptions.filter';
+import { originVerifyMiddleware } from '@/shared/http/origin-verify.middleware';
+import { requestLoggerMiddleware } from '@/shared/http/request-logger.middleware';
+import { ProviderOverride } from '@/shared/provider-override.interface';
 import { AppModule } from './app.module';
-import { AppConfig, loadConfig } from './config/env';
-import { AppErrors } from './shared/app-error';
-import { AllExceptionsFilter } from './shared/http/all-exceptions.filter';
-import { originVerifyMiddleware } from './shared/http/origin-verify.middleware';
-import { requestLoggerMiddleware } from './shared/http/request-logger.middleware';
-import { ProviderOverride } from './shared/shared.module';
 
 export interface AppOverrides {
   config?: Partial<AppConfig>;

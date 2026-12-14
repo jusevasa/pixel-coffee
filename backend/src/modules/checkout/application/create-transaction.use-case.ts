@@ -26,10 +26,12 @@ import {
   PAYMENT_GATEWAY,
   PaymentGateway,
 } from '@/modules/payments/application/payment-gateway.port';
-import { AppError, AppErrors } from '@/shared/app-error';
-import { CLOCK, Clock } from '@/shared/clock';
-import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator';
-import { andThenAsync, err, ok, Result, validateAll } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { CLOCK, Clock } from '@/shared/clock.port';
+import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator.port';
+import { andThenAsync, err, ok, validateAll } from '@/shared/result';
+import { Result } from '@/shared/result.types';
 import {
   CHECKOUT_STORE,
   CheckoutStore,

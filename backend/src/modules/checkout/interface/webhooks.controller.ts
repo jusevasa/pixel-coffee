@@ -7,7 +7,7 @@ import {
   PaymentEventVerifier,
 } from '@/modules/payments/application/payment-event-verifier.port';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
-import { unwrapResult } from '@/shared/http/result-to-http';
+import { unwrapResult } from '@/shared/http/unwrap-result';
 
 const MINUTE_IN_MS = 60_000;
 const WEBHOOK_LIMIT_PER_MINUTE = 60;

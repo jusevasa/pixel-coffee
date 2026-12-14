@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { stripLeadingSlashes, stripTrailingSlashes } from '@/shared/url';
+import { joinUrl } from '@/shared/url';
 
 export class ProductView {
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -12,10 +12,6 @@ export class ProductView {
   priceInCents!: number;
   @ApiProperty({ example: 10 }) editionSize!: number;
   @ApiProperty({ example: 7 }) stock!: number;
-}
-
-export function joinUrl(base: string, path: string): string {
-  return `${stripTrailingSlashes(base)}/${stripLeadingSlashes(path)}`;
 }
 
 export function toProductView(p: ProductRecord, mediaBaseUrl: string): ProductView {

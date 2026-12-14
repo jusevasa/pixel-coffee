@@ -6,9 +6,10 @@ import { Type } from 'class-transformer';
 import { IsEmail, IsString, ValidateNested } from 'class-validator';
 import request from 'supertest';
 import { configureApp } from '@/bootstrap';
-import { APP_CONFIG, AppConfig, loadConfig } from '@/config/env';
-import { CLOCK, Clock } from '@/shared/clock';
-import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator';
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
+import { loadConfig } from '@/config/load-config';
+import { CLOCK, Clock } from '@/shared/clock.port';
+import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator.port';
 
 class CustomerDto {
   @IsEmail()

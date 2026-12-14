@@ -2,8 +2,8 @@ import { ProductRecord } from '@/modules/catalog/domain/product';
 import { OrderAmounts } from '@/modules/checkout/domain/pricing';
 import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
 import { CardBrand, CityCode } from '@/modules/checkout/domain/values';
-import { AppError } from '@/shared/app-error';
-import { Result } from '@/shared/result';
+import { AppError } from '@/shared/app-error.types';
+import { Result } from '@/shared/result.types';
 
 export interface CustomerInput {
   email: string;

@@ -6,7 +6,7 @@ import { buildNewDelivery, buildNewTransaction, buildProduct } from '@test/suppo
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/get-transaction.use-case';
 import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
 const REFERENCE = 'PC-000001-3F9A1C';

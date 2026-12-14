@@ -1,9 +1,4 @@
 import { randomUUID } from 'node:crypto';
-
-export interface IdGenerator {
-  uuid(): string;
-}
-
-export const ID_GENERATOR = Symbol('ID_GENERATOR');
+import type { IdGenerator } from '@/shared/id-generator.port';
 
 export const cryptoIdGenerator: IdGenerator = { uuid: () => randomUUID() };

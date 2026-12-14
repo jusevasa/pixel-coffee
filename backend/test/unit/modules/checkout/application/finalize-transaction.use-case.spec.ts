@@ -7,7 +7,7 @@ import {
   Outcome,
 } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
 const CLOCK_START = '2026-12-13T10:20:00.000Z';

@@ -1,37 +1,13 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { readDbSsl } from './db-ssl';
-
-export interface AppConfig {
-  nodeEnv: 'development' | 'test' | 'production';
-  port: number;
-  db: {
-    host: string;
-    port: number;
-    user: string;
-    password: string;
-    name: string;
-    ssl: boolean;
-    sslCaPath: string | null;
-  };
-  wompi: {
-    apiUrl: string;
-    publicKey: string;
-    privateKey: string;
-    integritySecret: string;
-    eventsSecret: string;
-  };
-  mediaBaseUrl: string;
-  serveMedia: boolean;
-  originVerifySecret: string | null;
-  trustProxy: boolean;
-  reconciliationEnabled: boolean;
-}
-
-export const APP_CONFIG = Symbol('APP_CONFIG');
-
-const NODE_ENVS = ['development', 'test', 'production'] as const;
-const DEFAULT_WOMPI_API_URL = 'https://api-sandbox.co.uat.wompi.dev/v1';
+import type { AppConfig } from '@/config/app-config';
+import {
+  DEFAULT_DB_HOST,
+  DEFAULT_DB_PORT,
+  DEFAULT_MEDIA_BASE_URL,
+  DEFAULT_PORT,
+  DEFAULT_WOMPI_API_URL,
+  NODE_ENVS,
+} from '@/config/config.constants';
+import { readDbSsl } from '@/config/db-ssl';
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -75,10 +51,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
 
   const config: AppConfig = {
     nodeEnv: nodeEnv ?? 'development',
-    port: integer('PORT', 3000),
+    port: integer('PORT', DEFAULT_PORT),
     db: {
-      host: text('DB_HOST', 'localhost'),
-      port: integer('DB_PORT', 5433),
+      host: text('DB_HOST', DEFAULT_DB_HOST),
+      port: integer('DB_PORT', DEFAULT_DB_PORT),
       user: text('DB_USER'),
       password: text('DB_PASSWORD'),
       name: text('DB_NAME'),
@@ -92,7 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       integritySecret: text('WOMPI_INTEGRITY_SECRET'),
       eventsSecret: text('WOMPI_EVENTS_SECRET'),
     },
-    mediaBaseUrl: text('MEDIA_BASE_URL', '/media'),
+    mediaBaseUrl: text('MEDIA_BASE_URL', DEFAULT_MEDIA_BASE_URL),
     serveMedia: bool('SERVE_MEDIA', false),
     originVerifySecret: raw('ORIGIN_VERIFY_SECRET') ?? null,
     trustProxy: bool('TRUST_PROXY', false),
@@ -103,9 +79,4 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     throw new Error(`Configuración inválida:\n${problems.map((p) => `- ${p}`).join('\n')}`);
   }
   return config;
-}
-
-export function loadDotEnv(): void {
-  const file = resolve(__dirname, '..', '..', '..', '.env');
-  if (existsSync(file)) process.loadEnvFile(file);
 }

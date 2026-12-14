@@ -14,12 +14,12 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { APP_CONFIG, AppConfig } from '@/config/env';
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { GetProductUseCase } from '@/modules/catalog/application/get-product.use-case';
 import { ListProductsUseCase } from '@/modules/catalog/application/list-products.use-case';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
-import { unwrapResult } from '@/shared/http/result-to-http';
+import { unwrapResult } from '@/shared/http/unwrap-result';
 import { ProductView, toProductView } from './product.presenter';
 
 const SLUG_PATTERN = /^[a-z0-9-]{1,60}$/;

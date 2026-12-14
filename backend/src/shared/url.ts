@@ -9,3 +9,7 @@ export function stripLeadingSlashes(value: string): string {
   while (start < value.length && value[start] === '/') start += 1;
   return value.slice(start);
 }
+
+export function joinUrl(base: string, path: string): string {
+  return `${stripTrailingSlashes(base)}/${stripLeadingSlashes(path)}`;
+}

@@ -11,7 +11,7 @@ import {
   fingerprint,
 } from '@/modules/checkout/application/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';

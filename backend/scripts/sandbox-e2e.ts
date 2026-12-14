@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { loadConfig, loadDotEnv } from '@/config/env';
+import { loadConfig } from '@/config/load-config';
+import { loadDotEnv } from '@/config/load-dot-env';
 import { stripTrailingSlashes } from '@/shared/url';
 
 const DEFAULT_API_URL = 'http://localhost:3000/api/v1';

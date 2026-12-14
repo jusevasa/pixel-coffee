@@ -11,7 +11,7 @@ import {
   PAYMENT_GATEWAY,
 } from '@/modules/payments/application/payment-gateway.port';
 import { eventChecksum } from '@/modules/payments/infrastructure/wompi-signatures';
-import { AppErrors } from '@/shared/app-error';
+import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
 const EVENTS_SECRET = 'test_events_secret_vector';

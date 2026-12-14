@@ -1,4 +1,4 @@
-import { AppConfig } from '@/config/env';
+import { AppConfig } from '@/config/app-config';
 import { WompiEventBody } from '@/modules/payments/application/payment-event-verifier.port';
 import { WompiEventVerifier } from '@/modules/payments/infrastructure/wompi-event.verifier';
 import { eventChecksum } from '@/modules/payments/infrastructure/wompi-signatures';

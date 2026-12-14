@@ -1,5 +1,6 @@
-import { AppErrors } from '@/shared/app-error';
-import { AppErrorException, unwrapResult } from '@/shared/http/result-to-http';
+import { AppErrors } from '@/shared/app-errors';
+import { AppErrorException } from '@/shared/http/app-error.exception';
+import { unwrapResult } from '@/shared/http/unwrap-result';
 import { err, ok } from '@/shared/result';
 
 describe('unwrapResult', () => {

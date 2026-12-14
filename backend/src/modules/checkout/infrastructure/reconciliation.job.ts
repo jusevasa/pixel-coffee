@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { APP_CONFIG, AppConfig } from '@/config/env';
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/reconcile-pending.use-case';
-import { CLOCK, Clock } from '@/shared/clock';
+import { CLOCK, Clock } from '@/shared/clock.port';
 
 @Injectable()
 export class ReconciliationJob {
