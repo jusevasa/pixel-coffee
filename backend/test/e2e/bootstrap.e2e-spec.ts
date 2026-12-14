@@ -187,6 +187,14 @@ describe('bootstrap', () => {
     ]);
   });
 
+  it('documents the checkout response schemas', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const json = await request(app.getHttpServer()).get('/api/docs-json');
+    expect(json.body.components.schemas).toHaveProperty('TransactionResponseDto');
+    expect(json.body.components.schemas).toHaveProperty('QuoteResponseDto');
+    expect(json.body.components.schemas).toHaveProperty('DeliveryOptionsResponseDto');
+  });
+
   it('serves every route under /api/v1', async () => {
     app = (await createTestApp()) as NestExpressApplication;
     const res = await request(app.getHttpServer()).get('/api/v1/health');

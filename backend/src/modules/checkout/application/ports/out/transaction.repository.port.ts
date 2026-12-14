@@ -2,7 +2,7 @@ import { NewTransaction } from '@/modules/checkout/domain/records/new-transactio
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 
 export interface TransactionRepository {
   findDetails(id: string): Promise<TransactionDetails | null>;

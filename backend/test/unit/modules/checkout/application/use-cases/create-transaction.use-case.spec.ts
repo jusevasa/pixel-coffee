@@ -1,0 +1,261 @@
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
+import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakeProductRepository } from '@test/fakes/fake-product-repository';
+import { FixedClock } from '@test/fakes/fixed-clock';
+import { SequenceIds } from '@test/fakes/sequence-ids';
+import { SEED_PRODUCTS } from '@/database/seed-data';
+import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
+import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
+import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
+import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { AppErrors } from '@/shared/app-errors';
+import { err, ok } from '@/shared/result';
+
+const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';
+
+function validInput(): CreateTransactionInput {
+  return {
+    productId: 'id-tinto-espacial',
+    quantity: 1,
+    customer: { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '300 123 4567' },
+    delivery: { cityCode: 'BOG', addressLine: 'Calle 45 # 12-30' },
+    payment: {
+      cardToken: 'tok_stagtest_abc12345',
+      installments: 1,
+      brand: 'VISA',
+      last4: '4242',
+      acceptanceToken: JWT,
+      personalAuthToken: JWT,
+    },
+  };
+}
+
+class RacingTransactions extends FakeTransactionRepository {
+  private raced = false;
+
+  async findByIdempotencyKey(key: string): Promise<TransactionRecord | null> {
+    if (this.raced) return super.findByIdempotencyKey(key);
+    this.raced = true;
+    return null;
+  }
+}
+
+describe('CreateTransactionUseCase', () => {
+  const products = SEED_PRODUCTS.map((p) => ({ ...p, id: `id-${p.slug}` }));
+  let db: InMemoryCheckoutDb;
+  let unitOfWork: FakeUnitOfWork;
+  let gateway: FakePaymentGateway;
+  let useCase: CreateTransactionUseCase;
+
+  function build(Transactions: typeof FakeTransactionRepository = FakeTransactionRepository) {
+    db = new InMemoryCheckoutDb(products);
+    unitOfWork = new FakeUnitOfWork(db);
+    const transactions = new Transactions(db);
+    gateway = new FakePaymentGateway();
+    const clock = new FixedClock('2026-12-13T15:00:00Z');
+    useCase = new CreateTransactionUseCase(
+      new FakeProductRepository(db),
+      gateway,
+      transactions,
+      unitOfWork,
+      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
+      clock,
+      new SequenceIds(),
+    );
+  }
+
+  const stock = (slug = 'tinto-espacial') => db.products.get(`id-${slug}`)?.stock;
+  const run = (input = validInput(), key = 'key-1') =>
+    useCase.execute({ input, idempotencyKey: key });
+
+  beforeEach(() => {
+    build();
+    gateway.chargeResult = ok({
+      id: 'wompi-1',
+      reference: 'PC-000001-3F9A1C',
+      status: 'PENDING',
+      statusMessage: null,
+    });
+  });
+
+  it('create reserves stock and returns PENDING when the gateway is pending', async () => {
+    const result = await run();
+    expect(result.ok && result.value.transaction).toMatchObject({
+      status: 'PENDING',
+      reference: 'PC-000001-000001',
+      reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
+    });
+    expect(stock()).toBe(6);
+  });
+
+  it('create_finalizes_immediately_when_gateway_returns_final_status', async () => {
+    gateway.chargeResult = ok({
+      id: 'wompi-1',
+      reference: 'PC-000001-3F9A1C',
+      status: 'APPROVED',
+      statusMessage: null,
+    });
+    const result = await run();
+    expect(result.ok && result.value.transaction.status).toBe('APPROVED');
+    expect(result.ok && result.value.assignedCopies).toEqual([4]);
+  });
+
+  it('create with declined releases the stock immediately', async () => {
+    gateway.chargeResult = ok({
+      id: 'wompi-1',
+      reference: 'PC-000001-3F9A1C',
+      status: 'DECLINED',
+      statusMessage: 'x',
+    });
+    const result = await run();
+    expect(result.ok && result.value.transaction.status).toBe('DECLINED');
+    expect(stock()).toBe(7);
+  });
+
+  it('create with the same idempotency key returns the same transaction without charging again', async () => {
+    const first = await run();
+    const second = await run();
+    expect(first.ok && second.ok && second.value.transaction.id).toBe(
+      first.ok ? first.value.transaction.id : '',
+    );
+    expect(gateway.chargeCalls).toHaveLength(1);
+    expect(stock()).toBe(6);
+  });
+
+  it('create with the same key and fresh consent tokens returns the same transaction without charging again', async () => {
+    const first = await run();
+    const retry = validInput();
+    retry.payment.acceptanceToken = 'fresh.acceptance.token';
+    retry.payment.personalAuthToken = 'fresh.personal.token';
+    const second = await run(retry);
+    expect(first.ok && second.ok && second.value.transaction.id).toBe(
+      first.ok ? first.value.transaction.id : '',
+    );
+    expect(gateway.chargeCalls).toHaveLength(1);
+    expect(stock()).toBe(6);
+  });
+
+  it('create with the same key and a different body returns IdempotencyConflict', async () => {
+    await run();
+    const result = await run({ ...validInput(), quantity: 2 });
+    expect(!result.ok && result.error.kind).toBe('IdempotencyConflict');
+  });
+
+  it('create out of stock never calls the gateway', async () => {
+    const result = await run({ ...validInput(), productId: 'id-grano-dormilon' });
+    expect(!result.ok && result.error.kind).toBe('OutOfStock');
+    expect(gateway.chargeCalls).toHaveLength(0);
+  });
+
+  it('create returns NotFound for an unknown product', async () => {
+    const result = await run({ ...validInput(), productId: 'nope' });
+    expect(!result.ok && result.error).toMatchObject({ kind: 'NotFound', entity: 'Product' });
+  });
+
+  it('create reports every invalid field at once', async () => {
+    const input = validInput();
+    input.customer.email = 'nope';
+    input.customer.phone = '123';
+    const result = await run(input);
+    expect(!result.ok && result.error.kind === 'Validation' && result.error.fields).toEqual(
+      expect.objectContaining({
+        'customer.email': expect.any(String),
+        'customer.phone': expect.any(String),
+      }),
+    );
+  });
+
+  it('create keeps PENDING when the gateway is unavailable', async () => {
+    gateway.chargeResult = err(AppErrors.gatewayUnavailable());
+    const result = await run();
+    expect(result.ok && result.value.transaction.status).toBe('PENDING');
+    expect(stock()).toBe(6);
+  });
+
+  it('create keeps PENDING when the gateway fails with any other error', async () => {
+    gateway.chargeResult = err(AppErrors.unauthorized());
+    const result = await run();
+    expect(result.ok && result.value.transaction.status).toBe('PENDING');
+  });
+
+  it('create sends the integrity inputs to the gateway', async () => {
+    await run();
+    expect(gateway.chargeCalls[0]).toMatchObject({
+      reference: 'PC-000001-000001',
+      amountInCents: 10100000,
+      customerPhone: '3001234567',
+    });
+  });
+
+  it('payment rejected ends in ERROR and releases stock', async () => {
+    gateway.chargeResult = err(AppErrors.paymentRejected());
+    const result = await run();
+    expect(result.ok && result.value.transaction.status).toBe('ERROR');
+    expect(stock()).toBe(7);
+  });
+
+  it('does not persist card or acceptance tokens', async () => {
+    await run();
+    const stored = JSON.stringify([...db.transactions.values()]);
+    expect(stored).not.toContain('tok_stagtest');
+    expect(stored).not.toContain(JWT);
+  });
+
+  it('retries the idempotency lookup once after a duplicate key race', async () => {
+    build(RacingTransactions);
+    gateway.chargeResult = ok({
+      id: 'w',
+      reference: 'PC-000001-3F9A1C',
+      status: 'PENDING',
+      statusMessage: null,
+    });
+    await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
+        { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
+        new Date(),
+      );
+      await repos.inventory.reserveStock('id-tinto-espacial', 1);
+      await repos.transactions.insert({
+        id: 'existing',
+        reference: 'PC-000099-3F9A1C',
+        idempotencyKey: 'key-1',
+        requestFingerprint: fingerprint(validInput()),
+        customerId: customer.id,
+        productId: 'id-tinto-espacial',
+        quantity: 1,
+        amounts: {
+          unitPriceInCents: 9000000,
+          subtotalInCents: 9000000,
+          baseFeeInCents: 300000,
+          deliveryFeeInCents: 800000,
+          totalInCents: 10100000,
+        },
+        cardBrand: 'VISA',
+        cardLast4: '4242',
+        installments: 1,
+        reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
+        createdAt: new Date('2026-12-13T15:00:00Z'),
+      });
+      await repos.deliveries.insert(
+        {
+          id: 'd1',
+          transactionId: 'existing',
+          recipientName: 'Laura Gómez',
+          phone: '3001234567',
+          cityCode: 'BOG',
+          addressLine: 'Calle 45 # 12-30',
+          addressDetail: null,
+          feeInCents: 800000,
+        },
+        new Date(),
+      );
+      return ok(undefined);
+    });
+    const result = await run();
+    expect(result.ok && result.value.transaction.id).toBe('existing');
+    expect(gateway.chargeCalls).toHaveLength(0);
+  });
+});

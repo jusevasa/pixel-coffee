@@ -1,6 +1,6 @@
+import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status';
-import { CardBrand } from '@/modules/checkout/domain/values';
+import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
 
 export function toTransactionRecord(row: TransactionOrmEntity): TransactionRecord {

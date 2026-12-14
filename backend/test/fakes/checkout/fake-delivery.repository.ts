@@ -1,6 +1,6 @@
 import { DeliveryRepository } from '@/modules/checkout/application/ports/out/delivery.repository.port';
+import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
 import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
-import { DeliveryStatus } from '@/modules/checkout/domain/transaction-status';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 
 export class FakeDeliveryRepository implements DeliveryRepository {

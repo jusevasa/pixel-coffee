@@ -1,12 +1,6 @@
-import { BASE_FEE_IN_CENTS, City } from './cities';
-
-export interface OrderAmounts {
-  unitPriceInCents: number;
-  subtotalInCents: number;
-  baseFeeInCents: number;
-  deliveryFeeInCents: number;
-  totalInCents: number;
-}
+import { BASE_FEE_IN_CENTS } from '@/modules/checkout/domain/cities.constants';
+import { City } from '@/modules/checkout/domain/city.types';
+import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
 
 export function priceOrder(input: {
   unitPriceInCents: number;
