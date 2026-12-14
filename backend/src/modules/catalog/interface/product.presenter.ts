@@ -13,7 +13,7 @@ export class ProductView {
   @ApiProperty({ example: 7 }) stock!: number;
 }
 
-function joinUrl(base: string, path: string): string {
+export function joinUrl(base: string, path: string): string {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
