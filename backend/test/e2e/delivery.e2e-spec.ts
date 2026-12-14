@@ -13,8 +13,8 @@ describe('delivery', () => {
     await app.close();
   });
 
-  it('GET /api/delivery/cities returns base fee and ten cities', async () => {
-    const res = await request(app.getHttpServer()).get('/api/delivery/cities');
+  it('GET /api/v1/delivery/cities returns base fee and ten cities', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/delivery/cities');
     expect(res.status).toBe(200);
     expect(res.body.baseFeeInCents).toBe(300000);
     expect(res.body.cities).toHaveLength(10);

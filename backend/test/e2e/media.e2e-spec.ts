@@ -81,7 +81,7 @@ describe('media', () => {
     })) as NestExpressApplication;
     const media = await request(app.getHttpServer()).get(IMAGE);
     expect(media.status).toBe(200);
-    const api = await request(app.getHttpServer()).get('/api/health');
+    const api = await request(app.getHttpServer()).get('/api/v1/health');
     expect(api.status).toBe(403);
   });
 

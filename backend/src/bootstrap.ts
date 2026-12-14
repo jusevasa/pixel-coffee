@@ -2,6 +2,7 @@ import {
   BadRequestException,
   INestApplication,
   LogLevel,
+  VersioningType,
   ValidationError,
   ValidationPipe,
 } from '@nestjs/common';
@@ -45,6 +46,7 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   if (config.trustProxy) app.set('trust proxy', 1);
 
   app.setGlobalPrefix('api');
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.use(requestLoggerMiddleware());
   app.use(
     helmet({

@@ -42,7 +42,7 @@ interface ProductBody {
 }
 
 async function productOf(app: NestExpressApplication, slug: string): Promise<ProductBody> {
-  const res = await request(app.getHttpServer()).get(`/api/products/${slug}`);
+  const res = await request(app.getHttpServer()).get(`/api/v1/products/${slug}`);
   return res.body as ProductBody;
 }
 
@@ -56,7 +56,7 @@ describe('transactions', () => {
   let tintoId: string;
 
   const post = (key: string | null, payload: unknown) => {
-    const req = request(app.getHttpServer()).post('/api/transactions');
+    const req = request(app.getHttpServer()).post('/api/v1/transactions');
     if (key) req.set('Idempotency-Key', key);
     return req.send(payload as object);
   };
@@ -74,20 +74,20 @@ describe('transactions', () => {
     await app.close();
   });
 
-  it('POST /api/transactions without Idempotency-Key returns 400', async () => {
+  it('POST /api/v1/transactions without Idempotency-Key returns 400', async () => {
     const res = await post(null, body(tintoId));
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.fields).toHaveProperty('Idempotency-Key');
   });
 
-  it('POST /api/transactions with a key that is not a uuid v4 returns 400', async () => {
+  it('POST /api/v1/transactions with a key that is not a uuid v4 returns 400', async () => {
     const res = await post('not-a-key', body(tintoId));
     expect(res.status).toBe(400);
     expect(res.body.error.fields).toHaveProperty('Idempotency-Key');
   });
 
-  it('POST /api/transactions creates PENDING and lowers stock to 6', async () => {
+  it('POST /api/v1/transactions creates PENDING and lowers stock to 6', async () => {
     const res = await post(randomUUID(), body(tintoId));
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('PENDING');
@@ -163,14 +163,14 @@ describe('transactions', () => {
     expect(gateway.chargeCalls).toHaveLength(0);
   });
 
-  it('GET /api/transactions/not-a-uuid returns 400', async () => {
-    const res = await request(app.getHttpServer()).get('/api/transactions/not-a-uuid');
+  it('GET /api/v1/transactions/not-a-uuid returns 400', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/transactions/not-a-uuid');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('GET an unknown transaction id returns 404 NOT_FOUND', async () => {
-    const res = await request(app.getHttpServer()).get(`/api/transactions/${randomUUID()}`);
+    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${randomUUID()}`);
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
@@ -184,7 +184,7 @@ describe('transactions', () => {
     });
     const created = await post(randomUUID(), body(tintoId));
     expect(created.status).toBe(201);
-    const res = await request(app.getHttpServer()).get(`/api/transactions/${created.body.id}`);
+    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('APPROVED');
     expect(res.body.assignedCopies).toEqual([4]);
@@ -194,7 +194,7 @@ describe('transactions', () => {
 
   it('quote returns 19100000 for 2 Tinto espacial to BOG', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/transactions/quote')
+      .post('/api/v1/transactions/quote')
       .send({ productId: tintoId, quantity: 2, cityCode: 'BOG' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
@@ -214,7 +214,7 @@ describe('transactions', () => {
 
   it('quote with an unknown city returns 400', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/transactions/quote')
+      .post('/api/v1/transactions/quote')
       .send({ productId: tintoId, quantity: 2, cityCode: 'XXX' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -238,7 +238,7 @@ describe('transactions throttling', () => {
   it('the eleventh POST in a minute returns 429 RATE_LIMITED', async () => {
     const send = () =>
       request(app.getHttpServer())
-        .post('/api/transactions')
+        .post('/api/v1/transactions')
         .set('Idempotency-Key', randomUUID())
         .send({});
     for (let i = 0; i < 10; i += 1) {

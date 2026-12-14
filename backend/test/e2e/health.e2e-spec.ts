@@ -13,7 +13,7 @@ describe('health', () => {
 
   it('returns ok when the database answers', async () => {
     app = (await createTestApp()) as NestExpressApplication;
-    const res = await request(app.getHttpServer()).get('/api/health');
+    const res = await request(app.getHttpServer()).get('/api/v1/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok', db: 'up' });
   });
@@ -21,7 +21,7 @@ describe('health', () => {
   it('returns 503 when the database fails', async () => {
     app = (await createTestApp()) as NestExpressApplication;
     jest.spyOn(app.get(DataSource), 'query').mockRejectedValue(new Error('down'));
-    const res = await request(app.getHttpServer()).get('/api/health');
+    const res = await request(app.getHttpServer()).get('/api/v1/health');
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: 'error', db: 'down' });
   });

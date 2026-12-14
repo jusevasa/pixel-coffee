@@ -68,13 +68,13 @@ describe('wompi webhook', () => {
 
   const send = (body: WompiEventBody, checksum = body.signature.checksum) =>
     request(app.getHttpServer())
-      .post('/api/webhooks/wompi')
+      .post('/api/v1/webhooks/wompi')
       .set('x-event-checksum', checksum)
       .send(body);
 
   const detail = async (): Promise<TransactionBody> => {
     gateway.lookups.clear();
-    const res = await request(app.getHttpServer()).get(`/api/transactions/${transactionId}`);
+    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${transactionId}`);
     return res.body as TransactionBody;
   };
 
@@ -87,7 +87,7 @@ describe('wompi webhook', () => {
     app = (await createTestApp({
       providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
     })) as NestExpressApplication;
-    const product = await request(app.getHttpServer()).get('/api/products/tinto-espacial');
+    const product = await request(app.getHttpServer()).get('/api/v1/products/tinto-espacial');
     const productId = (product.body as { id: string }).id;
     gateway.chargeResult = ok({
       id: WOMPI_ID,
@@ -96,7 +96,7 @@ describe('wompi webhook', () => {
       statusMessage: null,
     });
     const created = await request(app.getHttpServer())
-      .post('/api/transactions')
+      .post('/api/v1/transactions')
       .set('Idempotency-Key', randomUUID())
       .send(purchase(productId));
     const createdBody = created.body as { id: string; reference: string };
@@ -155,7 +155,7 @@ describe('wompi webhook', () => {
 
   it('webhook for another event type returns 200 without touching anything', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/webhooks/wompi')
+      .post('/api/v1/webhooks/wompi')
       .send({ event: 'nequi_token.updated', data: {} });
     expect(res.status).toBe(200);
     expect((await detail()).status).toBe('PENDING');

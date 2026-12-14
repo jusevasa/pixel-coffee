@@ -171,6 +171,43 @@ describe('bootstrap', () => {
     expect(res.body.openapi).toBeDefined();
   });
 
+  it('serves every route under /api/v1', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const res = await request(app.getHttpServer()).get('/api/v1/health');
+    expect(res.status).toBe(200);
+  });
+
+  it('does not serve unversioned api routes', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const res = await request(app.getHttpServer()).get('/api/products');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(typeof res.body.error.message).toBe('string');
+  });
+
+  it('lists versioned paths in the swagger document and serves the ui', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const json = await request(app.getHttpServer()).get('/api/docs-json');
+    expect(json.status).toBe(200);
+    const paths = json.body.paths as Record<string, unknown>;
+    expect(Object.keys(paths)).toContain('/api/v1/products');
+    const ui = await request(app.getHttpServer()).get('/api/docs');
+    expect(ui.status).toBe(200);
+    expect(ui.headers['content-type']).toContain('text/html');
+  });
+
+  it('keeps origin verification on versioned routes', async () => {
+    app = (await createTestApp({
+      config: { originVerifySecret: 's3cr3t' },
+    })) as NestExpressApplication;
+    const missing = await request(app.getHttpServer()).get('/api/v1/health');
+    expect(missing.status).toBe(403);
+    const ok = await request(app.getHttpServer())
+      .get('/api/v1/health')
+      .set('x-origin-verify', 's3cr3t');
+    expect(ok.status).toBe(200);
+  });
+
   it('logs method, path, status and duration only', async () => {
     const lines: string[] = [];
     jest.spyOn(Logger.prototype, 'log').mockImplementation((message: unknown) => {
@@ -194,7 +231,7 @@ describe('bootstrap', () => {
     configureApp(app, loadConfig(process.env));
     await app.init();
     const res = await request(app.getHttpServer())
-      .post('/api/probe')
+      .post('/api/v1/probe')
       .send({ customer: { email: 'not-an-email' }, extra: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
