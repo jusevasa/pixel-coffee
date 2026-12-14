@@ -1,0 +1,256 @@
+import { createHash } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { AppError, AppErrors } from '../../../shared/app-error';
+import { CLOCK, Clock } from '../../../shared/clock';
+import { ID_GENERATOR, IdGenerator } from '../../../shared/id-generator';
+import { Result, andThenAsync, err, ok, validateAll } from '../../../shared/result';
+import {
+  PRODUCT_REPOSITORY,
+  ProductRepository,
+} from '../../catalog/application/product-repository.port';
+import { ProductRecord } from '../../catalog/domain/product';
+import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
+import { formatReference } from '../domain/masking';
+import { OrderAmounts, priceOrder } from '../domain/pricing';
+import {
+  CardBrand,
+  City,
+  RESERVATION_MINUTES,
+  parseAddressDetail,
+  parseAddressLine,
+  parseCardBrand,
+  parseCity,
+  parseColombianPhone,
+  parseEmail,
+  parseFullName,
+  parseInstallments,
+  parseLast4,
+  parseQuantity,
+} from '../domain/values';
+import {
+  CHECKOUT_STORE,
+  CheckoutStore,
+  TransactionDetails,
+  TransactionRecord,
+} from './checkout-store.port';
+import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
+
+export interface CreateTransactionInput {
+  productId: string;
+  quantity: number;
+  customer: { email: string; fullName: string; phone: string };
+  delivery: { cityCode: string; addressLine: string; addressDetail?: string };
+  payment: {
+    cardToken: string;
+    installments: number;
+    brand: string;
+    last4: string;
+    acceptanceToken: string;
+    personalAuthToken: string;
+  };
+}
+
+interface Valid {
+  quantity: number;
+  email: string;
+  phone: string;
+  fullName: string;
+  city: City;
+  addressLine: string;
+  addressDetail: string | null;
+  installments: number;
+  brand: CardBrand;
+  last4: string;
+}
+
+interface Placed {
+  id: string;
+  reference: string;
+  amounts: OrderAmounts;
+}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, inner]) => [key, canonical(inner)]),
+    );
+  }
+  return value;
+}
+
+export function fingerprint(input: CreateTransactionInput): string {
+  return createHash('sha256')
+    .update(JSON.stringify(canonical(input)))
+    .digest('hex');
+}
+
+@Injectable()
+export class CreateTransactionUseCase {
+  constructor(
+    @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
+    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(CHECKOUT_STORE) private readonly store: CheckoutStore,
+    private readonly finalize: FinalizeTransactionUseCase,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
+  ) {}
+
+  async execute(
+    input: CreateTransactionInput,
+    idempotencyKey: string,
+  ): Promise<Result<TransactionDetails, AppError>> {
+    const valid = validateAll({
+      quantity: parseQuantity(input.quantity),
+      email: parseEmail(input.customer.email),
+      phone: parseColombianPhone(input.customer.phone),
+      fullName: parseFullName(input.customer.fullName),
+      city: parseCity(input.delivery.cityCode),
+      addressLine: parseAddressLine(input.delivery.addressLine),
+      addressDetail: parseAddressDetail(input.delivery.addressDetail),
+      installments: parseInstallments(input.payment.installments),
+      brand: parseCardBrand(input.payment.brand),
+      last4: parseLast4(input.payment.last4),
+    });
+    return andThenAsync(this.renameFields(valid), (v) =>
+      this.place(input, idempotencyKey, v, fingerprint(input), true),
+    );
+  }
+
+  private renameFields(valid: Result<Valid, AppError>): Result<Valid, AppError> {
+    if (valid.ok || valid.error.kind !== 'Validation') return valid;
+    const prefixes: Record<string, string> = {
+      email: 'customer.email',
+      phone: 'customer.phone',
+      fullName: 'customer.fullName',
+      city: 'delivery.cityCode',
+      addressLine: 'delivery.addressLine',
+      addressDetail: 'delivery.addressDetail',
+      installments: 'payment.installments',
+      brand: 'payment.brand',
+      last4: 'payment.last4',
+    };
+    const fields = Object.fromEntries(
+      Object.entries(valid.error.fields).map(([key, message]) => [prefixes[key] ?? key, message]),
+    );
+    return err(AppErrors.validation(fields));
+  }
+
+  private async place(
+    input: CreateTransactionInput,
+    key: string,
+    valid: Valid,
+    hash: string,
+    mayRetry: boolean,
+  ): Promise<Result<TransactionDetails, AppError>> {
+    const existing = await this.store.findByIdempotencyKey(key);
+    if (existing) return this.replay(existing, hash);
+    const product = await this.products.findById(input.productId);
+    if (!product) return err(AppErrors.notFound('Product'));
+    const amounts = priceOrder({
+      unitPriceInCents: product.priceInCents,
+      quantity: valid.quantity,
+      city: valid.city,
+    });
+    const placed = await this.reserve(key, hash, valid, product, amounts);
+    if (!placed.ok) {
+      const duplicate =
+        placed.error.kind === 'Conflict' && placed.error.reason === 'DUPLICATE_IDEMPOTENCY_KEY';
+      if (duplicate && mayRetry) return this.place(input, key, valid, hash, false);
+      return placed;
+    }
+    return this.charge(input, valid, placed.value);
+  }
+
+  private async replay(
+    existing: TransactionRecord,
+    hash: string,
+  ): Promise<Result<TransactionDetails, AppError>> {
+    if (existing.requestFingerprint !== hash) return err(AppErrors.idempotencyConflict());
+    return this.details(existing.id);
+  }
+
+  private reserve(
+    key: string,
+    hash: string,
+    valid: Valid,
+    product: ProductRecord,
+    amounts: OrderAmounts,
+  ): Promise<Result<Placed, AppError>> {
+    const now = this.clock.now();
+    return this.store.inTransaction(async (tx) => {
+      const reserved = await tx.reserveStock(product.id, valid.quantity);
+      if (!reserved) return err(AppErrors.outOfStock());
+      const customer = await tx.upsertCustomer(
+        { email: valid.email, fullName: valid.fullName, phone: valid.phone },
+        now,
+      );
+      const reference = formatReference(await tx.nextReferenceNumber());
+      const id = this.ids.uuid();
+      await tx.insertTransaction({
+        id,
+        reference,
+        idempotencyKey: key,
+        requestFingerprint: hash,
+        customerId: customer.id,
+        productId: product.id,
+        quantity: valid.quantity,
+        amounts,
+        cardBrand: valid.brand,
+        cardLast4: valid.last4,
+        installments: valid.installments,
+        reservationExpiresAt: new Date(now.getTime() + RESERVATION_MINUTES * 60_000),
+        createdAt: now,
+      });
+      await tx.insertDelivery(
+        {
+          id: this.ids.uuid(),
+          transactionId: id,
+          recipientName: valid.fullName,
+          phone: valid.phone,
+          cityCode: valid.city.code,
+          addressLine: valid.addressLine,
+          addressDetail: valid.addressDetail,
+          feeInCents: amounts.deliveryFeeInCents,
+        },
+        now,
+      );
+      return ok({ id, reference, amounts });
+    });
+  }
+
+  private async charge(
+    input: CreateTransactionInput,
+    valid: Valid,
+    placed: Placed,
+  ): Promise<Result<TransactionDetails, AppError>> {
+    const charged = await this.gateway.charge({
+      reference: placed.reference,
+      amountInCents: placed.amounts.totalInCents,
+      customerEmail: valid.email,
+      customerFullName: valid.fullName,
+      customerPhone: valid.phone,
+      cardToken: input.payment.cardToken,
+      installments: valid.installments,
+      acceptanceToken: input.payment.acceptanceToken,
+      personalAuthToken: input.payment.personalAuthToken,
+    });
+    if (charged.ok) {
+      return this.finalize.execute({
+        transactionId: placed.id,
+        outcome: { kind: 'gateway', result: charged.value },
+      });
+    }
+    if (charged.error.kind === 'PaymentRejected') {
+      return this.finalize.execute({ transactionId: placed.id, outcome: { kind: 'rejected' } });
+    }
+    return this.details(placed.id);
+  }
+
+  private async details(id: string): Promise<Result<TransactionDetails, AppError>> {
+    const found = await this.store.findDetails(id);
+    return found ? ok(found) : err(AppErrors.notFound('Transaction'));
+  }
+}
