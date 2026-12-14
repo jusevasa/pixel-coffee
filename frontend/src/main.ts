@@ -5,6 +5,7 @@ import { createAppRouter } from './router';
 import { createApiClient } from './services/api';
 import { createWompiClient } from './services/wompi';
 import { createAppStore, storeKey } from './store';
+import { resumeTarget } from './store/resume';
 import './styles.css';
 
 function safeStorage(): Storage | null {
@@ -25,4 +26,11 @@ const store = createAppStore({
   storage: safeStorage(),
 });
 
-createApp(App).use(createAppRouter()).use(store, storeKey).mount('#app');
+const router = createAppRouter();
+const app = createApp(App).use(router).use(store, storeKey);
+
+const target = resumeTarget(store.state);
+if (target) await router.replace(target);
+await router.isReady();
+
+app.mount('#app');

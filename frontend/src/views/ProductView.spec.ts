@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { anApiError, aProduct, aStore, fakeApi, memoryStorage } from '@/test/factories';
+import { anApiError, aProduct, aQuote, aStore, fakeApi, memoryStorage } from '@/test/factories';
 import { renderWithStore } from '@/test/render';
 import ProductView from './ProductView.vue';
 
@@ -184,5 +184,19 @@ describe('ProductView', () => {
     const second = storeWith(other, { storage });
     await renderWithStore(ProductView, { route: '/obras/luna', store: second });
     expect(second.state.ui.detailsOpen).toBe(false);
+  });
+
+  it('shows the summary layer once the step is summary', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    expect(wrapper.find('[aria-label="Resumen"]').exists()).toBe(false);
+    store.commit('payment/SET_CARD_TOKEN', 'tok_1');
+    store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
+    store.commit('checkout/SET_QUOTE', aQuote());
+    store.commit('checkout/SET_STEP', 'summary');
+    await flushPromises();
+    expect(wrapper.get('[aria-label="Resumen"]').text()).toContain('Resumen');
   });
 });

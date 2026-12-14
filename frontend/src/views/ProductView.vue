@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
 import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
+import SummarySheet from '@/components/checkout/SummarySheet.vue';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
@@ -104,6 +105,7 @@ async function pay() {
       </div>
     </div>
     <PaymentDetailsDialog v-if="store.state.ui.detailsOpen" />
+    <SummarySheet v-if="store.state.checkout.step === 'summary'" />
   </main>
   <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
     <p>{{ store.state.catalog.error }}</p>

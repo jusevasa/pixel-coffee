@@ -67,6 +67,7 @@ async function onSummary() {
     const tokenized = await store.dispatch('payment/tokenizeCard');
     if (tokenized && open.value) {
       await store.dispatch('checkout/goToSummary');
+      if (store.state.checkout.step === 'summary') await store.dispatch('ui/closeDetails');
     } else if (!tokenized && cardError.value) {
       await setTab('card');
     }

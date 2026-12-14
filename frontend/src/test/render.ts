@@ -9,6 +9,7 @@ import { aStore } from './factories';
 interface RenderOptions {
   store?: Store<RootState>;
   route?: string;
+  props?: Record<string, unknown>;
 }
 
 export async function renderWithStore(component: Component, options: RenderOptions = {}) {
@@ -16,7 +17,10 @@ export async function renderWithStore(component: Component, options: RenderOptio
   const router = createAppRouter(createMemoryHistory());
   await router.push(options.route ?? '/');
   await router.isReady();
-  const wrapper = mount(component, { global: { plugins: [router, [store, storeKey]] } });
+  const wrapper = mount(component, {
+    props: options.props,
+    global: { plugins: [router, [store, storeKey]] },
+  });
   await flushPromises();
   return { wrapper, store, router };
 }

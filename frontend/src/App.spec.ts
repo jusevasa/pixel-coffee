@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { aStore, aTransactionView, fakeApi } from '@/test/factories';
 import { renderWithStore } from '@/test/render';
 import App from './App.vue';
 
@@ -15,8 +16,12 @@ describe('App', () => {
   });
 
   it('renders the order view', async () => {
-    const { wrapper } = await renderWithStore(App, { route: '/pedidos/123' });
-    expect(wrapper.find('h1').text()).toBe('Pedido');
+    const getTransaction = vi
+      .fn()
+      .mockResolvedValue(aTransactionView({ id: '123', status: 'EXPIRED' }));
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(App, { route: '/pedidos/123', store });
+    expect(wrapper.find('h1').text()).toBe('La reserva venció');
   });
 
   it('renders the not found view with a link home', async () => {
