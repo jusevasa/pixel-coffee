@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aProduct, aStore, memoryStorage, throwingStorage } from '@/test/factories';
+import { NetworkError } from '@/services/api';
+import {
+  aProduct,
+  aStore,
+  aTransactionView,
+  fakeApi,
+  memoryStorage,
+  throwingStorage,
+} from '@/test/factories';
 import {
   createPersistencePlugin,
   FLOW_TTL_MS,
@@ -225,12 +233,81 @@ describe('persistence', () => {
     expect(() => plugin(store)).not.toThrow();
   });
 
-  it('a stored flow survives a reload and pays with the same key', async () => {
+  it('restore ignores extra keys and never overwrites live module state', async () => {
+    const base = JSON.parse(rawAt(NOW));
+    const raw = JSON.stringify({
+      ...base,
+      checkout: {
+        ...base.checkout,
+        card: null,
+        quote: { totalInCents: 1 },
+        delivery: { ...delivery, extra: 'x' },
+      },
+      payment: { ...base.payment, busy: 'paying', polling: 'polling', acceptance: { a: 1 } },
+    });
+    const restored = readPersisted(raw, NOW);
+    expect(Object.keys(restored?.checkout ?? {}).sort()).toEqual([
+      'cardMeta',
+      'delivery',
+      'productId',
+      'quantity',
+      'slug',
+      'step',
+    ]);
+    expect(Object.keys(restored?.payment ?? {}).sort()).toEqual([
+      'cardToken',
+      'idempotencyKey',
+      'reference',
+      'status',
+      'transactionId',
+    ]);
+    expect(restored?.checkout.delivery).toEqual(delivery);
+    const { store, deps } = aStore({ storage: memoryStorage({ [STORAGE_KEY]: raw }) });
+    expect(store.state.checkout.card.number).toBe('');
+    expect(store.state.checkout.quote).toBeNull();
+    expect(store.state.payment.busy).toBeNull();
+    expect(store.state.payment.polling).toBe('idle');
+    expect(store.state.payment.acceptance).toBeNull();
+    await store.dispatch('checkout/restoreFlow', 'aurora');
+    vi.mocked(deps.api.createTransaction).mockResolvedValue(aTransactionView());
+    expect(await store.dispatch('payment/pay')).toBe('t1');
+  });
+
+  it('a stored flow survives a reload, pays with the same key and fresh acceptance tokens', async () => {
     const storage = memoryStorage();
     const first = await filledStore(storage);
+    await first.store.dispatch('checkout/goToSummary');
+    expect(first.store.state.checkout.step).toBe('summary');
     first.store.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
-    const second = aStore({ storage });
-    expect(second.store.state.payment.idempotencyKey).toBe('k1');
+    const tokens = (n: number) => ({
+      acceptanceToken: `acc_${n}`,
+      acceptancePermalink: 'x',
+      personalAuthToken: `per_${n}`,
+      personalAuthPermalink: 'y',
+    });
+    const getAcceptanceTokens = vi
+      .fn()
+      .mockResolvedValueOnce(tokens(1))
+      .mockResolvedValueOnce(tokens(2));
+    const createTransaction = vi
+      .fn()
+      .mockRejectedValueOnce(new NetworkError())
+      .mockResolvedValueOnce(aTransactionView());
+    const api = fakeApi({ getAcceptanceTokens, createTransaction });
+    const second = aStore({ storage, api });
+    expect(second.store.state.payment.acceptance).toBeNull();
+    expect(second.store.state.checkout.quote).toBeNull();
+    await second.store.dispatch('checkout/restoreFlow', 'aurora');
+    expect(second.store.state.checkout.step).toBe('summary');
+    expect(await second.store.dispatch('payment/pay')).toBeNull();
+    expect(await second.store.dispatch('payment/pay')).toBe('t1');
+    const [firstCall, secondCall] = createTransaction.mock.calls;
+    expect(firstCall[1]).toBe('k1');
+    expect(secondCall[1]).toBe('k1');
+    expect(firstCall[0].payment.acceptanceToken).toBe('acc_1');
+    expect(secondCall[0].payment.acceptanceToken).toBe('acc_2');
+    expect(secondCall[0].payment.personalAuthToken).toBe('per_2');
+    expect(secondCall[0].customer.phone).toBe('3001234567');
     expect(second.store.state.checkout.card.number).toBe('');
   });
 });

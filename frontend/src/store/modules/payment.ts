@@ -127,8 +127,6 @@ async function handlePayError(ctx: Ctx, error: unknown): Promise<null> {
     await handleValidation(ctx, error);
   } else if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
     commit('SET_ERROR', KEY_CONFLICT);
-  } else if (error instanceof ApiError && error.status === 429) {
-    commit('SET_ERROR', error.message);
   } else {
     commit('SET_ERROR', PAY_FAILED);
   }
@@ -182,7 +180,7 @@ async function storeToken({ commit, dispatch }: Ctx, token: string, meta: CardMe
 
 async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
   const { state, commit, dispatch, rootGetters, rootState } = ctx;
-  if (rootGetters['checkout/card/isEmpty'] && state.cardToken) return true;
+  if (!rootGetters['checkout/card/hasSecrets'] && state.cardToken) return true;
   const valid = await dispatch('checkout/card/submit', undefined, { root: true });
   const prepared = valid ? prepareCard(rootState) : null;
   if (!prepared) {

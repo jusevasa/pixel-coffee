@@ -66,6 +66,38 @@ function isValidPayment(value: unknown): value is RestoredState['payment'] {
   return texts && status;
 }
 
+function pickCheckout(value: RestoredState['checkout']): RestoredState['checkout'] {
+  const { delivery, cardMeta } = value;
+  return {
+    productId: value.productId,
+    slug: value.slug,
+    quantity: value.quantity,
+    step: value.step,
+    delivery: {
+      fullName: delivery.fullName,
+      email: delivery.email,
+      phone: delivery.phone,
+      cityCode: delivery.cityCode,
+      addressLine: delivery.addressLine,
+      addressDetail: delivery.addressDetail,
+      acceptedTerms: delivery.acceptedTerms,
+    },
+    cardMeta: cardMeta
+      ? { brand: cardMeta.brand, last4: cardMeta.last4, installments: cardMeta.installments }
+      : null,
+  };
+}
+
+function pickPayment(value: RestoredState['payment']): RestoredState['payment'] {
+  return {
+    cardToken: value.cardToken,
+    idempotencyKey: value.idempotencyKey,
+    transactionId: value.transactionId,
+    reference: value.reference,
+    status: value.status,
+  };
+}
+
 function parseJson(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -108,7 +140,7 @@ export function readPersisted(raw: string | null, now: Date): RestoredState | nu
   const data = parseJson(raw);
   if (!isDict(data) || data.version !== 1 || !isFresh(data.savedAt, now)) return null;
   if (!isValidCheckout(data.checkout) || !isValidPayment(data.payment)) return null;
-  return { checkout: data.checkout, payment: data.payment };
+  return { checkout: pickCheckout(data.checkout), payment: pickPayment(data.payment) };
 }
 
 export function safeGetItem(storage: Storage | null): string | null {

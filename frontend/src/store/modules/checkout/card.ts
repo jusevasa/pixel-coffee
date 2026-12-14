@@ -41,6 +41,7 @@ export function createCardModule(deps: StoreDeps): Module<CardState, RootState> 
       visibleErrors: (state, getters) =>
         pickVisible<CardField>(getters.errors, state.touched, state.submitted),
       valid: (_state, getters) => Object.keys(getters.errors).length === 0,
+      hasSecrets: (state) => Boolean(state.number || state.expiry || state.cvc),
       isEmpty: (state) => !state.number && !state.holder && !state.expiry && !state.cvc,
     },
     mutations: {

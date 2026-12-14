@@ -136,6 +136,24 @@ describe('payment module', () => {
       expect(store.state.payment.cardToken).toBe('tok_kept');
     });
 
+    it('tokenizeCard reuses the token on a second call in the same session', async () => {
+      const { store, deps } = await prepared({
+        wompi: fakeWompi({
+          tokenizeCard: vi
+            .fn()
+            .mockResolvedValue({ token: 'tok_test_1', brand: 'VISA', lastFour: '4242' }),
+        }),
+      });
+      expect(await store.dispatch('payment/tokenizeCard')).toBe(true);
+      await store.dispatch('payment/ensureIdempotencyKey');
+      const key = store.state.payment.idempotencyKey;
+      expect(await store.dispatch('payment/tokenizeCard')).toBe(true);
+      expect(deps.wompi.tokenizeCard).toHaveBeenCalledTimes(1);
+      expect(store.state.payment.cardToken).toBe('tok_test_1');
+      expect(store.state.payment.idempotencyKey).toBe(key);
+      expect(store.state.checkout.card.holder).toBe(' Laura Gómez ');
+    });
+
     it('tokenizeCard goes to the card tab when the form is invalid', async () => {
       const { store, deps } = aStore();
       await store.dispatch('checkout/card/update', { number: '4242' });
@@ -324,13 +342,14 @@ describe('payment module', () => {
       expect(createTransaction.mock.calls[1][1]).toBe(key);
     });
 
-    it('pay with a throttled response shows the server message', async () => {
+    it('pay with a throttled response shows the generic message and keeps the key', async () => {
       const api = fakeApi({
         createTransaction: vi.fn().mockRejectedValue(anApiError(429, 'TOO_MANY', {}, 'Espera')),
       });
       const { store } = await atSummary({ api });
       await store.dispatch('payment/pay');
-      expect(store.state.payment.error).toBe('Espera');
+      expect(store.state.payment.error).toBe(FINAL_MESSAGE);
+      expect(store.state.payment.idempotencyKey).toBe('id-1');
     });
 
     it('pay with a server error or failing acceptance tokens shows the generic message', async () => {
