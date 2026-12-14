@@ -1,9 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  TRANSACTION_REPOSITORY,
+  TransactionRepository,
+} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import {
   PAYMENT_GATEWAY,
   PaymentGateway,
 } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import { CHECKOUT_STORE, CheckoutStore, TransactionRecord } from './checkout-store.port';
 import { FinalizeTransactionUseCase, Outcome } from './finalize-transaction.use-case';
 import { lookupGatewayTransaction } from './gateway-lookup';
 
@@ -23,14 +27,14 @@ export class ReconcilePendingUseCase {
   private readonly logger = new Logger(ReconcilePendingUseCase.name);
 
   constructor(
-    @Inject(CHECKOUT_STORE) private readonly store: CheckoutStore,
+    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly finalize: FinalizeTransactionUseCase,
   ) {}
 
   async execute(now: Date): Promise<ReconcileSummary> {
     const cutoff = new Date(now.getTime() - MIN_AGE_IN_MS);
-    const pending = await this.store.listPendingCreatedBefore(cutoff, BATCH_LIMIT);
+    const pending = await this.transactions.listPendingCreatedBefore(cutoff, BATCH_LIMIT);
     const summary: ReconcileSummary = { resolved: 0, expired: 0, skipped: 0 };
     for (const transaction of pending) {
       const step = await this.reconcileOne(transaction, now);

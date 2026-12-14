@@ -1,16 +1,18 @@
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FakeProductRepository } from '@test/fakes/fake-product-repository';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { SequenceIds } from '@test/fakes/sequence-ids';
 import { SEED_PRODUCTS } from '@/database/seed-data';
-import { TransactionRecord } from '@/modules/checkout/application/checkout-store.port';
 import {
   CreateTransactionInput,
   CreateTransactionUseCase,
   fingerprint,
 } from '@/modules/checkout/application/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
+import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 
@@ -33,7 +35,7 @@ function validInput(): CreateTransactionInput {
   };
 }
 
-class RacingStore extends FakeCheckoutStore {
+class RacingTransactions extends FakeTransactionRepository {
   private raced = false;
 
   async findByIdempotencyKey(key: string): Promise<TransactionRecord | null> {
@@ -45,29 +47,33 @@ class RacingStore extends FakeCheckoutStore {
 
 describe('CreateTransactionUseCase', () => {
   const products = SEED_PRODUCTS.map((p) => ({ ...p, id: `id-${p.slug}` }));
-  let store: FakeCheckoutStore;
+  let db: InMemoryCheckoutDb;
+  let unitOfWork: FakeUnitOfWork;
   let gateway: FakePaymentGateway;
   let useCase: CreateTransactionUseCase;
 
-  function build(target: FakeCheckoutStore) {
-    store = target;
+  function build(Transactions: typeof FakeTransactionRepository = FakeTransactionRepository) {
+    db = new InMemoryCheckoutDb(products);
+    unitOfWork = new FakeUnitOfWork(db);
+    const transactions = new Transactions(db);
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T15:00:00Z');
     useCase = new CreateTransactionUseCase(
-      new FakeProductRepository(store),
+      new FakeProductRepository(db),
       gateway,
-      store,
-      new FinalizeTransactionUseCase(store, clock),
+      transactions,
+      unitOfWork,
+      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
       clock,
       new SequenceIds(),
     );
   }
 
-  const stock = (slug = 'tinto-espacial') => store.products.get(`id-${slug}`)?.stock;
+  const stock = (slug = 'tinto-espacial') => db.products.get(`id-${slug}`)?.stock;
   const run = (input = validInput(), key = 'key-1') => useCase.execute(input, key);
 
   beforeEach(() => {
-    build(new FakeCheckoutStore(products));
+    build();
     gateway.chargeResult = ok({
       id: 'wompi-1',
       reference: 'PC-000001-3F9A1C',
@@ -194,26 +200,26 @@ describe('CreateTransactionUseCase', () => {
 
   it('does not persist card or acceptance tokens', async () => {
     await run();
-    const stored = JSON.stringify([...store.transactions.values()]);
+    const stored = JSON.stringify([...db.transactions.values()]);
     expect(stored).not.toContain('tok_stagtest');
     expect(stored).not.toContain(JWT);
   });
 
   it('retries the idempotency lookup once after a duplicate key race', async () => {
-    build(new RacingStore(products));
+    build(RacingTransactions);
     gateway.chargeResult = ok({
       id: 'w',
       reference: 'PC-000001-3F9A1C',
       status: 'PENDING',
       statusMessage: null,
     });
-    await store.inTransaction(async (tx) => {
-      const customer = await tx.upsertCustomer(
+    await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
         new Date(),
       );
-      await tx.reserveStock('id-tinto-espacial', 1);
-      await tx.insertTransaction({
+      await repos.inventory.reserveStock('id-tinto-espacial', 1);
+      await repos.transactions.insert({
         id: 'existing',
         reference: 'PC-000099-3F9A1C',
         idempotencyKey: 'key-1',
@@ -234,7 +240,7 @@ describe('CreateTransactionUseCase', () => {
         reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
         createdAt: new Date('2026-12-13T15:00:00Z'),
       });
-      await tx.insertDelivery(
+      await repos.deliveries.insert(
         {
           id: 'd1',
           transactionId: 'existing',

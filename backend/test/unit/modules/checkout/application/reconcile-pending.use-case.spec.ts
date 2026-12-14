@@ -1,9 +1,11 @@
 import { Logger } from '@nestjs/common';
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FixedClock } from '@test/fakes/fixed-clock';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/reconcile-pending.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
@@ -20,7 +22,8 @@ const approved: GatewayTransaction = {
 };
 
 describe('ReconcilePendingUseCase', () => {
-  let store: FakeCheckoutStore;
+  let db: InMemoryCheckoutDb;
+  let unitOfWork: FakeUnitOfWork;
   let gateway: FakePaymentGateway;
   let clock: FixedClock;
   let useCase: ReconcilePendingUseCase;
@@ -28,16 +31,18 @@ describe('ReconcilePendingUseCase', () => {
 
   beforeEach(async () => {
     const product = buildProduct({ stock: 6, nextCopyNumber: 4, editionSize: 10 });
-    store = new FakeCheckoutStore([product]);
+    db = new InMemoryCheckoutDb([product]);
+    unitOfWork = new FakeUnitOfWork(db);
+    const transactions = new FakeTransactionRepository(db);
     gateway = new FakePaymentGateway();
     clock = new FixedClock('2026-12-13T10:00:00.000Z');
     useCase = new ReconcilePendingUseCase(
-      store,
+      transactions,
       gateway,
-      new FinalizeTransactionUseCase(store, clock),
+      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
     );
-    const seeded = await store.inTransaction(async (tx) => {
-      const customer = await tx.upsertCustomer(
+    const seeded = await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
         clock.now(),
       );
@@ -45,8 +50,8 @@ describe('ReconcilePendingUseCase', () => {
         quantity: 1,
         reference: REFERENCE,
       });
-      await tx.insertTransaction(transaction);
-      await tx.insertDelivery(buildNewDelivery(transaction.id), clock.now());
+      await repos.transactions.insert(transaction);
+      await repos.deliveries.insert(buildNewDelivery(transaction.id), clock.now());
       return ok(transaction.id);
     });
     if (!seeded.ok) throw new Error('seed failed');
@@ -57,7 +62,7 @@ describe('ReconcilePendingUseCase', () => {
     jest.restoreAllMocks();
   });
 
-  const statusOf = () => store.transactions.get(transactionId)?.status;
+  const statusOf = () => db.transactions.get(transactionId)?.status;
 
   it('reconcile resolves a pending transaction the gateway approved', async () => {
     gateway.lookups.set(REFERENCE, ok(approved));
@@ -65,12 +70,12 @@ describe('ReconcilePendingUseCase', () => {
     const summary = await useCase.execute(clock.now());
     expect(summary).toEqual({ resolved: 1, expired: 0, skipped: 0 });
     expect(statusOf()).toBe('APPROVED');
-    expect(store.copies.get(transactionId)).toEqual([4]);
+    expect(db.copies.get(transactionId)).toEqual([4]);
   });
 
   it('reconcile uses the gateway id when the transaction has one', async () => {
-    await store.inTransaction(async (tx) => {
-      await tx.updateTransaction(
+    await unitOfWork.run(async (repos) => {
+      await repos.transactions.update(
         transactionId,
         ['PENDING'],
         { wompiTransactionId: 'wompi-1' },
@@ -90,7 +95,7 @@ describe('ReconcilePendingUseCase', () => {
     const summary = await useCase.execute(clock.now());
     expect(summary).toEqual({ resolved: 0, expired: 1, skipped: 0 });
     expect(statusOf()).toBe('EXPIRED');
-    expect(store.products.values().next().value?.stock).toBe(7);
+    expect(db.products.values().next().value?.stock).toBe(7);
   });
 
   it('reconcile expires a reservation the gateway still reports as pending', async () => {

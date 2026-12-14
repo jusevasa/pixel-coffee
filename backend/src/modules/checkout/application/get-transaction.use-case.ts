@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  TRANSACTION_REPOSITORY,
+  TransactionRepository,
+} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import {
   PAYMENT_GATEWAY,
   PaymentGateway,
 } from '@/modules/payments/application/ports/out/payment-gateway.port';
@@ -7,7 +12,6 @@ import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
-import { CHECKOUT_STORE, CheckoutStore, TransactionDetails } from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 import { lookupGatewayTransaction } from './gateway-lookup';
 
@@ -16,13 +20,13 @@ export class GetTransactionUseCase {
   private readonly logger = new Logger(GetTransactionUseCase.name);
 
   constructor(
-    @Inject(CHECKOUT_STORE) private readonly store: CheckoutStore,
+    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly finalize: FinalizeTransactionUseCase,
   ) {}
 
   async execute(id: string): Promise<Result<TransactionDetails, AppError>> {
-    const details = await this.store.findDetails(id);
+    const details = await this.transactions.findDetails(id);
     if (!details) return err(AppErrors.notFound('Transaction'));
     if (details.transaction.status !== 'PENDING') return ok(details);
     return this.sync(details);

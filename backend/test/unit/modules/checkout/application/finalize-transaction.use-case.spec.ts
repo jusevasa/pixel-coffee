@@ -1,7 +1,9 @@
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FixedClock } from '@test/fakes/fixed-clock';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import {
   FinalizeTransactionUseCase,
@@ -22,7 +24,7 @@ function gateway(status: GatewayTransaction['status'], message: string | null = 
 
 describe('FinalizeTransactionUseCase', () => {
   let product: ProductRecord;
-  let store: FakeCheckoutStore;
+  let db: InMemoryCheckoutDb;
   let clock: FixedClock;
   let useCase: FinalizeTransactionUseCase;
   let transactionId: string;
@@ -35,19 +37,20 @@ describe('FinalizeTransactionUseCase', () => {
       nextCopyNumber: options.nextCopyNumber ?? 4,
       editionSize: 10,
     });
-    store = new FakeCheckoutStore([product]);
+    db = new InMemoryCheckoutDb([product]);
+    const unitOfWork = new FakeUnitOfWork(db);
     clock = new FixedClock(CLOCK_START);
-    useCase = new FinalizeTransactionUseCase(store, clock);
-    const seeded = await store.inTransaction(async (tx) => {
-      const customer = await tx.upsertCustomer(
+    useCase = new FinalizeTransactionUseCase(new FakeTransactionRepository(db), unitOfWork, clock);
+    const seeded = await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
         clock.now(),
       );
       const transaction = buildNewTransaction(customer.id, product.id, {
         quantity: options.quantity ?? 1,
       });
-      await tx.insertTransaction(transaction);
-      await tx.insertDelivery(buildNewDelivery(transaction.id), clock.now());
+      await repos.transactions.insert(transaction);
+      await repos.deliveries.insert(buildNewDelivery(transaction.id), clock.now());
       return ok(transaction.id);
     });
     if (!seeded.ok) throw new Error('seed failed');
@@ -55,14 +58,14 @@ describe('FinalizeTransactionUseCase', () => {
   }
 
   const run = (outcome: Outcome) => useCase.execute({ transactionId, outcome });
-  const stock = () => store.products.get(product.id)?.stock;
-  const nextCopy = () => store.products.get(product.id)?.nextCopyNumber;
-  const status = () => store.transactions.get(transactionId)?.status;
+  const stock = () => db.products.get(product.id)?.stock;
+  const nextCopy = () => db.products.get(product.id)?.nextCopyNumber;
+  const status = () => db.transactions.get(transactionId)?.status;
   const deliveryOf = () =>
-    [...store.deliveries.values()].find((d) => d.transactionId === transactionId);
+    [...db.deliveries.values()].find((d) => d.transactionId === transactionId);
 
   function setStock(value: number) {
-    const stored = store.products.get(product.id);
+    const stored = db.products.get(product.id);
     if (stored) stored.stock = value;
   }
 
@@ -119,7 +122,7 @@ describe('FinalizeTransactionUseCase', () => {
 
     expect(result.ok).toBe(true);
     expect(status()).toBe('EXPIRED');
-    expect(store.transactions.get(transactionId)?.statusMessage).toBe('RESERVATION_EXPIRED');
+    expect(db.transactions.get(transactionId)?.statusMessage).toBe('RESERVATION_EXPIRED');
     expect(stock()).toBe(7);
     expect(deliveryOf()?.status).toBe('CANCELLED');
   });
@@ -164,7 +167,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result).toEqual(err(AppErrors.conflict('EDITION_EXHAUSTED')));
     expect(status()).toBe('PENDING');
     expect(nextCopy()).toBe(10);
-    expect(store.copies.get(transactionId)).toBeUndefined();
+    expect(db.copies.get(transactionId)).toBeUndefined();
   });
 
   it('pending outcome only stores the gateway id', async () => {
@@ -184,7 +187,7 @@ describe('FinalizeTransactionUseCase', () => {
 
     expect(result.ok).toBe(true);
     expect(status()).toBe('ERROR');
-    expect(store.transactions.get(transactionId)?.statusMessage).toBe('PAYMENT_REJECTED');
+    expect(db.transactions.get(transactionId)?.statusMessage).toBe('PAYMENT_REJECTED');
     expect(stock()).toBe(7);
     expect(deliveryOf()?.status).toBe('CANCELLED');
   });

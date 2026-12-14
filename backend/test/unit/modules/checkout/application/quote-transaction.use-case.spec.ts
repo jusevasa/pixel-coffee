@@ -1,4 +1,4 @@
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakeProductRepository } from '@test/fakes/fake-product-repository';
 import { SEED_PRODUCTS } from '@/database/seed-data';
 import { QuoteTransactionUseCase } from '@/modules/checkout/application/quote-transaction.use-case';
@@ -9,8 +9,9 @@ describe('QuoteTransactionUseCase', () => {
   let useCase: QuoteTransactionUseCase;
 
   beforeEach(() => {
-    const store = new FakeCheckoutStore(products);
-    useCase = new QuoteTransactionUseCase(new FakeProductRepository(store));
+    useCase = new QuoteTransactionUseCase(
+      new FakeProductRepository(new InMemoryCheckoutDb(products)),
+    );
   });
 
   it('quote for 2 Tinto espacial to BOG', async () => {

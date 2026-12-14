@@ -1,8 +1,10 @@
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FixedClock } from '@test/fakes/fixed-clock';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
@@ -27,23 +29,26 @@ const event: PaymentEvent = {
 };
 
 describe('HandlePaymentEventUseCase', () => {
-  let store: FakeCheckoutStore;
+  let db: InMemoryCheckoutDb;
+  let unitOfWork: FakeUnitOfWork;
   let gateway: FakePaymentGateway;
   let useCase: HandlePaymentEventUseCase;
   let transactionId: string;
 
   beforeEach(async () => {
     const product = buildProduct({ stock: 6, nextCopyNumber: 4, editionSize: 10 });
-    store = new FakeCheckoutStore([product]);
+    db = new InMemoryCheckoutDb([product]);
+    unitOfWork = new FakeUnitOfWork(db);
+    const transactions = new FakeTransactionRepository(db);
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T10:00:00.000Z');
     useCase = new HandlePaymentEventUseCase(
-      store,
+      transactions,
       gateway,
-      new FinalizeTransactionUseCase(store, clock),
+      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
     );
-    const seeded = await store.inTransaction(async (tx) => {
-      const customer = await tx.upsertCustomer(
+    const seeded = await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
         clock.now(),
       );
@@ -51,22 +56,22 @@ describe('HandlePaymentEventUseCase', () => {
         quantity: 1,
         reference: REFERENCE,
       });
-      await tx.insertTransaction(transaction);
-      await tx.insertDelivery(buildNewDelivery(transaction.id), clock.now());
+      await repos.transactions.insert(transaction);
+      await repos.deliveries.insert(buildNewDelivery(transaction.id), clock.now());
       return ok(transaction.id);
     });
     if (!seeded.ok) throw new Error('seed failed');
     transactionId = seeded.value;
   });
 
-  const statusOf = () => store.transactions.get(transactionId)?.status;
+  const statusOf = () => db.transactions.get(transactionId)?.status;
 
   it('payment event finalizes by reference', async () => {
     gateway.lookups.set('wompi-1', ok(approved));
     const result = await useCase.execute(event);
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('APPROVED');
-    expect(store.copies.get(transactionId)).toEqual([4]);
+    expect(db.copies.get(transactionId)).toEqual([4]);
   });
 
   it('payment event returns GatewayUnavailable and changes nothing when the gateway fails', async () => {
@@ -81,7 +86,7 @@ describe('HandlePaymentEventUseCase', () => {
     const result = await useCase.execute({ ...event, status: 'APPROVED' });
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('DECLINED');
-    expect(store.copies.get(transactionId)).toBeUndefined();
+    expect(db.copies.get(transactionId)).toBeUndefined();
   });
 
   it('payment event for a reference unknown locally returns ok and changes nothing', async () => {

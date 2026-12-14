@@ -1,9 +1,11 @@
 import { Logger } from '@nestjs/common';
-import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
+import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
+import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
+import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FixedClock } from '@test/fakes/fixed-clock';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/get-transaction.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
@@ -20,23 +22,24 @@ const approved: GatewayTransaction = {
 };
 
 describe('GetTransactionUseCase', () => {
-  let store: FakeCheckoutStore;
   let gateway: FakePaymentGateway;
   let useCase: GetTransactionUseCase;
   let transactionId: string;
 
   async function seed(wompiTransactionId: string | null) {
     const product = buildProduct({ stock: 6, nextCopyNumber: 4, editionSize: 10 });
-    store = new FakeCheckoutStore([product]);
+    const db = new InMemoryCheckoutDb([product]);
+    const transactions = new FakeTransactionRepository(db);
+    const unitOfWork = new FakeUnitOfWork(db);
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T10:20:00.000Z');
     useCase = new GetTransactionUseCase(
-      store,
+      transactions,
       gateway,
-      new FinalizeTransactionUseCase(store, clock),
+      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
     );
-    const seeded = await store.inTransaction(async (tx) => {
-      const customer = await tx.upsertCustomer(
+    const seeded = await unitOfWork.run(async (repos) => {
+      const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
         clock.now(),
       );
@@ -44,10 +47,10 @@ describe('GetTransactionUseCase', () => {
         quantity: 1,
         reference: REFERENCE,
       });
-      await tx.insertTransaction(transaction);
-      await tx.insertDelivery(buildNewDelivery(transaction.id), clock.now());
+      await repos.transactions.insert(transaction);
+      await repos.deliveries.insert(buildNewDelivery(transaction.id), clock.now());
       if (wompiTransactionId) {
-        await tx.updateTransaction(
+        await repos.transactions.update(
           transaction.id,
           ['PENDING'],
           { wompiTransactionId },

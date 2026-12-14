@@ -1,29 +1,16 @@
 import { FixedClock } from '@test/fakes/fixed-clock';
+import { readStock, seedTransaction } from '@test/support/checkout-contract/checkout-seed';
+import { CHECKOUT_ENTITIES } from '@test/support/checkout-contract/make-typeorm-checkout';
 import { buildProduct } from '@test/support/product.factory';
-import { readStock, seedTransaction } from '@test/support/store-contract';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
 import {
   FinalizeTransactionUseCase,
   Outcome,
 } from '@/modules/checkout/application/finalize-transaction.use-case';
-import {
-  AssignedCopyOrmEntity,
-  CustomerOrmEntity,
-  DeliveryOrmEntity,
-  TransactionOrmEntity,
-} from '@/modules/checkout/infrastructure/orm-entities';
-import { TypeOrmCheckoutStore } from '@/modules/checkout/infrastructure/typeorm-checkout.store';
-
-const ENTITIES = [
-  ProductOrmEntity,
-  CustomerOrmEntity,
-  TransactionOrmEntity,
-  DeliveryOrmEntity,
-  AssignedCopyOrmEntity,
-];
+import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
+import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
 
 const APPROVED: Outcome = {
   kind: 'gateway',
@@ -45,7 +32,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
   let app: DataSource;
   let owner: DataSource;
   let product: ProductRecord;
-  let store: TypeOrmCheckoutStore;
+  let unitOfWork: TypeOrmUnitOfWork;
   let useCase: FinalizeTransactionUseCase;
   let transactionId: string;
 
@@ -69,11 +56,15 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
         product.nextCopyNumber,
       ],
     );
-    app = await appDataSource(ENTITIES);
-    store = new TypeOrmCheckoutStore(app);
+    app = await appDataSource(CHECKOUT_ENTITIES);
+    unitOfWork = new TypeOrmUnitOfWork(app);
     const clock = new FixedClock('2026-12-13T10:20:00.000Z');
-    useCase = new FinalizeTransactionUseCase(store, clock);
-    const created = await seedTransaction(store, product.id, { quantity });
+    useCase = new FinalizeTransactionUseCase(
+      new TypeOrmTransactionRepository(app.manager),
+      unitOfWork,
+      clock,
+    );
+    const created = await seedTransaction(unitOfWork, product.id, { quantity });
     transactionId = created.id;
   }
 
@@ -113,7 +104,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     expect(result.ok && result.value.transaction.status).toBe('EXPIRED');
     expect((await transactionRow()).status).toBe('EXPIRED');
     expect((await deliveryRow()).status).toBe('CANCELLED');
-    expect(await readStock(store, product.id)).toBe(5);
+    expect(await readStock(unitOfWork, product.id)).toBe(5);
   });
 
   it('late approval with stock re-reserves and assigns copies from next_copy_number', async () => {
@@ -123,7 +114,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
 
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect((await transactionRow()).needs_review).toBe(false);
-    expect(await readStock(store, product.id)).toBe(3);
+    expect(await readStock(unitOfWork, product.id)).toBe(3);
     expect(await copies()).toEqual([4, 5]);
     expect((await deliveryRow()).status).toBe('ASSIGNED');
   });
@@ -142,6 +133,6 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     expect(delivery.status).toBe('CANCELLED');
     expect(delivery.cancel_reason).toBe('OUT_OF_STOCK_AFTER_PAYMENT');
     expect(await copies()).toEqual([]);
-    expect(await readStock(store, product.id)).toBe(0);
+    expect(await readStock(unitOfWork, product.id)).toBe(0);
   });
 });
