@@ -1,0 +1,11 @@
+CLAUDE.md
+.superpowers/
+.env*
+!.env.example
+coverage/
+dist/
+node_modules/
+.DS_Store
+docs/superpowers/
+docs/mockups/
+.claude/
