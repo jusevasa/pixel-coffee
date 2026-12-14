@@ -6,7 +6,7 @@ import { buildProduct } from '@test/support/product.factory';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/get-transaction.use-case';
-import { GatewayTransaction } from '@/modules/payments/application/payment-gateway.port';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 

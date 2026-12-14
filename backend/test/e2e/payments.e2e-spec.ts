@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/payment-gateway.port';
+import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 

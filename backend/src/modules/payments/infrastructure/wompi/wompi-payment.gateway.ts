@@ -1,17 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { AppConfig } from '@/config/app-config';
-import {
-  AcceptanceTokens,
-  ChargeRequest,
-  GatewayStatus,
-  GatewayTransaction,
-  PaymentGateway,
-} from '@/modules/payments/application/payment-gateway.port';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
+import { ChargeRequest } from '@/modules/payments/domain/charge-request';
+import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { signIntegrity } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
-import { signIntegrity } from './wompi-signatures';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];

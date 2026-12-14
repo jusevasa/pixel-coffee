@@ -1,9 +1,7 @@
-import {
-  AcceptanceTokens,
-  ChargeRequest,
-  GatewayTransaction,
-  PaymentGateway,
-} from '@/modules/payments/application/payment-gateway.port';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
+import { ChargeRequest } from '@/modules/payments/domain/charge-request';
+import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';

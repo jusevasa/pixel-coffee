@@ -1,6 +1,6 @@
 import { loadConfig } from '@/config/load-config';
 import { loadDotEnv } from '@/config/load-dot-env';
-import { WompiPaymentGateway } from '@/modules/payments/infrastructure/wompi-payment.gateway';
+import { WompiPaymentGateway } from '@/modules/payments/infrastructure/wompi/wompi-payment.gateway';
 
 async function main(): Promise<void> {
   loadDotEnv();
