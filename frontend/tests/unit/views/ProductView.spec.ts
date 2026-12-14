@@ -164,6 +164,19 @@ describe('ProductView', () => {
     expect(wrapper.text()).toContain('Cargando obra');
   });
 
+  it('renders the detail skeleton as a busy status while the work is pending', async () => {
+    const getProduct = vi.fn().mockReturnValue(new Promise(() => {}));
+    const { wrapper } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: aStore({ api: fakeApi({ getProduct }) }).store,
+    });
+    const status = wrapper.get('[role="status"][aria-busy="true"]');
+    expect(status.text()).toContain('Cargando obra…');
+    expect(status.find('[data-slot="skeleton"].aspect-square').exists()).toBe(true);
+    expect(wrapper.find('main').exists()).toBe(true);
+    expect(wrapper.find('h1').exists()).toBe(false);
+  });
+
   it('hides the delivery line when the options cannot be loaded', async () => {
     const api = fakeApi({
       getProduct: vi.fn().mockResolvedValue(aProduct()),

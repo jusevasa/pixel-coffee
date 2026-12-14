@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import ShippingRatesSkeleton from '@/components/layout/ShippingRatesSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -57,7 +58,7 @@ async function onOpenChange(value: boolean) {
         <p class="text-sm">{{ FAILURE_COPY.loadDelivery.fallback }}</p>
         <Button type="button" data-testid="shipping-retry" @click="load">Reintentar</Button>
       </div>
-      <p v-else-if="!loaded" class="text-sm">Cargando tarifas…</p>
+      <ShippingRatesSkeleton v-else-if="!loaded" />
       <template v-else>
         <p class="font-pixel text-sm">Tarifa base {{ baseFee }}</p>
         <ul class="flex flex-col divide-y-2 divide-coffee/20 border-2 border-border bg-paper">

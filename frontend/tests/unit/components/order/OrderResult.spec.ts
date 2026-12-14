@@ -22,6 +22,15 @@ async function render(
 }
 
 describe('OrderResult renders each status', () => {
+  it('loading shows the order skeleton as a busy status and no heading', async () => {
+    const { store } = aStore({ api: fakeApi() });
+    const { wrapper } = await renderWithStore(OrderResult, { store, props: { orderId: 't1' } });
+    const status = wrapper.get('[role="status"][aria-busy="true"]');
+    expect(status.text()).toContain('Cargando pedido…');
+    expect(status.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+    expect(wrapper.find('h1').exists()).toBe(false);
+  });
+
   it('PENDING shows the loader, the waiting copy and the pending reference', async () => {
     const { wrapper } = await render({ status: 'PENDING' }, 'polling');
     const text = wrapper.text();

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { approvalNotice, copiesLabel } from '@/domain/order/copies';
@@ -86,9 +87,7 @@ async function retryWithNewCard() {
 
 <template>
   <section class="mx-auto flex max-w-[480px] flex-col items-center gap-4 px-4 py-8 text-center">
-    <template v-if="view === 'loading'">
-      <p>{{ copy.title }}</p>
-    </template>
+    <OrderResultSkeleton v-if="view === 'loading'" :label="copy.title" />
 
     <template v-else-if="view === 'notFound'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
