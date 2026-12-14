@@ -7,9 +7,16 @@
   "scripts": {
     "check:no-comments": "node scripts/check-no-comments.mjs",
     "db:up": "scripts/compose.sh up -d db",
-    "db:down": "scripts/compose.sh down"
+    "db:down": "scripts/compose.sh down",
+    "test": "node --test scripts/*.test.mjs && npm run test:all -w backend",
+    "test:cov": "npm run test:cov -w backend",
+    "build": "npm run build -ws --if-present",
+    "lint": "npm run lint -w backend"
   },
   "devDependencies": {
     "typescript": "~5.9"
-  }
+  },
+  "workspaces": [
+    "backend"
+  ]
 }
