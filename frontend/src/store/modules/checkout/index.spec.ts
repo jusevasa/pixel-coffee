@@ -12,7 +12,7 @@ const validDelivery = {
   acceptedTerms: true,
 };
 
-const token = { token: 'tok_1', brand: 'VISA', lastFour: '4242' };
+const token = 'tok_1';
 
 async function ready(overrides = {}) {
   const ctx = aStore(overrides);

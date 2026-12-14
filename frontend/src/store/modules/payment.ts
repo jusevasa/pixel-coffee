@@ -1,5 +1,35 @@
-import type { Module } from 'vuex';
-import type { PaymentState, RootState, StoreDeps } from '../types';
+import type { ActionContext, Module } from 'vuex';
+import { detectBrand, normalizeCardNumber, parseExpiry } from '@/domain/card';
+import { type DeliveryField, type FieldErrors, normalizePhone } from '@/domain/delivery';
+import { ApiError } from '@/services/api';
+import type { AcceptanceTokens, CreateTransactionInput, TransactionView } from '@/services/types';
+import { WompiError } from '@/services/wompi';
+import type { CardMeta, PaymentState, RootState, StoreDeps } from '../types';
+
+const POLL_INTERVAL_MS = 2000;
+const MAX_POLLS = 30;
+const FINAL_STATUSES = ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'];
+
+const WOMPI_REJECTED = 'Wompi no aceptó la tarjeta. Revisa los datos.';
+const WOMPI_UNREACHABLE = 'No pudimos conectar con Wompi. Intenta de nuevo.';
+const PAY_FAILED =
+  'No pudimos completar el pago. Puedes intentarlo de nuevo sin riesgo de un doble cobro.';
+const KEY_CONFLICT =
+  'Ya enviamos un pago con datos distintos. Deja los datos como estaban o usa otra tarjeta.';
+const OUT_OF_STOCK = 'Se agotaron las copias mientras pagabas. Revisa el stock.';
+const LOAD_ORDER_ERROR = 'No pudimos consultar tu pedido';
+const LOAD_TERMS_ERROR = 'No pudimos cargar los términos';
+
+const SERVER_FIELDS: Record<string, DeliveryField> = {
+  'customer.email': 'email',
+  'customer.fullName': 'fullName',
+  'customer.phone': 'phone',
+  'delivery.cityCode': 'cityCode',
+  'delivery.addressLine': 'addressLine',
+  'delivery.addressDetail': 'addressDetail',
+};
+
+type Ctx = ActionContext<PaymentState, RootState>;
 
 function initialPaymentState(): PaymentState {
   return {
@@ -16,10 +46,215 @@ function initialPaymentState(): PaymentState {
   };
 }
 
+function isFinalStatus(status: string | null): boolean {
+  return status !== null && FINAL_STATUSES.includes(status);
+}
+
+function mapServerFields(fields: Record<string, string>): FieldErrors<DeliveryField> {
+  const mapped: FieldErrors<DeliveryField> = {};
+  for (const [key, message] of Object.entries(fields)) {
+    const target = SERVER_FIELDS[key];
+    if (target) mapped[target] = message;
+  }
+  return mapped;
+}
+
+function buildInput(root: RootState, tokens: AcceptanceTokens): CreateTransactionInput {
+  const { checkout, payment } = root;
+  const { delivery, cardMeta } = checkout;
+  const detail = delivery.addressDetail.trim();
+  return {
+    productId: checkout.productId ?? '',
+    quantity: checkout.quantity,
+    customer: {
+      email: delivery.email.trim().toLowerCase(),
+      fullName: delivery.fullName.trim(),
+      phone: normalizePhone(delivery.phone),
+    },
+    delivery: {
+      cityCode: delivery.cityCode,
+      addressLine: delivery.addressLine.trim(),
+      ...(detail ? { addressDetail: detail } : {}),
+    },
+    payment: {
+      cardToken: payment.cardToken ?? '',
+      installments: cardMeta?.installments ?? 1,
+      brand: cardMeta?.brand ?? 'VISA',
+      last4: cardMeta?.last4 ?? '',
+      acceptanceToken: tokens.acceptanceToken,
+      personalAuthToken: tokens.personalAuthToken,
+    },
+  };
+}
+
+function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<void> {
+  commit('SET_TRANSACTION_ID', view.id);
+  commit('SET_REFERENCE', view.reference);
+  commit('SET_STATUS', view.status);
+  commit('SET_TRANSACTION', view);
+  return dispatch(
+    'catalog/applyStock',
+    { productId: view.product.id, stock: view.product.stock },
+    { root: true },
+  );
+}
+
+async function handleOutOfStock({ commit, dispatch, rootState }: Ctx): Promise<void> {
+  commit('checkout/SET_STEP', 'product', { root: true });
+  commit('checkout/SET_QUOTE', null, { root: true });
+  await dispatch('ui/closeDetails', undefined, { root: true });
+  await dispatch('ui/queueNotice', OUT_OF_STOCK, { root: true });
+  const slug = rootState.checkout.slug;
+  if (slug) await dispatch('catalog/fetchProduct', slug, { root: true });
+}
+
+async function handleValidation({ commit, dispatch }: Ctx, error: ApiError): Promise<void> {
+  const mapped = mapServerFields(error.fields);
+  if (Object.keys(mapped).length === 0) {
+    commit('SET_ERROR', error.message);
+    return;
+  }
+  commit('checkout/SET_SERVER_ERRORS', mapped, { root: true });
+  commit('checkout/SET_STEP', 'details', { root: true });
+  await dispatch('ui/openDetails', 'delivery', { root: true });
+}
+
+async function handlePayError(ctx: Ctx, error: unknown): Promise<null> {
+  const { commit } = ctx;
+  if (error instanceof ApiError && error.code === 'OUT_OF_STOCK') {
+    await handleOutOfStock(ctx);
+  } else if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
+    await handleValidation(ctx, error);
+  } else if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
+    commit('SET_ERROR', KEY_CONFLICT);
+  } else {
+    commit('SET_ERROR', PAY_FAILED);
+  }
+  return null;
+}
+
+async function pay(ctx: Ctx, deps: StoreDeps): Promise<string | null> {
+  const { state, getters, commit, rootState } = ctx;
+  if (!getters.canPay || state.busy) return null;
+  commit('SET_BUSY', 'paying');
+  commit('SET_ERROR', null);
+  try {
+    const tokens = await deps.api.getAcceptanceTokens();
+    const input = buildInput(rootState, tokens);
+    const view = await deps.api.createTransaction(input, state.idempotencyKey ?? '');
+    await applyView(ctx, view);
+    commit('checkout/SET_STEP', 'result', { root: true });
+    return view.id;
+  } catch (error) {
+    return await handlePayError(ctx, error);
+  } finally {
+    commit('SET_BUSY', null);
+  }
+}
+
+function prepareCard(rootState: RootState) {
+  const card = rootState.checkout.card;
+  const digits = normalizeCardNumber(card.number);
+  const expiry = parseExpiry(card.expiry);
+  const brand = detectBrand(digits);
+  if (!expiry || !brand) return null;
+  return {
+    brand,
+    installments: card.installments,
+    input: {
+      number: digits,
+      cvc: card.cvc,
+      expMonth: expiry.month,
+      expYear: expiry.year % 100,
+      holder: card.holder.trim(),
+    },
+  };
+}
+
+async function storeToken({ commit, dispatch }: Ctx, token: string, meta: CardMeta): Promise<void> {
+  commit('SET_CARD_TOKEN', token);
+  commit('checkout/SET_CARD_META', meta, { root: true });
+  commit('SET_IDEMPOTENCY_KEY', null);
+  await dispatch('checkout/card/clear', undefined, { root: true });
+}
+
+async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
+  const { state, commit, dispatch, rootGetters, rootState } = ctx;
+  if (!rootGetters['checkout/card/hasSecrets'] && state.cardToken) return true;
+  const valid = await dispatch('checkout/card/submit', undefined, { root: true });
+  const prepared = valid ? prepareCard(rootState) : null;
+  if (!prepared) {
+    await dispatch('ui/setDetailsTab', 'card', { root: true });
+    return false;
+  }
+  commit('SET_BUSY', 'tokenizing');
+  commit('SET_ERROR', null);
+  try {
+    const result = await deps.wompi.tokenizeCard(prepared.input);
+    const meta = {
+      brand: prepared.brand,
+      last4: result.lastFour,
+      installments: prepared.installments,
+    };
+    await storeToken(ctx, result.token, meta);
+    return true;
+  } catch (error) {
+    commit('SET_ERROR', error instanceof WompiError ? WOMPI_REJECTED : WOMPI_UNREACHABLE);
+    return false;
+  } finally {
+    commit('SET_BUSY', null);
+  }
+}
+
 export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootState> {
+  let generation = 0;
+
+  function sleep(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+
+  async function fetchOnce(ctx: Ctx, id: string, mine: number): Promise<TransactionView | null> {
+    try {
+      const view = await deps.api.getTransaction(id);
+      return mine === generation ? view : null;
+    } catch {
+      if (mine === generation) ctx.commit('SET_POLLING', 'error');
+      return null;
+    }
+  }
+
+  async function runPoll(ctx: Ctx, id: string): Promise<void> {
+    generation += 1;
+    const mine = generation;
+    ctx.commit('SET_POLLING', 'polling');
+    for (let attempt = 0; attempt < MAX_POLLS; attempt += 1) {
+      if (attempt > 0) await sleep();
+      if (mine !== generation) return;
+      const view = await fetchOnce(ctx, id, mine);
+      if (!view) return;
+      await applyView(ctx, view);
+      if (isFinalStatus(view.status)) {
+        ctx.commit('SET_POLLING', 'idle');
+        return;
+      }
+    }
+    ctx.commit('SET_POLLING', 'timeout');
+  }
+
   return {
     namespaced: true,
     state: initialPaymentState,
+    getters: {
+      isFinal: (state) => isFinalStatus(state.status),
+      canPay: (state, _getters, rootState) =>
+        Boolean(
+          state.cardToken &&
+            state.idempotencyKey &&
+            rootState.checkout.quote &&
+            rootState.checkout.cardMeta &&
+            rootState.checkout.productId,
+        ),
+    },
     mutations: {
       SET_ACCEPTANCE(state, value: PaymentState['acceptance']) {
         state.acceptance = value;
@@ -58,6 +293,44 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
     actions: {
       ensureIdempotencyKey({ state, commit }) {
         if (!state.idempotencyKey) commit('SET_IDEMPOTENCY_KEY', deps.newId());
+      },
+      async loadAcceptanceLinks({ commit }) {
+        try {
+          commit('SET_ACCEPTANCE', await deps.api.getAcceptanceTokens());
+        } catch {
+          commit('SET_ERROR', LOAD_TERMS_ERROR);
+        }
+      },
+      tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
+      pay: (ctx) => pay(ctx, deps),
+      async loadTransaction(ctx, id: string) {
+        try {
+          const view = await deps.api.getTransaction(id);
+          await applyView(ctx, view);
+          return view;
+        } catch {
+          ctx.commit('SET_POLLING', 'error');
+          ctx.commit('SET_ERROR', LOAD_ORDER_ERROR);
+          return null;
+        }
+      },
+      pollTransaction: (ctx, id: string) => runPoll(ctx, id),
+      stopPolling({ state, commit }) {
+        generation += 1;
+        if (state.polling === 'polling') commit('SET_POLLING', 'idle');
+      },
+      async retryWithNewCard({ commit, dispatch }) {
+        await dispatch('stopPolling');
+        commit('RESET');
+        commit('checkout/SET_CARD_META', null, { root: true });
+        commit('checkout/SET_QUOTE', null, { root: true });
+        commit('checkout/SET_STEP', 'details', { root: true });
+        commit('checkout/card/RESET', undefined, { root: true });
+        await dispatch('ui/openDetails', 'card', { root: true });
+      },
+      async reset({ commit, dispatch }) {
+        await dispatch('stopPolling');
+        commit('RESET');
       },
     },
   };

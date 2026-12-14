@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import type { ApiClient } from '@/services/api';
-import type { DeliveryOptions, Product, Quote } from '@/services/types';
+import { type ApiClient, ApiError } from '@/services/api';
+import type { DeliveryOptions, Product, Quote, TransactionView } from '@/services/types';
 import type { WompiClient } from '@/services/wompi';
 import { createAppStore } from '@/store';
 import type { StoreDeps } from '@/store/types';
@@ -43,6 +43,89 @@ export function aQuote(overrides: Partial<Quote> = {}): Quote {
     currency: 'COP',
     available: 5,
     ...overrides,
+  };
+}
+
+export function aTransactionView(overrides: Partial<TransactionView> = {}): TransactionView {
+  return {
+    id: 't1',
+    reference: 'PC-0001',
+    status: 'PENDING',
+    statusMessage: null,
+    needsReview: false,
+    product: {
+      id: 'p1',
+      slug: 'aurora',
+      name: 'Aurora',
+      imageUrl: '/media/products/aurora.v1.webp',
+      stock: 4,
+      editionSize: 10,
+    },
+    quantity: 1,
+    amounts: {
+      unitPriceInCents: 9000000,
+      subtotalInCents: 9000000,
+      baseFeeInCents: 500000,
+      deliveryFeeInCents: 1000000,
+      totalInCents: 10500000,
+      currency: 'COP',
+    },
+    card: { brand: 'VISA', last4: '4242', installments: 1 },
+    customer: { maskedEmail: 'a***@example.com', fullName: 'Ana Pérez' },
+    delivery: {
+      cityCode: 'BOG',
+      cityName: 'Bogotá',
+      addressLine: 'Calle 1 # 2-3',
+      addressDetail: null,
+      status: 'PENDING',
+    },
+    assignedCopies: [],
+    wompiTransactionId: null,
+    reservationExpiresAt: '2026-12-14T12:15:00Z',
+    createdAt: '2026-12-14T12:00:00Z',
+    finalizedAt: null,
+    ...overrides,
+  };
+}
+
+export function anApiError(
+  status: number,
+  code: string,
+  fields: Record<string, string> = {},
+  message = 'Mensaje del servidor',
+): ApiError {
+  return new ApiError(status, code, message, fields);
+}
+
+export function memoryStorage(initial: Record<string, string> = {}): Storage {
+  const data = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => data.clear(),
+    getItem: (key) => data.get(key) ?? null,
+    key: (index) => [...data.keys()][index] ?? null,
+    removeItem: (key) => {
+      data.delete(key);
+    },
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
+
+export function throwingStorage(): Storage {
+  const fail = () => {
+    throw new Error('storage unavailable');
+  };
+  return {
+    length: 0,
+    clear: fail,
+    getItem: fail,
+    key: fail,
+    removeItem: fail,
+    setItem: fail,
   };
 }
 
