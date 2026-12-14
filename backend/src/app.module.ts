@@ -1,5 +1,7 @@
 import { DynamicModule, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { resolve } from 'node:path';
 import { AppConfig } from './config/env';
 import { DatabaseModule } from './database/database.module';
@@ -9,6 +11,8 @@ import { CheckoutModule } from './modules/checkout/checkout.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { SharedModule } from './shared/shared.module';
 
+const GLOBAL_LIMIT_PER_MINUTE = 120;
+const MINUTE_IN_MS = 60_000;
 const PRODUCT_IMAGES_ROOT = resolve(__dirname, '..', '..', 'media', 'products');
 const PRODUCT_IMAGES_ROUTE = '/media/products';
 
@@ -31,6 +35,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         SharedModule.register(config),
+        ThrottlerModule.forRoot([{ ttl: MINUTE_IN_MS, limit: GLOBAL_LIMIT_PER_MINUTE }]),
         DatabaseModule,
         HealthModule,
         CatalogModule,
@@ -38,6 +43,7 @@ export class AppModule {
         PaymentsModule,
         ...mediaModules(config),
       ],
+      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
     };
   }
 }

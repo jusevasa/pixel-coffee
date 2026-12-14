@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { AppError, AppErrors } from '../../../shared/app-error';
 import { Result } from '../../../shared/result';
@@ -239,6 +240,7 @@ class TypeOrmCheckoutTx implements CheckoutTx {
   }
 }
 
+@Injectable()
 export class TypeOrmCheckoutStore implements CheckoutStore {
   constructor(private readonly dataSource: DataSource) {}
 
