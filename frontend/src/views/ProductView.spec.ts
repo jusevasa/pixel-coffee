@@ -79,6 +79,20 @@ describe('ProductView', () => {
     await wrapper.get('[data-testid="pay-button"]').trigger('click');
     expect(store.state.checkout.step).toBe('details');
     expect(store.state.ui.detailsOpen).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('mounts the payment dialog when the details open and drops it when they close', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    expect(document.body.textContent).not.toContain('Pago y entrega');
+    await wrapper.get('[data-testid="pay-button"]').trigger('click');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Pago y entrega'));
+    await store.dispatch('checkout/backToProduct');
+    await vi.waitFor(() => expect(document.body.textContent).not.toContain('Pago y entrega'));
+    wrapper.unmount();
   });
 
   it('shows the queued notice once', async () => {

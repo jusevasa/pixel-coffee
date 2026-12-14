@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { toast } from 'vue-sonner';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
+import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
@@ -102,6 +103,7 @@ async function pay() {
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>
     </div>
+    <PaymentDetailsDialog v-if="store.state.ui.detailsOpen" />
   </main>
   <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
     <p>{{ store.state.catalog.error }}</p>

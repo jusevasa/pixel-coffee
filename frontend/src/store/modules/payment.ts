@@ -18,7 +18,7 @@ const KEY_CONFLICT =
   'Ya enviamos un pago con datos distintos. Deja los datos como estaban o usa otra tarjeta.';
 const OUT_OF_STOCK = 'Se agotaron las copias mientras pagabas. Revisa el stock.';
 const LOAD_ORDER_ERROR = 'No pudimos consultar tu pedido';
-const LOAD_TERMS_ERROR = 'No pudimos cargar los términos';
+export const LOAD_TERMS_ERROR = 'No pudimos cargar los términos';
 
 const SERVER_FIELDS: Record<string, DeliveryField> = {
   'customer.email': 'email',
@@ -294,7 +294,8 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       ensureIdempotencyKey({ state, commit }) {
         if (!state.idempotencyKey) commit('SET_IDEMPOTENCY_KEY', deps.newId());
       },
-      async loadAcceptanceLinks({ commit }) {
+      async loadAcceptanceLinks({ state, commit }) {
+        if (state.error === LOAD_TERMS_ERROR) commit('SET_ERROR', null);
         try {
           commit('SET_ACCEPTANCE', await deps.api.getAcceptanceTokens());
         } catch {

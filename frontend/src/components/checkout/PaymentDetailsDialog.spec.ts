@@ -1,0 +1,197 @@
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WompiError } from '@/services/wompi';
+import { anApiError, aProduct, aStore, fakeApi, fakeWompi } from '@/test/factories';
+import { renderWithStore } from '@/test/render';
+import PaymentDetailsDialog from './PaymentDetailsDialog.vue';
+
+const mounted: { unmount: () => void }[] = [];
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
+});
+
+const card = {
+  number: '4242 4242 4242 4242',
+  holder: 'Laura Gómez',
+  expiry: '12/29',
+  cvc: '123',
+  installments: 1,
+};
+
+const delivery = {
+  fullName: 'Laura Gómez',
+  email: 'laura@example.com',
+  phone: '3001234567',
+  cityCode: 'BOG',
+  addressLine: 'Calle 1 # 2-3',
+  addressDetail: '',
+  acceptedTerms: true,
+};
+
+function button(text: string): HTMLButtonElement | undefined {
+  return [...document.body.querySelectorAll('button')].find(
+    (item) => item.textContent?.trim() === text,
+  );
+}
+
+async function openDialog(options: Parameters<typeof aStore>[0] = {}, withData = true) {
+  const { store, deps } = aStore(options);
+  const product = aProduct();
+  store.commit('catalog/UPSERT_PRODUCT', product);
+  await store.dispatch('checkout/selectProduct', product);
+  await store.dispatch('catalog/fetchDeliveryOptions');
+  if (withData) {
+    await store.dispatch('checkout/card/update', card);
+    await store.dispatch('checkout/updateDelivery', delivery);
+  }
+  await store.dispatch('checkout/startDetails');
+  const { wrapper } = await renderWithStore(PaymentDetailsDialog, { store });
+  mounted.push(wrapper);
+  await flushPromises();
+  return { store, deps, wrapper };
+}
+
+describe('PaymentDetailsDialog', () => {
+  it('tokenizes and moves to the summary when both tabs are valid', async () => {
+    const { store, deps } = await openDialog();
+    expect(document.body.textContent).toContain('Pago y entrega');
+    button('Continuar a entrega')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('delivery');
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(deps.wompi.tokenizeCard).toHaveBeenCalledTimes(1);
+    expect(store.state.payment.cardToken).toBe('tok_1');
+    expect(store.state.checkout.step).toBe('summary');
+    expect(store.state.checkout.quote).not.toBeNull();
+  });
+
+  it('shows the Wompi error and stays on the card tab', async () => {
+    const wompi = fakeWompi({ tokenizeCard: vi.fn().mockRejectedValue(new WompiError(422)) });
+    const { store } = await openDialog({ wompi });
+    button('Continuar a entrega')?.click();
+    await flushPromises();
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('card');
+    expect(store.state.checkout.step).toBe('details');
+    expect(document.body.textContent).toContain('Wompi no aceptó la tarjeta. Revisa los datos.');
+    expect(button('Continuar a entrega')).toBeDefined();
+  });
+
+  it('goes back to the card tab when Ver resumen is pressed with an invalid card', async () => {
+    const { store } = await openDialog({}, false);
+    await store.dispatch('checkout/updateDelivery', delivery);
+    await store.dispatch('ui/setDetailsTab', 'delivery');
+    await flushPromises();
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('card');
+    expect(store.state.checkout.step).toBe('details');
+  });
+
+  it('skips Wompi and continues when a token exists and the form is empty', async () => {
+    const { store, deps } = await openDialog({}, false);
+    store.commit('payment/SET_CARD_TOKEN', 'tok_1');
+    store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
+    await flushPromises();
+    expect(document.body.textContent).toContain('1 Tarjeta ✓');
+    button('Continuar a entrega')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('delivery');
+    await store.dispatch('checkout/updateDelivery', delivery);
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(deps.wompi.tokenizeCard).not.toHaveBeenCalled();
+    expect(store.state.checkout.step).toBe('summary');
+  });
+
+  it('stays on the card tab with errors when continuing with an invalid card', async () => {
+    const { store } = await openDialog({}, false);
+    await store.dispatch('checkout/card/update', { number: '4242' });
+    await flushPromises();
+    button('Continuar a entrega')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('card');
+    expect(document.body.textContent).toContain('Número de tarjeta inválido');
+  });
+
+  it('switches tabs from the tab triggers', async () => {
+    const { store } = await openDialog();
+    const triggers = [...document.body.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(triggers.map((item) => item.textContent?.trim())).toEqual(['1 Tarjeta', '2 Entrega']);
+    triggers[1].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    await flushPromises();
+    expect(store.state.ui.detailsTab).toBe('delivery');
+    expect(button('Ver resumen')).toBeDefined();
+  });
+
+  it('disables the button and says Validando tarjeta… while tokenizing', async () => {
+    const { store } = await openDialog();
+    await store.dispatch('ui/setDetailsTab', 'delivery');
+    store.commit('payment/SET_BUSY', 'tokenizing');
+    await flushPromises();
+    const busy = button('Validando tarjeta…');
+    expect(busy?.disabled).toBe(true);
+    expect(button('Ver resumen')).toBeUndefined();
+  });
+
+  it('shows the quote error near the button and stays in the dialog', async () => {
+    const api = fakeApi({
+      quote: vi.fn().mockRejectedValue(anApiError(500, 'X', {}, 'Sin conexión con el cálculo')),
+    });
+    const { store } = await openDialog({ api });
+    await store.dispatch('ui/setDetailsTab', 'delivery');
+    await flushPromises();
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(store.state.checkout.step).toBe('details');
+    expect(document.body.querySelector('[data-testid="quote-error"]')?.textContent).toContain(
+      'Sin conexión con el cálculo',
+    );
+  });
+
+  it('loads the acceptance links on opening only when missing', async () => {
+    const first = await openDialog();
+    expect(first.deps.api.getAcceptanceTokens).toHaveBeenCalledTimes(1);
+    expect(first.store.state.payment.acceptance?.acceptancePermalink).toBe(
+      'https://example.com/acc',
+    );
+    for (const wrapper of mounted.splice(0)) wrapper.unmount();
+    const { store, deps } = aStore();
+    store.commit('payment/SET_ACCEPTANCE', {
+      acceptanceToken: 'a',
+      acceptancePermalink: 'https://example.com/acc',
+      personalAuthToken: 'p',
+      personalAuthPermalink: 'https://example.com/per',
+    });
+    await store.dispatch('checkout/startDetails');
+    const { wrapper } = await renderWithStore(PaymentDetailsDialog, { store });
+    mounted.push(wrapper);
+    expect(deps.api.getAcceptanceTokens).not.toHaveBeenCalled();
+  });
+
+  it('closing with the X button goes back to the product', async () => {
+    const { store } = await openDialog();
+    button('Cerrar')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsOpen).toBe(false);
+    expect(store.state.checkout.step).toBe('product');
+  });
+
+  it('closing with Escape goes back to the product', async () => {
+    const { store } = await openDialog();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(store.state.ui.detailsOpen).toBe(false);
+    expect(store.state.checkout.step).toBe('product');
+  });
+
+  it('renders nothing when the dialog is closed', async () => {
+    const { store } = aStore();
+    const { wrapper } = await renderWithStore(PaymentDetailsDialog, { store });
+    mounted.push(wrapper);
+    expect(document.body.textContent).not.toContain('Pago y entrega');
+  });
+});

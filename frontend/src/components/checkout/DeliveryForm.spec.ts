@@ -1,0 +1,117 @@
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '@/services/api';
+import { aStore, fakeApi } from '@/test/factories';
+import { renderWithStore } from '@/test/render';
+import DeliveryForm from './DeliveryForm.vue';
+
+const mounted: { unmount: () => void }[] = [];
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
+});
+
+async function renderForm(store = aStore().store) {
+  const ctx = await renderWithStore(DeliveryForm, { store });
+  mounted.push(ctx.wrapper);
+  return ctx;
+}
+
+describe('DeliveryForm', () => {
+  it('shows the +57 prefix and validates the phone', async () => {
+    const { wrapper, store } = await renderForm();
+    expect(wrapper.get('[data-testid="phone-prefix"]').text()).toBe('+57');
+    const phone = wrapper.get('input[autocomplete="tel-national"]');
+    expect(phone.attributes('inputmode')).toBe('tel');
+    await phone.setValue('1234');
+    await phone.trigger('blur');
+    expect(wrapper.text()).toContain('Celular colombiano de 10 dígitos que empieza en 3');
+    expect(phone.attributes('aria-invalid')).toBe('true');
+    await phone.setValue('300 123 4567');
+    expect(store.state.checkout.delivery.phone).toBe('300 123 4567');
+    expect(wrapper.text()).not.toContain('Celular colombiano');
+    expect(phone.attributes('aria-invalid')).toBeUndefined();
+  });
+
+  it('links the Wompi permalinks with rel noopener', async () => {
+    const { wrapper, store } = await renderForm();
+    await store.dispatch('payment/loadAcceptanceLinks');
+    await flushPromises();
+    const links = wrapper.findAll('[data-testid="terms-label"] a');
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      'https://example.com/acc',
+      'https://example.com/per',
+    ]);
+    for (const link of links) {
+      expect(link.attributes('target')).toBe('_blank');
+      expect(link.attributes('rel')).toBe('noopener noreferrer');
+    }
+    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
+      'Acepto los términos y condiciones y la autorización de datos personales de Wompi',
+    );
+  });
+
+  it('renders the terms without links while they are missing and retries after a failure', async () => {
+    const getAcceptanceTokens = vi
+      .fn()
+      .mockRejectedValueOnce(new NetworkError())
+      .mockResolvedValue({
+        acceptanceToken: 'a',
+        acceptancePermalink: 'https://example.com/acc',
+        personalAuthToken: 'p',
+        personalAuthPermalink: 'https://example.com/per',
+      });
+    const { wrapper, store } = await renderForm(
+      aStore({ api: fakeApi({ getAcceptanceTokens }) }).store,
+    );
+    expect(wrapper.find('[data-testid="terms-label"] a').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain('términos y condiciones');
+    await store.dispatch('payment/loadAcceptanceLinks');
+    await flushPromises();
+    expect(wrapper.text()).toContain('No pudimos cargar los términos.');
+    await wrapper.get('[data-testid="terms-retry"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="terms-label"] a')).toHaveLength(2);
+    expect(wrapper.find('[data-testid="terms-retry"]').exists()).toBe(false);
+  });
+
+  it('lists the API cities in a select with autocomplete and writes the choice', async () => {
+    const { wrapper, store } = await renderForm();
+    await flushPromises();
+    const city = wrapper.get('select[autocomplete="address-level2"]');
+    const options = city.findAll('option');
+    expect(options[0].text()).toBe('Elige tu ciudad');
+    expect(options.map((option) => option.text())).toContain('Medellín');
+    await city.setValue('MDE');
+    expect(store.state.checkout.delivery.cityCode).toBe('MDE');
+  });
+
+  it('labels every field, writes the other fields and toggles the terms', async () => {
+    const { wrapper, store } = await renderForm();
+    const name = wrapper.get('input[autocomplete="name"]');
+    await name.setValue('Ana Pérez');
+    await wrapper.get('input[type="email"]').setValue('ana@example.com');
+    await wrapper.get('input[autocomplete="address-line1"]').setValue('Calle 1 # 2-3');
+    await wrapper.get('input[autocomplete="address-line2"]').setValue('Apto 5');
+    expect(store.state.checkout.delivery).toMatchObject({
+      fullName: 'Ana Pérez',
+      email: 'ana@example.com',
+      addressLine: 'Calle 1 # 2-3',
+      addressDetail: 'Apto 5',
+    });
+    for (const input of wrapper.findAll('input:not([role="checkbox"]), select')) {
+      expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true);
+    }
+    await wrapper.get('[data-testid="terms-checkbox"]').trigger('click');
+    expect(store.state.checkout.delivery.acceptedTerms).toBe(true);
+    await name.trigger('blur');
+    expect(store.state.checkout.deliveryTouched.fullName).toBe(true);
+  });
+
+  it('shows server errors under the field', async () => {
+    const { wrapper, store } = await renderForm();
+    store.commit('checkout/SET_SERVER_ERRORS', { email: 'Ese correo no es válido' });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Ese correo no es válido');
+  });
+});
