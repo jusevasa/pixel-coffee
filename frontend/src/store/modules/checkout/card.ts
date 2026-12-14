@@ -6,8 +6,8 @@ import {
   normalizeCardNumber,
   validateCard,
 } from '@/domain/card';
-import type { CardState, RootState, StoreDeps } from '../../types';
-import { pickVisible } from '../visible';
+import { pickVisible } from '@/store/modules/visible';
+import type { CardState, RootState, StoreDeps } from '@/store/types';
 
 function initialCardState(): CardState {
   return {

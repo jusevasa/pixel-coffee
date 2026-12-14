@@ -1,7 +1,7 @@
 import type { Module } from 'vuex';
 import { ApiError } from '@/services/api';
 import type { Product } from '@/services/types';
-import type { CatalogState, RootState, StoreDeps } from '../types';
+import type { CatalogState, RootState, StoreDeps } from '@/store/types';
 
 const LIST_ERROR = 'No pudimos cargar la colección';
 const PRODUCT_ERROR = 'No pudimos cargar la obra';

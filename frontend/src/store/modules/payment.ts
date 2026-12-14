@@ -5,7 +5,7 @@ import { isFinalStatus } from '@/domain/order';
 import { ApiError } from '@/services/api';
 import type { AcceptanceTokens, CreateTransactionInput, TransactionView } from '@/services/types';
 import { WompiError } from '@/services/wompi';
-import type { CardMeta, PaymentState, RootState, StoreDeps } from '../types';
+import type { CardMeta, PaymentState, RootState, StoreDeps } from '@/store/types';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_WINDOW_MS = 60_000;
