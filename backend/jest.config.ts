@@ -28,8 +28,14 @@ const config: Config = {
       testMatch: ['<rootDir>/test/e2e/**/*.e2e-spec.ts'],
     },
   ],
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.spec.ts',
+    '!src/**/*.int-spec.ts',
+    '!src/main.ts',
+  ],
   coverageDirectory: 'coverage',
+  coverageThreshold: { global: { lines: 80, functions: 80, branches: 75 } },
 };
 
 export default config;
