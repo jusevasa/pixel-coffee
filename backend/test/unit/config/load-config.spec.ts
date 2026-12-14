@@ -57,7 +57,7 @@ describe('loadConfig', () => {
 
   it('rejects an unknown PAYMENT_PROVIDER', () => {
     expect(() => loadConfig({ ...base, PAYMENT_PROVIDER: 'paypal' })).toThrow(
-      'PAYMENT_PROVIDER must be one of: wompi',
+      'PAYMENT_PROVIDER debe ser uno de: wompi',
     );
   });
 

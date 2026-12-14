@@ -1,6 +1,5 @@
+import { CARD_LENGTH } from '@/domain/card/card.constants';
 import type { CardBrand } from '@/domain/card/card.types';
-
-const CARD_LENGTH = 16;
 
 export function normalizeCardNumber(raw: string): string {
   return raw.replace(/\D/g, '');

@@ -1,0 +1,99 @@
+import { aProduct } from '@tests/support/factories/product.factory';
+import { memoryStorage } from '@tests/support/factories/storage.fakes';
+import { filledStore, NOW } from '@tests/support/persistence.fixtures';
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory } from 'vue-router';
+import { boot } from '@/boot';
+
+const PAYMENT_CONFIG_PATH = '/payments/config';
+
+function jsonResponse(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function fetchWith(paymentConfig: () => Promise<Response>) {
+  return vi.fn((url: string) => {
+    if (url.endsWith(PAYMENT_CONFIG_PATH)) return paymentConfig();
+    if (url.endsWith('/payments/acceptance-tokens')) return Promise.reject(new Error('down'));
+    return Promise.resolve(jsonResponse([aProduct()]));
+  });
+}
+
+async function bootInto(
+  target: Element,
+  fetchFn: ReturnType<typeof fetchWith>,
+  path = '/',
+  storage: Storage | null = null,
+) {
+  const history = createMemoryHistory();
+  history.replace(path);
+  return boot({
+    env: { VITE_API_BASE_URL: 'http://api.test/v1/' },
+    storage,
+    fetchFn: fetchFn as unknown as typeof fetch,
+    target,
+    history,
+  });
+}
+
+describe('boot', () => {
+  let target: HTMLElement;
+
+  beforeEach(() => {
+    target = document.createElement('div');
+    document.body.append(target);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    target.remove();
+  });
+
+  it('mounts the catalog while the payment config has not settled', async () => {
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { store } = await bootInto(target, fetchFn);
+    void store.dispatch('payment/loadAcceptanceLinks');
+    await flushPromises();
+    expect(fetchFn.mock.calls.some(([url]) => url.endsWith(PAYMENT_CONFIG_PATH))).toBe(true);
+    expect(target.querySelector('h1')?.textContent).toBe('Ilustraciones curiosas de café');
+    expect(target.textContent).toContain('Aurora');
+  });
+
+  it('mounts the catalog when the payment config rejects', async () => {
+    const fetchFn = fetchWith(() => Promise.reject(new Error('down')));
+    const { store } = await bootInto(target, fetchFn);
+    await store.dispatch('payment/loadAcceptanceLinks');
+    await flushPromises();
+    expect(fetchFn.mock.calls.some(([url]) => url.endsWith(PAYMENT_CONFIG_PATH))).toBe(true);
+    expect(target.querySelector('h1')?.textContent).toBe('Ilustraciones curiosas de café');
+    expect(target.textContent).toContain('Aurora');
+  });
+
+  it('talks to the configured API base without a trailing slash', async () => {
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    await bootInto(target, fetchFn);
+    await flushPromises();
+    expect(fetchFn.mock.calls[0][0]).toBe('http://api.test/v1/products');
+  });
+
+  it('waits for the router before mounting', async () => {
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { router } = await bootInto(target, fetchFn, '/obras/aurora');
+    expect(router.currentRoute.value.name).toBe('product');
+    expect(target.innerHTML).not.toBe('');
+  });
+
+  it('resumes an unfinished purchase from the saved storage', async () => {
+    const storage = memoryStorage();
+    await filledStore(storage);
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { router } = await bootInto(target, fetchFn, '/', storage);
+    expect(router.currentRoute.value.name).toBe('product');
+    expect(router.currentRoute.value.params.slug).toBe('aurora');
+  });
+});

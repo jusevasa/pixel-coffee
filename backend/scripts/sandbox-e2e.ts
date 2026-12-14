@@ -4,7 +4,7 @@ import { loadDotEnv } from '@/config/load-dot-env';
 import { stripTrailingSlashes } from '@/shared/url';
 
 const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
-const PRODUCT_SLUG = 'moka-cohete';
+const REQUIRED_STOCK = 2;
 const POLL_INTERVAL_IN_MS = 2_000;
 const POLL_TIMEOUT_IN_MS = 60_000;
 const APPROVED_CARD = '4242424242424242';
@@ -15,6 +15,7 @@ type Json = Record<string, unknown>;
 interface Reply {
   status: number;
   body: Json;
+  raw: unknown;
 }
 
 interface Settings {
@@ -28,6 +29,12 @@ interface CardToken {
   token: string;
   brand: string;
   last4: string;
+}
+
+interface Candidate {
+  id: string;
+  slug: string;
+  stock: number;
 }
 
 interface Acceptance {
@@ -78,7 +85,7 @@ async function send(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const parsed: unknown = await response.json().catch(() => ({}));
-  return { status: response.status, body: isJson(parsed) ? parsed : {} };
+  return { status: response.status, body: isJson(parsed) ? parsed : {}, raw: parsed };
 }
 
 function api(settings: Settings, method: 'GET' | 'POST', path: string, extra: Json = {}) {
@@ -125,10 +132,28 @@ async function tokenize(settings: Settings, number: string): Promise<CardToken |
   };
 }
 
-async function readStock(settings: Settings): Promise<number | null> {
-  const reply = await api(settings, 'GET', `/products/${PRODUCT_SLUG}`);
+async function readStock(settings: Settings, slug: string): Promise<number | null> {
+  const reply = await api(settings, 'GET', `/products/${slug}`);
   const stock = field(reply.body, 'stock');
   return reply.status === 200 && typeof stock === 'number' ? stock : null;
+}
+
+function toCandidate(value: unknown): Candidate | null {
+  const id = text(field(value, 'id'));
+  const slug = text(field(value, 'slug'));
+  const stock = field(value, 'stock');
+  return id !== null && slug !== null && typeof stock === 'number' ? { id, slug, stock } : null;
+}
+
+async function pickProduct(settings: Settings): Promise<Candidate | null> {
+  const reply = await api(settings, 'GET', '/products');
+  const items = reply.raw;
+  if (reply.status !== 200 || !Array.isArray(items)) {
+    console.log(`product listing failed: ${describeError(reply)}`);
+    return null;
+  }
+  const candidates = items.map(toCandidate).filter((item): item is Candidate => item !== null);
+  return candidates.find((item) => item.stock >= REQUIRED_STOCK) ?? null;
 }
 
 async function readAcceptance(settings: Settings): Promise<Acceptance | null> {
@@ -212,16 +237,16 @@ function reportError(outcome: Outcome): void {
 
 async function runApproved(
   settings: Settings,
-  productId: string,
+  product: Candidate,
   stockBefore: number,
 ): Promise<void> {
   console.log('approved flow');
   const card = await tokenize(settings, APPROVED_CARD);
   if (card === null) return expect('approved', false, 'card tokenization failed');
-  const outcome = await purchase(settings, productId, card);
+  const outcome = await purchase(settings, product.id, card);
   if (outcome === null) return expect('approved', false, 'no final outcome');
   reportError(outcome);
-  const stockAfter = await readStock(settings);
+  const stockAfter = await readStock(settings, product.slug);
   expect('approved', outcome.status === 'APPROVED', `status was ${outcome.status}`);
   expect('approved', outcome.copies.length === 1, `copies were [${outcome.copies.join(', ')}]`);
   expect('approved', stockAfter === stockBefore - 1, `stock ${stockBefore} -> ${stockAfter}`);
@@ -230,15 +255,15 @@ async function runApproved(
   }
 }
 
-async function runDeclined(settings: Settings, productId: string): Promise<void> {
+async function runDeclined(settings: Settings, product: Candidate): Promise<void> {
   console.log('declined flow');
-  const stockBefore = await readStock(settings);
+  const stockBefore = await readStock(settings, product.slug);
   const card = await tokenize(settings, DECLINED_CARD);
   if (card === null) return expect('declined', false, 'card tokenization failed');
-  const outcome = await purchase(settings, productId, card);
+  const outcome = await purchase(settings, product.id, card);
   if (outcome === null) return expect('declined', false, 'no final outcome');
   reportError(outcome);
-  const stockAfter = await readStock(settings);
+  const stockAfter = await readStock(settings, product.slug);
   const before = failures.length;
   expect('declined', outcome.status === 'DECLINED', `status was ${outcome.status}`);
   expect('declined', outcome.copies.length === 0, `copies were [${outcome.copies.join(', ')}]`);
@@ -261,18 +286,18 @@ async function main(): Promise<void> {
   };
   console.log(`api: ${settings.apiUrl}`);
 
-  const product = await api(settings, 'GET', `/products/${PRODUCT_SLUG}`);
-  const productId = text(field(product.body, 'id'));
-  const stock = field(product.body, 'stock');
-  if (product.status !== 200 || productId === null || typeof stock !== 'number') {
-    console.log(`product lookup failed: ${describeError(product)}`);
+  const product = await pickProduct(settings);
+  if (product === null) {
+    console.log(
+      `no hay ningún producto con al menos ${REQUIRED_STOCK} unidades de stock para correr los flujos`,
+    );
     process.exitCode = 1;
     return;
   }
-  console.log(`product ${PRODUCT_SLUG}: stock ${stock}`);
+  console.log(`product ${product.slug}: stock ${product.stock}`);
 
-  await runApproved(settings, productId, stock);
-  await runDeclined(settings, productId);
+  await runApproved(settings, product, product.stock);
+  await runDeclined(settings, product);
 
   if (failures.length > 0) {
     console.log('failed expectations:');

@@ -1,10 +1,10 @@
+import { CARD_LENGTH } from '@/domain/card/card.constants';
 import type { CardField, CardInput } from '@/domain/card/card.types';
 import { isExpired, parseExpiry } from '@/domain/card/card-expiry';
 import { detectBrand, luhnValid, normalizeCardNumber } from '@/domain/card/card-number';
 import { isValidPersonName } from '@/domain/delivery/person-name';
 import type { FieldErrors } from '@/domain/field-errors.types';
 
-const CARD_LENGTH = 16;
 const MAX_INSTALLMENTS = 36;
 const CVC_PATTERN = /^\d{3}$/;
 
