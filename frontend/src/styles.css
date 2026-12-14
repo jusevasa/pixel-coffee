@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/silkscreen/400.css";
+@import "@fontsource/silkscreen/700.css";
+@import "@fontsource-variable/inter";
+@import "vue-sonner/style.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-cream: #f3e7d3;
+  --color-paper: #fbf5ea;
+  --color-coffee: #3b2418;
+  --color-terracotta: #c8553d;
+  --color-butter: #f2c14e;
+  --font-pixel: "Silkscreen", monospace;
+  --font-sans: "Inter Variable", sans-serif;
+  --shadow-hard: 4px 4px 0 var(--color-coffee);
+}
+
+:root {
+  --radius: 0;
+  --background: var(--color-cream);
+  --foreground: var(--color-coffee);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-coffee);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-coffee);
+  --primary: var(--color-terracotta);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-butter);
+  --secondary-foreground: var(--color-coffee);
+  --muted: var(--color-paper);
+  --muted-foreground: var(--color-coffee);
+  --accent: var(--color-butter);
+  --accent-foreground: var(--color-coffee);
+  --destructive: var(--color-terracotta);
+  --border: var(--color-coffee);
+  --input: var(--color-coffee);
+  --ring: var(--color-terracotta);
+}
+
+@theme inline {
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+img.pixelated {
+  image-rendering: pixelated;
+}

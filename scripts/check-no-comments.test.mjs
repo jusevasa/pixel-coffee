@@ -137,3 +137,19 @@ test('cli prints file:line and exits 1 when comments exist, 0 otherwise', async 
   assert.equal(bad.status, 1);
   assert.match(bad.stdout, /dirty\/a\.ts:2\n$/);
 });
+
+test('flags HTML comments in .html files', async () => {
+  const found = await scan({
+    'index.html': '<!doctype html>\n<html>\n<!-- x -->\n</html>\n',
+    'clean/index.html': '<!doctype html>\n<html></html>\n',
+  });
+  assert.deepEqual(found, [{ file: 'index.html', line: 3 }]);
+});
+
+test('skips Playwright output folders', async () => {
+  const found = await scan({
+    'test-results/a.ts': '// c\n',
+    'playwright-report/a.ts': '// c\n',
+  });
+  assert.deepEqual(found, []);
+});
