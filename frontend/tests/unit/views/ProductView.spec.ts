@@ -350,6 +350,46 @@ describe('ProductView', () => {
     wrapper.unmount();
   });
 
+  it('restore with payAttempted still routes to the order when the shopper leaves during the replay', async () => {
+    const storage = memoryStorage();
+    const firstApi = fakeApi({
+      getProduct: vi.fn().mockResolvedValue(aProduct()),
+      createTransaction: vi.fn().mockReturnValue(new Promise(() => undefined)),
+    });
+    const first = aStore({ api: firstApi, storage }).store;
+    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
+    await first.dispatch('checkout/selectProduct', aProduct());
+    await first.dispatch('checkout/updateDelivery', delivery);
+    first.commit('payment/SET_CARD_TOKEN', 'tok_1');
+    first.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
+    await first.dispatch('checkout/goToSummary');
+    first.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
+    void first.dispatch('payment/pay');
+    await vi.waitFor(() => expect(firstApi.createTransaction).toHaveBeenCalledTimes(1));
+
+    let release: (view: ReturnType<typeof aTransactionView>) => void = () => undefined;
+    const createTransaction = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const api = fakeApi({
+      getProduct: vi.fn().mockResolvedValue(aProduct({ stock: 0 })),
+      quote: vi.fn().mockRejectedValue(anApiError(409, 'OUT_OF_STOCK')),
+      createTransaction,
+    });
+    const second = aStore({ api, storage }).store;
+    const { wrapper, router } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: second,
+    });
+    await vi.waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
+    wrapper.unmount();
+    await router.push('/');
+    release(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1'));
+  });
+
   describe('cancellation', () => {
     function pendingProducts() {
       const signals: Record<string, AbortSignal> = {};
@@ -393,6 +433,22 @@ describe('ProductView', () => {
       expect(signals.aurora.aborted).toBe(true);
       expect(store.state.checkout.productId).toBeNull();
       expect(store.state.catalog.notFound).toBe(false);
+    });
+
+    it('retry aborts a pending load before starting a new one', async () => {
+      const { getProduct, signals } = pendingProducts();
+      const { store } = aStore({ api: fakeApi({ getProduct }) });
+      const { wrapper } = await renderWithStore(ProductView, { route: '/obras/aurora', store });
+      store.commit('catalog/SET_STATUS', { status: 'error', error: 'falló' });
+      await wrapper.vm.$nextTick();
+      const first = signals.aurora;
+      expect(first.aborted).toBe(false);
+      await wrapper.get('[data-testid="retry"]').trigger('click');
+      expect(getProduct).toHaveBeenCalledTimes(2);
+      expect(first.aborted).toBe(true);
+      expect(signals.aurora.aborted).toBe(false);
+      wrapper.unmount();
+      expect(signals.aurora.aborted).toBe(true);
     });
   });
 });
