@@ -119,7 +119,7 @@ function retryTerms() {
           type="text"
           inputmode="tel"
           autocomplete="tel-national"
-          maxlength="14"
+          maxlength="20"
           :model-value="delivery.phone"
           :aria-invalid="invalid('phone')"
           :aria-describedby="describedBy('phone')"

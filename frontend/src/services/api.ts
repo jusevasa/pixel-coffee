@@ -11,6 +11,7 @@ import type {
 
 const GENERIC_MESSAGE = 'Algo salió mal. Intenta de nuevo.';
 const NETWORK_MESSAGE = 'No pudimos conectar con el servidor';
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -59,6 +60,11 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+export function withTimeout(signal: AbortSignal | null | undefined, ms: number): AbortSignal {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 function toApiError(status: number, body: unknown): ApiError {
   const error = (body as Envelope | null)?.error;
   if (error && typeof error.code === 'string') {
@@ -73,14 +79,16 @@ export function createApiClient(
   config: AppConfig,
   fetchFn: typeof fetch = globalThis.fetch.bind(globalThis),
 ): ApiClient {
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const signal = withTimeout(init.signal, REQUEST_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await fetchFn(`${config.apiBaseUrl}${path}`, init);
+      response = await fetchFn(`${config.apiBaseUrl}${path}`, { ...init, signal });
     } catch {
       throw new NetworkError();
     }
     const body = await readJson(response);
+    if (signal.aborted) throw new NetworkError();
     if (!response.ok) throw toApiError(response.status, body);
     return body as T;
   }

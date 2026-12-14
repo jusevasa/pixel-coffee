@@ -2,9 +2,8 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import OrderResult from '@/components/order/OrderResult.vue';
+import { isFinalStatus } from '@/domain/order';
 import { useAppStore } from '@/store';
-
-const FINAL = ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'];
 
 const store = useAppStore();
 const route = useRoute();
@@ -21,7 +20,7 @@ async function load() {
     route.name !== 'order' ||
     !loaded ||
     current !== id.value ||
-    FINAL.includes(loaded.status)
+    isFinalStatus(loaded.status)
   )
     return;
   await store.dispatch('payment/pollTransaction', current);

@@ -63,7 +63,8 @@ function isValidPayment(value: unknown): value is RestoredState['payment'] {
     isStringOrNull(value[key]),
   );
   const status = value.status === null || STATUSES.includes(value.status as string);
-  return texts && status;
+  const attempted = value.payAttempted === undefined || typeof value.payAttempted === 'boolean';
+  return texts && status && attempted;
 }
 
 function pickCheckout(value: RestoredState['checkout']): RestoredState['checkout'] {
@@ -95,6 +96,7 @@ function pickPayment(value: RestoredState['payment']): RestoredState['payment'] 
     transactionId: value.transactionId,
     reference: value.reference,
     status: value.status,
+    payAttempted: value.payAttempted === true,
   };
 }
 
@@ -131,6 +133,7 @@ export function persistedSnapshot(state: RootState, now: Date): PersistedState {
       transactionId: payment.transactionId,
       reference: payment.reference,
       status: payment.status,
+      payAttempted: payment.payAttempted,
     },
   };
 }

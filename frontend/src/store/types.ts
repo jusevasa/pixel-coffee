@@ -71,7 +71,7 @@ export interface CardState {
   submitted: boolean;
 }
 
-export type PaymentPolling = 'idle' | 'polling' | 'timeout' | 'error';
+export type PaymentPolling = 'idle' | 'polling' | 'timeout' | 'error' | 'notFound';
 export type PaymentBusy = 'tokenizing' | 'paying';
 
 export interface PaymentState {
@@ -85,6 +85,7 @@ export interface PaymentState {
   polling: PaymentPolling;
   busy: PaymentBusy | null;
   error: string | null;
+  payAttempted: boolean;
 }
 
 export interface RootState {
@@ -111,6 +112,7 @@ export interface PersistedState {
     transactionId: string | null;
     reference: string | null;
     status: TransactionStatus | null;
+    payAttempted: boolean;
   };
 }
 

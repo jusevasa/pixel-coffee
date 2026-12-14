@@ -7,5 +7,5 @@ import { Toaster } from '@/components/ui/sonner';
 <template>
   <AppHeader />
   <RouterView />
-  <Toaster />
+  <Toaster position="top-center" />
 </template>

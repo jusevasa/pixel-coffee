@@ -269,7 +269,7 @@ Reglas de negocio: cantidad de 1 a 5, cuotas de 1 a 36, tarifa base de $3.000 y 
 
 Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
 
-En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request.
+En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request. `Tokenization key` devuelve la llave pública PEM con la que el navegador cifra la tarjeta; no hace falta para comprar desde Postman.
 
 Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (10 al crear transacciones, 30 al cotizar, 60 en el webhook y 20 al pedir tokens de aceptación), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
 
@@ -355,14 +355,19 @@ Los componentes solo leen getters y despachan acciones; las mutaciones son la ú
 
 El progreso de la compra se guarda en `localStorage` con la clave `pixel-coffee:v1`, junto con `version` y `savedAt`.
 
-- Se guarda: obra y cantidad, paso, datos de entrega, la marca y los últimos cuatro dígitos de la tarjeta, el token de la tarjeta, la `Idempotency-Key`, el id y la referencia de la transacción y su estado.
+- Se guarda: obra y cantidad, paso, datos de entrega, la marca y los últimos cuatro dígitos de la tarjeta, el token de la tarjeta, la `Idempotency-Key`, si el pago ya se envió (`payAttempted`), el id y la referencia de la transacción y su estado. Un guardado anterior sin `payAttempted` sigue siendo válido y lo toma como `false`.
 - Nunca se guarda: número, CVC, vencimiento ni titular de la tarjeta, ni los tokens de aceptación. Lo guardado se arma con una lista blanca de campos.
 - Dura 30 minutos. Si está vencido, está corrupto o su forma no es válida, se descarta entero. Si `localStorage` no se puede usar (por ejemplo en Safari privado), la app funciona igual, solo que sin recuperación.
-- Al aprobarse el pago o al volver a la tienda se borra todo menos el borrador de entrega, con la casilla de términos desmarcada, porque cada compra pide aceptar de nuevo.
+- Cuando la transacción llega a un estado final (`APPROVED`, `DECLINED`, `VOIDED`, `ERROR` o `EXPIRED`), se borran el token de la tarjeta, la `Idempotency-Key`, la marca y los últimos cuatro dígitos de la tarjeta y la cotización, y la casilla de términos queda desmarcada, porque cada compra pide aceptar de nuevo. Se conservan el id, el estado y el detalle de la transacción, para que la página del pedido, el aviso de "Volver a la tienda" y "Intentar con otra tarjeta" sigan funcionando, y también la obra y la cantidad elegidas. Así, si el comprador sale del pedido por el logo, por "‹ Colección" o con el botón Atrás, la siguiente compra pide una tarjeta nueva y una llave nueva.
+- "Volver a la tienda" borra todo lo demás: la obra, la cantidad, el paso, la transacción y el formulario de la tarjeta. Solo queda el borrador de entrega, con la casilla de términos desmarcada.
 
 ### Recuperación al recargar
 
-Antes del primer render, `main.ts` calcula el destino con `resumeTarget` (`store/resume.ts`): si hay una transacción en curso vuelve a `/pedidos/:id` y retoma la consulta de estado; si el comprador iba en la tarjeta o en el resumen de una obra, vuelve a esa obra con el flujo restaurado. Si la página se recargó antes de que llegara la respuesta del cobro, el resumen paga de nuevo con la misma `Idempotency-Key` y tokens de aceptación nuevos, y el backend devuelve la misma transacción sin cobrar dos veces.
+Antes del primer render, `main.ts` calcula el destino con `bootTarget` (`store/resume.ts`) y solo lo aplica cuando la app arranca en la colección (`/`). Una recarga ya cae en la URL correcta (la obra restaura su flujo y `/pedidos/:id` consulta el pedido), y un enlace escrito a mano o una pestaña nueva en otra URL no se desvían. Desde `/`, si hay una transacción que todavía no llegó a un estado final, vuelve a `/pedidos/:id` y retoma la consulta de estado; nunca vuelve a un pedido final. Si el comprador iba en la tarjeta o en el resumen de una obra, vuelve a esa obra con el flujo restaurado.
+
+Justo antes de `POST /transactions` se guarda `payAttempted`. Se borra con cualquier respuesta conocida: la transacción, o un error de negocio con código 4xx (`OUT_OF_STOCK`, `VALIDATION_ERROR`, `IDEMPOTENCY_CONFLICT` y cualquier otro 4xx). Se mantiene ante un error de red o un 5xx, porque no se sabe si el cobro llegó. Si la página se recarga en el resumen con `payAttempted`, el token y la llave, la obra no vuelve a cotizar: reenvía la compra con la misma `Idempotency-Key`, tokens de aceptación nuevos y los datos guardados, y el backend devuelve la misma transacción sin cobrar dos veces. Con la respuesta, la página pasa a `/pedidos/:id`. Así el comprador ve su pedido aunque el pago en curso haya apartado las últimas copias y una cotización nueva ya no alcance. Un error conocido se maneja igual que al pagar, y si no hay respuesta, el resumen se cotiza de nuevo y muestra el error para reintentar con la misma llave. Si la cotización falla al restaurar, el diálogo se abre en la pestaña de entrega, donde se ve el error.
+
+La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de reloj (con un tope de 30 intentos como respaldo) con "Seguimos confirmando". Cada petición a la API se corta a los 15 s y cuenta como error de red. Un pedido que la API no encuentra (404) muestra "No encontramos ese pedido" con un solo botón para volver a la colección, sin reintentos, y si era el pedido guardado, lo olvida para que `/` no vuelva a llevar a él.
 
 ### Tokenización de la tarjeta
 
@@ -383,14 +388,14 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 260 tests en 30 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts`, los tests ni los ayudantes de test.
+Son 304 tests en 30 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts`, los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 98,98 %   | 80 %       |
-| Funciones  | 97,62 %   | 80 %       |
-| Ramas      | 94,38 %   | 75 %       |
-| Sentencias | 98,23 %   | sin umbral |
+| Líneas     | 99,04 %   | 80 %       |
+| Funciones  | 97,72 %   | 80 %       |
+| Ramas      | 94,73 %   | 75 %       |
+| Sentencias | 98,18 %   | sin umbral |
 
 ### E2E con Playwright
 
@@ -406,7 +411,15 @@ Luego, con `pnpm run dev` corriendo en otra terminal:
 pnpm --filter frontend test:e2e
 ```
 
-Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma edición. Cubre la compra aprobada, el rechazo con la tarjeta `4111 1111 1111 1111`, la recarga durante el pago, que no haya desbordes en el iPhone SE y que la tarjeta nunca se guarde en `localStorage`. Cada compra aprobada consume una copia de Moka cohete y `db:seed` no restablece el stock, así que la prueba falla con un mensaje claro cuando la edición se agota.
+Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma base. Cubre la compra aprobada (y que la tarjeta nunca se guarde en `localStorage`, revisado en el resumen y después de pagar), el rechazo con la tarjeta `4111 1111 1111 1111`, la recarga durante el pago (también con la tarjeta rechazada) y que no haya desbordes en el iPhone SE.
+
+Cada prueba de compra lee `GET /api/v1/products` al empezar y compra la obra con más stock en ese momento. Solo la compra aprobada consume stock: una copia por proyecto, así que cada corrida gasta 2 copias. Los rechazos devuelven la copia reservada, y la prueba de desbordes no paga ni necesita stock. `db:seed` no restablece el stock (inserta con `ON CONFLICT DO NOTHING`), así que, cuando ninguna obra tiene stock, las pruebas de compra fallan de entrada con un mensaje que pide reiniciar la base local:
+
+```sh
+pnpm run db:reset
+```
+
+`db:reset` corre `scripts/compose.sh down -v` (borra el contenedor y el volumen de PostgreSQL, con todos los datos locales, incluida la base de pruebas), y luego `db:up`, `db:migrate` y `db:seed`.
 
 ## Decisiones
 

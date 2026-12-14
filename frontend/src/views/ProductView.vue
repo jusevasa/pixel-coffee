@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
@@ -13,12 +13,14 @@ import NotFoundView from './NotFoundView.vue';
 
 const store = useAppStore();
 const route = useRoute();
+const router = useRouter();
 
 const slug = computed(() => String(route.params.slug));
 const product = computed(() => store.getters['catalog/productBySlug'](slug.value));
 const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
 const maxQuantity = computed(() => store.getters['checkout/maxQuantity'] as number);
 const quantity = computed(() => store.state.checkout.quantity);
+const isCurrent = computed(() => store.state.checkout.productId === product.value?.id);
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
@@ -45,8 +47,13 @@ async function load() {
   await store.dispatch('catalog/fetchProduct', current);
   const loaded = store.getters['catalog/productBySlug'](current);
   if (!store.state.catalog.notFound && loaded && store.state.catalog.status === 'ready') {
-    await store.dispatch('checkout/restoreFlow', current);
+    const orderId = await store.dispatch('checkout/restoreFlow', current);
+    if (orderId) {
+      await router.replace({ name: 'order', params: { id: orderId } });
+      return;
+    }
     await store.dispatch('checkout/selectProduct', loaded);
+    await store.dispatch('checkout/setQuantity', store.state.checkout.quantity);
   }
   await ensureDelivery();
 }
@@ -65,6 +72,8 @@ async function setQuantity(value: number) {
 }
 
 async function pay() {
+  const shown = product.value;
+  if (shown && !isCurrent.value) await store.dispatch('checkout/selectProduct', shown);
   await store.dispatch('checkout/startDetails');
 }
 </script>
@@ -104,8 +113,8 @@ async function pay() {
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>
     </div>
-    <PaymentDetailsDialog v-if="store.state.ui.detailsOpen" />
-    <SummarySheet v-if="store.state.checkout.step === 'summary'" />
+    <PaymentDetailsDialog v-if="isCurrent && store.state.ui.detailsOpen" />
+    <SummarySheet v-if="isCurrent && store.state.checkout.step === 'summary'" />
   </main>
   <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
     <p>{{ store.state.catalog.error }}</p>

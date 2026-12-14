@@ -19,6 +19,7 @@ const polling = computed(() => store.state.payment.polling);
 const status = computed(() => transaction.value?.status ?? null);
 
 const view = computed(() => {
+  if (polling.value === 'notFound') return 'notFound';
   if (polling.value === 'error') return 'network';
   if (!transaction.value) return 'loading';
   switch (transaction.value.status) {
@@ -83,6 +84,10 @@ async function backToStore() {
   await router.push({ name: 'product', params: { slug: current.product.slug } });
 }
 
+function goHome() {
+  return router.push({ name: 'collection' });
+}
+
 async function retryWithNewCard() {
   const current = transaction.value;
   if (!current) return;
@@ -95,6 +100,12 @@ async function retryWithNewCard() {
   <section class="mx-auto flex max-w-[480px] flex-col items-center gap-4 px-4 py-8 text-center">
     <template v-if="view === 'loading'">
       <p>Cargando pedido…</p>
+    </template>
+
+    <template v-else-if="view === 'notFound'">
+      <h1 class="font-pixel text-lg uppercase">No encontramos ese pedido</h1>
+      <p class="text-sm">Revisa el enlace o vuelve a la tienda.</p>
+      <Button type="button" size="lg" class="w-full" @click="goHome">Volver a la tienda</Button>
     </template>
 
     <template v-else-if="view === 'network'">
