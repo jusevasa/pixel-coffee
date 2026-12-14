@@ -17,6 +17,11 @@ const SPECIFIER = /\b(?:from|import)[\s(]*['"]([^'"\n]*)['"]/g;
 const EXPORTED_CLASS = /^export\s+(?:abstract\s+)?class\s/;
 const SWITCH = /\bswitch\s*\(/;
 const UI_FOLDER = 'frontend/src/components/ui/';
+const USE_CASE_SUFFIX = '.use-case.ts';
+const USE_CASE_FOLDER = '/application/use-cases/';
+const CLASS_HEADER = /^export\s+(?:abstract\s+)?class\s[^{]*/m;
+const CONSTRUCTOR = /constructor\s*\([^{]*/g;
+const USE_CASE_TYPE = /:\s*\w*UseCase\b/;
 
 function inside(file, roots) {
   return roots.some((root) => file.startsWith(`${root}/`));
@@ -38,6 +43,20 @@ function exportedClasses(content) {
   return content.split('\n').filter((line) => EXPORTED_CLASS.test(line.trimStart())).length;
 }
 
+function implementsPort(content) {
+  const header = CLASS_HEADER.exec(content);
+  if (!header) return false;
+  const clause = header[0].split(/\bimplements\b/)[1];
+  if (clause === undefined) return false;
+  return clause
+    .split(/[\s,]+/)
+    .some((token) => token.split('<')[0].endsWith('Port') && token.length > 'Port'.length);
+}
+
+function injectsUseCase(content) {
+  return [...content.matchAll(CONSTRUCTOR)].some((match) => USE_CASE_TYPE.test(match[0]));
+}
+
 export function checkFile(file, content) {
   if (isExcluded(file)) return [];
   const failures = [];
@@ -52,11 +71,27 @@ export function checkFile(file, content) {
     if (found.some((value) => value.startsWith('./') && value.slice(2).includes('/'))) {
       failures.push('relative-subfolder-import');
     }
+    if (file.startsWith('backend/src/') && found.some((value) => value.startsWith('@test/'))) {
+      failures.push('test-alias-in-src');
+    } else if (
+      file.startsWith('frontend/src/') &&
+      found.some((value) => value.startsWith('@tests/'))
+    ) {
+      failures.push('test-alias-in-src');
+    }
   }
   if (inSrc && file.endsWith('.ts') && !file.startsWith(UI_FOLDER)) {
     if (exportedClasses(content) > 1) failures.push('one-class-per-file');
   }
   if (inSrc && isSource && SWITCH.test(content)) failures.push('no-switch');
+  if (file.startsWith('backend/src/') && file.endsWith(USE_CASE_SUFFIX)) {
+    if (!file.includes(USE_CASE_FOLDER) || !implementsPort(content)) {
+      failures.push('use-case-location');
+    }
+  }
+  if (file.startsWith('backend/src/') && file.endsWith('.ts') && injectsUseCase(content)) {
+    failures.push('use-case-injection');
+  }
   return failures;
 }
 

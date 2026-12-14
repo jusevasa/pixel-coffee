@@ -125,6 +125,96 @@ test('allows a same-directory side-effect import', () => {
   assert.deepEqual(checkFile('frontend/src/a.ts', "import './styles.css';"), []);
 });
 
+test('flags a test alias import in backend src', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', "import { x } from '@test/support/x';"), [
+    'test-alias-in-src',
+  ]);
+});
+
+test('flags a tests alias import in frontend src', () => {
+  assert.deepEqual(checkFile('frontend/src/a.ts', "import { x } from '@tests/support/x';"), [
+    'test-alias-in-src',
+  ]);
+});
+
+test('allows the test aliases in their own test folders', () => {
+  assert.deepEqual(checkFile('backend/test/a.ts', "import { x } from '@test/support/x';"), []);
+  assert.deepEqual(checkFile('frontend/tests/a.ts', "import { x } from '@tests/support/x';"), []);
+});
+
+test('allows the matching alias in src', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', "import { x } from '@/a/b';"), []);
+  assert.deepEqual(checkFile('frontend/src/a.ts', "import { x } from '@/a/b';"), []);
+});
+
+const USE_CASE_FILE = 'backend/src/modules/m/application/use-cases/a.use-case.ts';
+
+test('allows a use case that implements a port', () => {
+  assert.deepEqual(checkFile(USE_CASE_FILE, 'export class A implements APort {}'), []);
+});
+
+test('allows a use case that implements several interfaces', () => {
+  assert.deepEqual(checkFile(USE_CASE_FILE, 'export class A implements Other, APort<X> {\n}'), []);
+});
+
+test('allows a multi-line class header', () => {
+  assert.deepEqual(checkFile(USE_CASE_FILE, 'export class A\n  implements APort\n{\n}'), []);
+});
+
+test('flags a use case that implements nothing', () => {
+  assert.deepEqual(checkFile(USE_CASE_FILE, 'export class A {}'), ['use-case-location']);
+});
+
+test('flags a use case that implements a non-port', () => {
+  assert.deepEqual(checkFile(USE_CASE_FILE, 'export class A implements Thing {}'), [
+    'use-case-location',
+  ]);
+});
+
+test('flags a use case outside application/use-cases', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/m/infrastructure/a.use-case.ts',
+      'export class A implements APort {}',
+    ),
+    ['use-case-location'],
+  );
+});
+
+test('use case location does not apply to other files', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', 'export class A {}'), []);
+});
+
+test('flags a constructor parameter typed with a use case', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/a.ts',
+      'export class A {\n  constructor(private readonly b: BUseCase) {}\n}',
+    ),
+    ['use-case-injection'],
+  );
+});
+
+test('flags a use case injected next to a decorator', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/a.ts',
+      'export class A {\n  constructor(@Inject(T) a: Thing, private readonly b: BUseCase) {}\n}',
+    ),
+    ['use-case-injection'],
+  );
+});
+
+test('allows a constructor parameter typed with a port', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/a.ts',
+      'export class A {\n  constructor(private readonly b: BPort) {}\n}',
+    ),
+    [],
+  );
+});
+
 test('the repository passes', () => {
   const result = spawnSync('node', ['scripts/check-structure.mjs'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout);
