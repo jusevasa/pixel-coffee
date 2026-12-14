@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { bigintToNumber } from '../../../database/transformers';
+import { ProductRecord } from '../domain/product';
 
 @Entity({ name: 'products' })
 export class ProductOrmEntity {
@@ -29,4 +30,18 @@ export class ProductOrmEntity {
 
   @Column('integer', { name: 'next_copy_number' })
   nextCopyNumber!: number;
+}
+
+export function toProductRecord(row: ProductOrmEntity): ProductRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    imagePath: row.imagePath,
+    priceInCents: row.priceInCents,
+    editionSize: row.editionSize,
+    stock: row.stock,
+    nextCopyNumber: row.nextCopyNumber,
+  };
 }

@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { ownerTestDataSource, resetTestDb } from '../../../../test/support/test-db';
+import { appDataSource, ownerTestDataSource, resetTestDb } from '../../../../test/support/test-db';
 import { seedProducts } from '../../../database/seed';
 import { ProductOrmEntity } from './product.orm-entity';
 import { TypeOrmProductRepository } from './typeorm-product.repository';
@@ -13,7 +13,7 @@ describe('TypeOrmProductRepository', () => {
     const owner = await ownerTestDataSource();
     await seedProducts(owner);
     await owner.destroy();
-    ds = await appDataSourceWithEntities();
+    ds = await appDataSource([ProductOrmEntity]);
     repository = new TypeOrmProductRepository(ds.getRepository(ProductOrmEntity));
   });
 
@@ -53,17 +53,3 @@ describe('TypeOrmProductRepository', () => {
     expect(await repository.findById('00000000-0000-0000-0000-000000000000')).toBeNull();
   });
 });
-
-async function appDataSourceWithEntities(): Promise<DataSource> {
-  const source = new DataSource({
-    type: 'postgres',
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    username: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    entities: [ProductOrmEntity],
-  });
-  await source.initialize();
-  return source;
-}

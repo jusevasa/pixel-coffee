@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { DataSource } from 'typeorm';
+import { DataSource, EntitySchema } from 'typeorm';
+import type { MixedList } from 'typeorm';
 import { migrationDataSourceOptions } from '../../src/database/migration-options';
 
 function ownerDataSource(): DataSource {
@@ -29,7 +30,9 @@ export async function ownerTestDataSource(): Promise<DataSource> {
   return ds;
 }
 
-export async function appDataSource(): Promise<DataSource> {
+export async function appDataSource(
+  entities: MixedList<string | EntitySchema | (new () => object)> = [],
+): Promise<DataSource> {
   const ds = new DataSource({
     type: 'postgres',
     host: process.env.DB_HOST,
@@ -37,6 +40,7 @@ export async function appDataSource(): Promise<DataSource> {
     username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    entities,
   });
   await ds.initialize();
   return ds;
