@@ -8,6 +8,7 @@
   "scripts": {
     "check:no-comments": "node scripts/check-no-comments.mjs",
     "check:structure": "node scripts/check-structure.mjs",
+    "check:build": "pnpm --filter backend build && node scripts/check-build.mjs",
     "db:up": "scripts/compose.sh up -d db",
     "db:down": "scripts/compose.sh down",
     "db:reset": "scripts/compose.sh down -v && pnpm run db:up && scripts/wait-for-db.sh && pnpm run db:migrate && pnpm run db:seed",
@@ -20,7 +21,7 @@
     "db:seed": "pnpm --filter backend db:seed",
     "media:build": "tsx media/build.ts",
     "dev": "pnpm run db:up && concurrently -n api,web -c auto \"pnpm --filter backend start:dev\" \"pnpm --filter frontend dev\"",
-    "verify": "pnpm run lint && pnpm run check:no-comments && pnpm run check:structure && pnpm test && pnpm run test:cov && pnpm audit --audit-level high"
+    "verify": "pnpm run lint && pnpm run check:no-comments && pnpm run check:structure && pnpm run check:build && pnpm test && pnpm run test:cov && pnpm audit --audit-level high"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
