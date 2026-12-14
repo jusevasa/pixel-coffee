@@ -247,4 +247,29 @@ describe('OrderView', () => {
     expect(store.state.payment.polling).not.toBe('error');
     expect(store.state.payment.error).toBeNull();
   });
+
+  it('unmounting aborts the signal of a pending poll request', async () => {
+    const signals: AbortSignal[] = [];
+    const getTransaction = vi
+      .fn()
+      .mockResolvedValueOnce(aTransactionView({ status: 'PENDING' }))
+      .mockImplementation(
+        (_id: string, options?: { signal?: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            const signal = options?.signal as AbortSignal;
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(new RequestAbortedError()));
+          }),
+      );
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(false);
+    wrapper.unmount();
+    await flushPromises();
+    expect(signals[0].aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(getTransaction).toHaveBeenCalledTimes(2);
+  });
 });

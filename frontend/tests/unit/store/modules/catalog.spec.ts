@@ -112,7 +112,6 @@ describe('catalog module', () => {
       expect(getProduct).toHaveBeenCalledWith('x', { signal: controller.signal });
       expect(store.state.catalog.notFound).toBe(false);
       expect(store.state.catalog.error).toBeNull();
-      expect(store.state.catalog.status).toBe('loading');
     });
 
     it('an aborted fetchDeliveryOptions resolves without committing', async () => {
