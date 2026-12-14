@@ -18,15 +18,10 @@
     "db:seed": "pnpm --filter backend db:seed",
     "media:build": "tsx media/build.ts",
     "dev": "pnpm run db:up && concurrently -n api -c auto \"pnpm --filter backend start:dev\"",
-    "verify": "pnpm run lint && pnpm run check:no-comments && pnpm test && pnpm run test:cov && pnpm audit --audit-level high",
-    "sonar": "node scripts/sonar.mjs",
-    "sonar:up": "podman compose -f compose.sonar.yaml -p pixel-coffee-sonar up -d",
-    "sonar:down": "podman compose -f compose.sonar.yaml -p pixel-coffee-sonar down",
-    "sonar:reset": "podman compose -f compose.sonar.yaml -p pixel-coffee-sonar down -v && rm -rf .sonar-local"
+    "verify": "pnpm run lint && pnpm run check:no-comments && pnpm test && pnpm run test:cov && pnpm audit --audit-level high"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@sonar/scan": "5.1.0",
     "@types/node": "^24.19.5",
     "concurrently": "^10.1.0",
     "sharp": "^0.35.6",
