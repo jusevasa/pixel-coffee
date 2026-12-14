@@ -91,7 +91,7 @@ describe('wompi webhook', () => {
     const productId = (product.body as { id: string }).id;
     gateway.chargeResult = ok({
       id: WOMPI_ID,
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'PENDING',
       statusMessage: null,
     });

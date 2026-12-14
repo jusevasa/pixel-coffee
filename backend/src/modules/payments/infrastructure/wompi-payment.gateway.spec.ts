@@ -46,11 +46,11 @@ const merchantInfo = {
 };
 
 const transactionBody = {
-  data: { id: 'tx-1', reference: 'PC-000001', status: 'PENDING', status_message: null },
+  data: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'PENDING', status_message: null },
 };
 
 const charge: ChargeRequest = {
-  reference: 'PC-000001',
+  reference: 'PC-000001-3F9A1C',
   amountInCents: 9300000,
   customerEmail: 'ana@example.com',
   customerFullName: 'Ana Pérez',
@@ -70,7 +70,7 @@ describe('WompiPaymentGateway', () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { id: 'tx-1', reference: 'PC-000001', status: 'PENDING', statusMessage: null },
+      value: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'PENDING', statusMessage: null },
     });
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('https://wompi.test/v1/transactions');
@@ -85,11 +85,11 @@ describe('WompiPaymentGateway', () => {
       amount_in_cents: 9300000,
       currency: 'COP',
       signature: signIntegrity(
-        { reference: 'PC-000001', amountInCents: 9300000, currency: 'COP' },
+        { reference: 'PC-000001-3F9A1C', amountInCents: 9300000, currency: 'COP' },
         'integrity_x',
       ),
       customer_email: 'ana@example.com',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       payment_method: { type: 'CARD', token: 'tok_card', installments: 3 },
       customer_data: { full_name: 'Ana Pérez', phone_number: '573001234567' },
     });
@@ -148,7 +148,7 @@ describe('WompiPaymentGateway', () => {
     const result = await new WompiPaymentGateway(config, fetchFn).findById('tx-1');
     expect(result).toEqual({
       ok: true,
-      value: { id: 'tx-1', reference: 'PC-000001', status: 'APPROVED', statusMessage: null },
+      value: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'APPROVED', statusMessage: null },
     });
     expect(calls[0].url).toBe('https://wompi.test/v1/transactions/tx-1');
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer prv_x');

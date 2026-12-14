@@ -13,7 +13,7 @@ import { GatewayTransaction } from '../../payments/application/payment-gateway.p
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from './reconcile-pending.use-case';
 
-const REFERENCE = 'PC-000001';
+const REFERENCE = 'PC-000001-3F9A1C';
 
 const approved: GatewayTransaction = {
   id: 'wompi-1',

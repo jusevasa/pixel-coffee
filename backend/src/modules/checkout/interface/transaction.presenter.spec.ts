@@ -12,7 +12,7 @@ function details(): TransactionDetails {
     imagePath: 'products/tinto-espacial.v1.webp',
     stock: 6,
   });
-  const created = buildNewTransaction('customer-1', product.id, { reference: 'PC-000001' });
+  const created = buildNewTransaction('customer-1', product.id, { reference: 'PC-000001-3F9A1C' });
   const delivery = buildNewDelivery(created.id);
   return {
     transaction: {
