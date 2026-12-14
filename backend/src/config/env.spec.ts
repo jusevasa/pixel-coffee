@@ -39,6 +39,7 @@ describe('loadConfig', () => {
       password: 'p',
       name: 'n',
       ssl: false,
+      sslCaPath: null,
     });
     expect(config.nodeEnv).toBe('development');
     expect(config.trustProxy).toBe(false);
