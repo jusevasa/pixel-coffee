@@ -11,6 +11,12 @@ describe('ProductMapper', () => {
     expect(dto.imageUrl).toBe('https://cdn.example.com/media/products/tinto-espacial.v1.webp');
   });
 
+  it('builds the image url when the media base url has no trailing slash', () => {
+    const mapper = new ProductMapper({ mediaBaseUrl: '/media' } as AppConfig);
+    const dto = mapper.toResponse(buildProduct({ imagePath: 'products/x.v1.webp' }));
+    expect(dto.imageUrl).toBe('/media/products/x.v1.webp');
+  });
+
   it('copies id, slug, name, description, price, edition size and stock', () => {
     const record = buildProduct();
     const dto = new ProductMapper({ mediaBaseUrl: '/media' } as AppConfig).toResponse(record);
