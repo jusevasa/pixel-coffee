@@ -261,3 +261,73 @@ test('the repository passes', () => {
   const result = spawnSync('node', ['scripts/check-structure.mjs'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout);
 });
+
+const BOUND_TEMPLATE = (binding, body) =>
+  `<script setup lang="ts">\n${binding}\n</script>\n\n<template>\n  ${body}\n</template>\n`;
+
+test('flags $store in a vue template', () => {
+  assert.deepEqual(
+    checkFile('frontend/src/a/B.vue', STORE_TEMPLATE('<p>{{ $store.state.x }}</p>')),
+    ['store-in-template'],
+  );
+});
+
+test('flags a renamed store in a vue template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      BOUND_TEMPLATE('const appStore = useAppStore();', '<p>{{ appStore.state.x }}</p>'),
+    ),
+    ['store-in-template'],
+  );
+});
+
+test('flags a destructured dispatch in a vue template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      BOUND_TEMPLATE(
+        'const { state, dispatch } = useAppStore();',
+        '<button @click="dispatch(\'ui/x\')">x</button>',
+      ),
+    ),
+    ['store-in-template'],
+  );
+});
+
+test('flags a destructured state alias in a vue template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      BOUND_TEMPLATE('const { state: s } = useAppStore();', '<p>{{ s.catalog }}</p>'),
+    ),
+    ['store-in-template'],
+  );
+});
+
+test('flags a direct useAppStore call in a vue template', () => {
+  assert.deepEqual(
+    checkFile('frontend/src/a/B.vue', STORE_TEMPLATE('<p>{{ useAppStore().state.x }}</p>')),
+    ['store-in-template'],
+  );
+});
+
+test('allows a vue file without a template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      '<script setup lang="ts">\nconst store = useAppStore();\nstore.dispatch("x");\n</script>\n',
+    ),
+    [],
+  );
+});
+
+test('ignores a template tag inside a script string', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      '<script setup lang="ts">\nconst store = useAppStore();\nconst tag = \'<template\';\nconst x = store.state.y;\n</script>\n\n<template>\n  <p>{{ label }}</p>\n</template>\n',
+    ),
+    [],
+  );
+});

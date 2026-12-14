@@ -58,7 +58,13 @@ const declinedReason = computed(
 );
 const statusLabel = computed(() => (status.value === 'VOIDED' ? 'Anulada' : 'Declinada'));
 
+const waiting = computed(() => view.value === 'pending' || view.value === 'timeout');
+
 const canRetryCard = computed(() => view.value === 'declined' || view.value === 'error');
+
+function loaderSquareStyle(index: number) {
+  return { animationDelay: `${index * 120}ms` };
+}
 
 function recheck() {
   return store.dispatch('payment/pollTransaction', props.orderId);
@@ -104,14 +110,14 @@ async function retryWithNewCard() {
       <Button type="button" data-testid="recheck" @click="recheck">Volver a consultar</Button>
     </template>
 
-    <template v-else-if="view === 'pending' || view === 'timeout'">
+    <template v-else-if="waiting">
       <div class="grid grid-cols-4 gap-1" aria-hidden="true" data-testid="loader">
         <i
           v-for="index in 8"
           :key="index"
           class="block size-4 bg-primary motion-safe:animate-pulse motion-reduce:animate-none"
           :class="{ 'opacity-30': index > 4 }"
-          :style="{ animationDelay: `${index * 120}ms` }"
+          :style="loaderSquareStyle(index)"
         />
       </div>
       <template v-if="view === 'pending'">
