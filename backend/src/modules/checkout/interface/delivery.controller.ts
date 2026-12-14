@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { GetDeliveryOptionsUseCase } from '../application/get-delivery-options.use-case';
+import { GetDeliveryOptionsUseCase } from '@/modules/checkout/application/get-delivery-options.use-case';
 
 export class CityView {
   @ApiProperty({ example: 'BOG' }) code!: string;

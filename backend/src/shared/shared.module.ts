@@ -1,5 +1,5 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '../config/env';
+import { APP_CONFIG, AppConfig } from '@/config/env';
 import { CLOCK, systemClock } from './clock';
 import { cryptoIdGenerator, ID_GENERATOR } from './id-generator';
 

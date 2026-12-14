@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { dbSslOptions } from '../config/db-ssl';
-import { APP_CONFIG, AppConfig } from '../config/env';
+import { dbSslOptions } from '@/config/db-ssl';
+import { APP_CONFIG, AppConfig } from '@/config/env';
 
 @Module({
   imports: [

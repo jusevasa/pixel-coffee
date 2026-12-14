@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AppError } from '../../../shared/app-error';
-import { Result } from '../../../shared/result';
+import { AppError } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 import { AcceptanceTokens, PAYMENT_GATEWAY, PaymentGateway } from './payment-gateway.port';
 
 @Injectable()

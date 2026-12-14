@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { stripLeadingSlashes, stripTrailingSlashes } from '../../../shared/url';
-import { ProductRecord } from '../domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import { stripLeadingSlashes, stripTrailingSlashes } from '@/shared/url';
 
 export class ProductView {
   @ApiProperty({ format: 'uuid' }) id!: string;

@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
+import {
+  PAYMENT_GATEWAY,
+  PaymentGateway,
+} from '@/modules/payments/application/payment-gateway.port';
 import { CHECKOUT_STORE, CheckoutStore, TransactionRecord } from './checkout-store.port';
 import { FinalizeTransactionUseCase, Outcome } from './finalize-transaction.use-case';
 import { lookupGatewayTransaction } from './gateway-lookup';

@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { loadDotEnv } from '../config/env';
+import { loadDotEnv } from '@/config/env';
 import { migrationDataSourceOptions } from './migration-options';
 import { SEED_PRODUCTS } from './seed-data';
 

@@ -1,9 +1,9 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
-import { PAYMENT_GATEWAY } from '../../src/modules/payments/application/payment-gateway.port';
-import { AppErrors } from '../../src/shared/app-error';
-import { err, ok } from '../../src/shared/result';
-import { createTestApp } from '../support/test-app';
+import { PAYMENT_GATEWAY } from '@/modules/payments/application/payment-gateway.port';
+import { AppErrors } from '@/shared/app-error';
+import { err, ok } from '@/shared/result';
 
 const tokens = {
   acceptanceToken: 'acc_tok',

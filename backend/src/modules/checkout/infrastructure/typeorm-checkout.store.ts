@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { Result } from '../../../shared/result';
-import { ProductRecord } from '../../catalog/domain/product';
-import { ProductOrmEntity, toProductRecord } from '../../catalog/infrastructure/product.orm-entity';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import {
+  ProductOrmEntity,
+  toProductRecord,
+} from '@/modules/catalog/infrastructure/product.orm-entity';
 import {
   CheckoutStore,
   CheckoutTx,
@@ -15,9 +16,11 @@ import {
   TransactionDetails,
   TransactionPatch,
   TransactionRecord,
-} from '../application/checkout-store.port';
-import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
-import { CardBrand, CityCode } from '../domain/values';
+} from '@/modules/checkout/application/checkout-store.port';
+import { DeliveryStatus, TransactionStatus } from '@/modules/checkout/domain/transaction-status';
+import { CardBrand, CityCode } from '@/modules/checkout/domain/values';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 import {
   AssignedCopyOrmEntity,
   CustomerOrmEntity,

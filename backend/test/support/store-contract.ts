@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { ProductRecord } from '../../src/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 import {
   CheckoutStore,
   CheckoutTx,
   NewDelivery,
   NewTransaction,
-} from '../../src/modules/checkout/application/checkout-store.port';
-import { AppError, AppErrors } from '../../src/shared/app-error';
-import { err, ok, Result } from '../../src/shared/result';
+} from '@/modules/checkout/application/checkout-store.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 
 export interface StoreHandle {
   store: CheckoutStore;

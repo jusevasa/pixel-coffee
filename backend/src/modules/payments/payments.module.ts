@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '../../config/env';
+import { APP_CONFIG, AppConfig } from '@/config/env';
 import { GetAcceptanceTokensUseCase } from './application/get-acceptance-tokens.use-case';
 import { GetTokenizationKeyUseCase } from './application/get-tokenization-key.use-case';
 import { PAYMENT_EVENT_VERIFIER } from './application/payment-event-verifier.port';

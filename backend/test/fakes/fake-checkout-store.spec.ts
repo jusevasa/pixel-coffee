@@ -1,6 +1,6 @@
-import { AppErrors } from '../../src/shared/app-error';
-import { err, ok } from '../../src/shared/result';
-import { buildProduct, describeStoreContract } from '../support/store-contract';
+import { buildProduct, describeStoreContract } from '@test/support/store-contract';
+import { AppErrors } from '@/shared/app-error';
+import { err, ok } from '@/shared/result';
 import { FakeCheckoutStore } from './fake-checkout-store';
 
 describeStoreContract('FakeCheckoutStore', (products) =>

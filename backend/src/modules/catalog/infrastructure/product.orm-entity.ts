@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
-import { bigintToNumber } from '../../../database/transformers';
-import { ProductRecord } from '../domain/product';
+import { bigintToNumber } from '@/database/transformers';
+import { ProductRecord } from '@/modules/catalog/domain/product';
 
 @Entity({ name: 'products' })
 export class ProductOrmEntity {

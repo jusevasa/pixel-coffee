@@ -1,5 +1,5 @@
-import { AppError } from '../../../shared/app-error';
-import { Result } from '../../../shared/result';
+import { AppError } from '@/shared/app-error';
+import { Result } from '@/shared/result';
 
 export interface AcceptanceTokens {
   acceptanceToken: string;

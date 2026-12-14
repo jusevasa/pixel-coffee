@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ok, Result } from '../../../shared/result';
-import { BASE_FEE_IN_CENTS, CITIES, City } from '../domain/cities';
+import { BASE_FEE_IN_CENTS, CITIES, City } from '@/modules/checkout/domain/cities';
+import { ok, Result } from '@/shared/result';
 
 export interface DeliveryOptions {
   baseFeeInCents: number;

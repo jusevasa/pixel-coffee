@@ -1,10 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ApiErrorResponse } from '../../../shared/http/api-error.dto';
-import { unwrapResult } from '../../../shared/http/result-to-http';
-import { GetAcceptanceTokensUseCase } from '../application/get-acceptance-tokens.use-case';
-import { GetTokenizationKeyUseCase } from '../application/get-tokenization-key.use-case';
+import { GetAcceptanceTokensUseCase } from '@/modules/payments/application/get-acceptance-tokens.use-case';
+import { GetTokenizationKeyUseCase } from '@/modules/payments/application/get-tokenization-key.use-case';
+import { ApiErrorResponse } from '@/shared/http/api-error.dto';
+import { unwrapResult } from '@/shared/http/result-to-http';
 
 export class AcceptanceTokensView {
   @ApiProperty({ example: 'eyJhbGciOi...' }) acceptanceToken!: string;

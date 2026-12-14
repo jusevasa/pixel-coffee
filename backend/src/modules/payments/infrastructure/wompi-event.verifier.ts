@@ -1,14 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '../../../config/env';
-import { AppError, AppErrors } from '../../../shared/app-error';
-import { err, ok, Result } from '../../../shared/result';
+import { APP_CONFIG, AppConfig } from '@/config/env';
 import {
   PaymentEvent,
   PaymentEventVerifier,
   WompiEventBody,
-} from '../application/payment-event-verifier.port';
-import { GatewayStatus } from '../application/payment-gateway.port';
+} from '@/modules/payments/application/payment-event-verifier.port';
+import { GatewayStatus } from '@/modules/payments/application/payment-gateway.port';
+import { AppError, AppErrors } from '@/shared/app-error';
+import { err, ok, Result } from '@/shared/result';
 import { eventChecksum, resolveEventValues } from './wompi-signatures';
 
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];

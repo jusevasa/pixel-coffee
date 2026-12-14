@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
-import { createTestApp } from '../support/test-app';
 
 const IMAGE = '/media/products/tinto-espacial.v1.webp';
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');

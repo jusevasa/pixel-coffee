@@ -9,7 +9,7 @@
     "check:no-comments": "node scripts/check-no-comments.mjs",
     "db:up": "scripts/compose.sh up -d db",
     "db:down": "scripts/compose.sh down",
-    "db:reset": "scripts/compose.sh down -v && pnpm run db:up && pnpm run db:migrate && pnpm run db:seed",
+    "db:reset": "scripts/compose.sh down -v && pnpm run db:up && scripts/wait-for-db.sh && pnpm run db:migrate && pnpm run db:seed",
     "test": "node --test scripts/*.test.mjs && tsx --test media/build.test.ts && pnpm --filter backend test:all && pnpm --filter frontend test",
     "test:cov": "pnpm --filter backend test:cov && pnpm --filter frontend test:cov",
     "build": "pnpm -r --if-present build",

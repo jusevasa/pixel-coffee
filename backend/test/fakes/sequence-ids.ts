@@ -1,4 +1,4 @@
-import { IdGenerator } from '../../src/shared/id-generator';
+import { IdGenerator } from '@/shared/id-generator';
 
 export class SequenceIds implements IdGenerator {
   private counter = 0;

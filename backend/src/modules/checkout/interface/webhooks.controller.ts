@@ -1,13 +1,13 @@
 import { Body, Controller, Headers, HttpCode, Inject, Logger, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ApiErrorResponse } from '../../../shared/http/api-error.dto';
-import { unwrapResult } from '../../../shared/http/result-to-http';
+import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
 import {
   PAYMENT_EVENT_VERIFIER,
   PaymentEventVerifier,
-} from '../../payments/application/payment-event-verifier.port';
-import { HandlePaymentEventUseCase } from '../application/handle-payment-event.use-case';
+} from '@/modules/payments/application/payment-event-verifier.port';
+import { ApiErrorResponse } from '@/shared/http/api-error.dto';
+import { unwrapResult } from '@/shared/http/result-to-http';
 
 const MINUTE_IN_MS = 60_000;
 const WEBHOOK_LIMIT_PER_MINUTE = 60;
