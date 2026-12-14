@@ -57,6 +57,7 @@ Todas viven en el `.env` de la raíz. `.env.example` trae los nombres con valore
 | `DB_SSL_CA_PATH`         | no                            | vacío                                     | Ruta del certificado de la autoridad certificadora de la base.                                                 |
 | `DB_MIGRATION_USER`      | para `db:migrate` y `db:seed` |                                           | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                    |
 | `DB_MIGRATION_PASSWORD`  | para `db:migrate` y `db:seed` |                                           | Contraseña del usuario de migraciones.                                                                         |
+| `PAYMENT_PROVIDER`       | no                            | `wompi`                                   | Pasarela activa. Hoy solo acepta `wompi`; las variables `WOMPI_*` solo las lee el adaptador de Wompi.          |
 | `WOMPI_API_URL`          | no                            | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi.                                                                                             |
 | `WOMPI_PUBLIC_KEY`       | sí                            |                                           | Llave pública del sandbox.                                                                                     |
 | `WOMPI_PRIVATE_KEY`      | sí                            |                                           | Llave privada del sandbox.                                                                                     |
@@ -103,9 +104,9 @@ flowchart LR
   subgraph aplicacion[Aplicación: casos de uso y puertos]
     catalogUc[ListProducts / GetProduct]
     checkoutUc[Quote / Create / Get / Finalize / HandlePaymentEvent / ReconcilePending]
-    paymentsUc[GetAcceptanceTokens]
+    paymentsUc[GetAcceptanceTokens / GetPaymentConfig]
     storePort[[ProductRepository / CheckoutStore]]
-    gatewayPort[[PaymentGateway / PaymentEventVerifier]]
+    gatewayPort[[PaymentGatewayRegistry / PaymentGateway / PaymentEventVerifier]]
     clockPort[[Clock / IdGenerator]]
   end
   subgraph dominio[Dominio]
@@ -113,6 +114,7 @@ flowchart LR
   end
   subgraph infra[Infraestructura]
     typeorm[TypeORM repositories]
+    registry[ConfiguredPaymentGatewayRegistry]
     wompi[WompiPaymentGateway / WompiEventVerifier]
     job[ReconciliationJob]
   end
@@ -124,6 +126,7 @@ flowchart LR
   payments --> paymentsUc
   transactions --> checkoutUc
   webhooks --> checkoutUc
+  webhooks --> gatewayPort
   catalogUc --> storePort
   checkoutUc --> storePort
   checkoutUc --> gatewayPort
@@ -132,6 +135,8 @@ flowchart LR
   catalogUc --> domain
   checkoutUc --> domain
   typeorm -.implementa.-> storePort
+  registry -.implementa.-> gatewayPort
+  registry --> wompi
   wompi -.implementa.-> gatewayPort
   job --> checkoutUc
   typeorm --> db
@@ -187,7 +192,8 @@ erDiagram
     timestamptz reservation_expires_at
     char64 request_fingerprint
     boolean needs_review
-    text wompi_transaction_id UK
+    text gateway_transaction_id UK
+    text payment_provider
     text status_message
     text card_brand
     char4 card_last4
@@ -244,9 +250,9 @@ Toda transición es un `UPDATE` condicional sobre el estado actual (`APPROVED` a
 
 La transacción se confirma por tres caminos que terminan en el mismo caso de uso. El paso de `EXPIRED` a `APPROVED` solo lo aplica el webhook de Wompi; la consulta del `GET` y la tarea automática solo miran transacciones `PENDING`:
 
-1. `GET /transactions/:id`: si sigue `PENDING`, el backend le pregunta a Wompi antes de responder.
+1. `GET /transactions/:id`: si sigue `PENDING`, el backend le pregunta a la pasarela que la cobró antes de responder.
 2. La tarea automática, cada minuto.
-3. El webhook `POST /webhooks/wompi`.
+3. El webhook `POST /webhooks/:provider` (Wompi llama a `/webhooks/wompi`).
 
 ## Endpoints
 
@@ -259,19 +265,19 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 | GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                              |
 | GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                 |
 | GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                          |
-| GET    | `/api/v1/payments/tokenization-key`  | Llave pública de cifrado de Wompi para tokenizar la tarjeta en el navegador.      |
+| GET    | `/api/v1/payments/config`            | Pasarela activa (`provider`, `displayName`) y su configuración pública `client`.  |
 | POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                     |
 | POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4). |
-| GET    | `/api/v1/transactions/:id`           | Estado de la transacción, con entrega, copias asignadas y cliente enmascarado.    |
-| POST   | `/api/v1/webhooks/wompi`             | Eventos `transaction.updated` de Wompi, con firma verificada.                     |
+| GET    | `/api/v1/transactions/:id`           | Estado, entrega, copias asignadas, cliente enmascarado y `gatewayTransactionId`.  |
+| POST   | `/api/v1/webhooks/:provider`         | Eventos de la pasarela, con firma verificada. Una pasarela desconocida da 404.    |
 
 Reglas de negocio: cantidad de 1 a 5, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 
 Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
 
-En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request. `Tokenization key` devuelve la llave pública PEM con la que el navegador cifra la tarjeta; no hace falta para comprar desde Postman.
+En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request. `Payment config` devuelve la pasarela activa y su configuración pública; con Wompi, `client` trae `publicKey`, `apiUrl` y la llave PEM `encryptionKey` con la que el navegador cifra la tarjeta. No hace falta para comprar desde Postman.
 
-Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (10 al crear transacciones, 30 al cotizar, 60 en el webhook y 20 al pedir tokens de aceptación), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
+Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (10 al crear transacciones, 30 al cotizar, 60 en el webhook, 20 al pedir tokens de aceptación y 20 al pedir la configuración de pago), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
 
 ## Tests y cobertura
 
@@ -371,7 +377,7 @@ La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de rel
 
 ### Tokenización de la tarjeta
 
-Los datos de la tarjeta nunca pasan por el backend. El navegador pide la llave pública de cifrado de Wompi a nuestra API (`GET /api/v1/payments/tokenization-key`, porque el endpoint de llaves de Wompi no permite CORS), cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a Wompi con `POST /tokens/cards`. Wompi responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API.
+Los datos de la tarjeta nunca pasan por el backend. El navegador pide la llave pública de cifrado de Wompi a nuestra API (`GET /api/v1/payments/config`, que la entrega en `client.encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS), cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a Wompi con `POST /tokens/cards`. Wompi responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API.
 
 ### Cómo correrlo
 

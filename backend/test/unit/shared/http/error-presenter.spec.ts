@@ -35,7 +35,7 @@ describe('toHttpError', () => {
     expect(AppErrors.idempotencyConflict().message).toBe(
       'Esta solicitud ya se usó con otros datos',
     );
-    expect(AppErrors.paymentRejected().message).toBe('Wompi rechazó la solicitud de pago');
+    expect(AppErrors.paymentRejected().message).toBe('La pasarela rechazó la solicitud de pago');
     expect(AppErrors.gatewayUnavailable().message).toBe(
       'La pasarela de pagos no responde, intenta de nuevo',
     );

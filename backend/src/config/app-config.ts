@@ -1,3 +1,5 @@
+import type { PaymentProvider } from '@/modules/payments/domain/payment-providers.constants';
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
@@ -10,6 +12,7 @@ export interface AppConfig {
     ssl: boolean;
     sslCaPath: string | null;
   };
+  paymentProvider: PaymentProvider;
   wompi: {
     apiUrl: string;
     publicKey: string;

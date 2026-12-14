@@ -32,12 +32,16 @@ function body(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
 describe('WompiEventVerifier', () => {
   const verifier = new WompiEventVerifier(config);
 
+  it('declares wompi as its provider', () => {
+    expect(verifier.provider).toBe('wompi');
+  });
+
   it('accepts a valid event and builds the payment event', () => {
     expect(verifier.verify(body(), undefined)).toEqual({
       ok: true,
       value: {
         reference: 'PC-000001-3F9A1C',
-        wompiTransactionId: '1234-1610641025-49201',
+        gatewayTransactionId: '1234-1610641025-49201',
         status: 'APPROVED',
         statusMessage: null,
       },

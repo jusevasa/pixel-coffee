@@ -1,4 +1,5 @@
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { ok } from '@/shared/result';
 
@@ -7,8 +8,12 @@ describe('lookupGatewayTransaction', () => {
     const gateway = new FakePaymentGateway();
     const byId = jest.spyOn(gateway, 'findById');
     const byReference = jest.spyOn(gateway, 'findByReference');
-    await lookupGatewayTransaction(gateway, { reference: 'PC-1', wompiTransactionId: 'wompi-1' });
-    expect(byId).toHaveBeenCalledWith('wompi-1');
+    await lookupGatewayTransaction(new FakePaymentGatewayRegistry([gateway]), {
+      reference: 'PC-1',
+      gatewayTransactionId: 'gw-1',
+      paymentProvider: 'wompi',
+    });
+    expect(byId).toHaveBeenCalledWith('gw-1');
     expect(byReference).not.toHaveBeenCalled();
   });
 
@@ -16,12 +21,36 @@ describe('lookupGatewayTransaction', () => {
     const gateway = new FakePaymentGateway();
     const byId = jest.spyOn(gateway, 'findById');
     const byReference = jest.spyOn(gateway, 'findByReference').mockResolvedValue(ok(null));
-    const result = await lookupGatewayTransaction(gateway, {
+    const result = await lookupGatewayTransaction(new FakePaymentGatewayRegistry([gateway]), {
       reference: 'PC-1',
-      wompiTransactionId: null,
+      gatewayTransactionId: null,
+      paymentProvider: 'wompi',
     });
     expect(byReference).toHaveBeenCalledWith('PC-1');
     expect(byId).not.toHaveBeenCalled();
     expect(result).toEqual(ok(null));
+  });
+
+  it('asks the gateway that charged the transaction, not the active one', async () => {
+    const active = new FakePaymentGateway('fake-a', 'Fake A');
+    const charging = new FakePaymentGateway('fake-b', 'Fake B');
+    const activeLookup = jest.spyOn(active, 'findById');
+    const chargingLookup = jest.spyOn(charging, 'findById');
+    const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
+    await lookupGatewayTransaction(registry, {
+      reference: 'PC-1',
+      gatewayTransactionId: 'gw-1',
+      paymentProvider: 'fake-b',
+    });
+    expect(chargingLookup).toHaveBeenCalledWith('gw-1');
+    expect(activeLookup).not.toHaveBeenCalled();
+  });
+
+  it('answers GatewayUnavailable when no gateway is registered for the provider', async () => {
+    const result = await lookupGatewayTransaction(
+      new FakePaymentGatewayRegistry([new FakePaymentGateway()]),
+      { reference: 'PC-1', gatewayTransactionId: 'gw-1', paymentProvider: 'retired' },
+    );
+    expect(!result.ok && result.error.kind).toBe('GatewayUnavailable');
   });
 });

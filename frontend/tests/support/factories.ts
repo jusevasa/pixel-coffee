@@ -80,7 +80,7 @@ export function aTransactionView(overrides: Partial<TransactionView> = {}): Tran
       status: 'PENDING',
     },
     assignedCopies: [],
-    wompiTransactionId: null,
+    gatewayTransactionId: null,
     reservationExpiresAt: '2026-12-14T12:15:00Z',
     createdAt: '2026-12-14T12:00:00Z',
     finalizedAt: null,
@@ -140,9 +140,15 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       personalAuthToken: 'per',
       personalAuthPermalink: 'https://example.com/per',
     }),
-    getTokenizationKey: vi
-      .fn()
-      .mockResolvedValue('-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----'),
+    getPaymentConfig: vi.fn().mockResolvedValue({
+      provider: 'wompi',
+      displayName: 'Wompi',
+      client: {
+        publicKey: 'pub_test_fake',
+        apiUrl: 'https://pasarela.example.com/v1',
+        encryptionKey: '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----',
+      },
+    }),
     quote: vi.fn().mockResolvedValue(aQuote()),
     createTransaction: vi.fn(),
     getTransaction: vi.fn(),

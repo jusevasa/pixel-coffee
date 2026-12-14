@@ -23,7 +23,7 @@ export class TransactionResponseDto {
   delivery!: TransactionDeliveryResponseDto;
   @ApiProperty({ type: [Number], example: [4] }) assignedCopies!: number[];
   @ApiProperty({ type: String, nullable: true, example: '1234-1234567890-12345' })
-  wompiTransactionId!: string | null;
+  gatewayTransactionId!: string | null;
   @ApiProperty({ example: '2026-12-13T10:15:00.000Z' }) reservationExpiresAt!: string;
   @ApiProperty({ example: '2026-12-13T10:00:00.000Z' }) createdAt!: string;
   @ApiProperty({ type: String, nullable: true, example: '2026-12-13T10:01:00.000Z' })

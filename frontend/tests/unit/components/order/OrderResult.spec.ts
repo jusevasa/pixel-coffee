@@ -53,7 +53,7 @@ describe('OrderResult renders each status', () => {
     const { wrapper } = await render({
       status: 'APPROVED',
       assignedCopies: [4],
-      wompiTransactionId: '15113-1702-89',
+      gatewayTransactionId: '15113-1702-89',
     });
     const text = wrapper.text();
     expect(text).toContain('¡Pago aprobado!');
@@ -63,6 +63,8 @@ describe('OrderResult renders each status', () => {
     expect(text).toContain('Total pagado');
     expect(text).toContain('$105.000');
     expect(text).toContain('PC-0001');
+    expect(text).toContain('Ref. de pago');
+    expect(text).not.toContain('Wompi');
     expect(text).toContain('15113-1702-89');
     expect(text).toContain('Calle 1 # 2-3, Bogotá');
     expect(text).toContain('Volver a la tienda');

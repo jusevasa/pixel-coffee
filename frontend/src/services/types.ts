@@ -32,6 +32,12 @@ export interface AcceptanceTokens {
   personalAuthPermalink: string;
 }
 
+export interface PaymentConfig {
+  provider: string;
+  displayName: string;
+  client: Record<string, string>;
+}
+
 export interface QuoteRequest {
   productId: string;
   quantity: number;
@@ -100,7 +106,7 @@ export interface TransactionView {
     status: string;
   };
   assignedCopies: number[];
-  wompiTransactionId: string | null;
+  gatewayTransactionId: string | null;
   reservationExpiresAt: string;
   createdAt: string;
   finalizedAt: string | null;

@@ -25,6 +25,7 @@ export function buildNewTransaction(
     cardBrand: 'VISA',
     cardLast4: '4242',
     installments: 3,
+    paymentProvider: 'wompi',
     reservationExpiresAt: new Date('2026-12-13T10:15:00.000Z'),
     createdAt: new Date('2026-12-13T10:00:00.000Z'),
     ...overrides,

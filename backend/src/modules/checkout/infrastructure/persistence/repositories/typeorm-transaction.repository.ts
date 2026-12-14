@@ -102,6 +102,7 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
       cardBrand: transaction.cardBrand,
       cardLast4: transaction.cardLast4,
       installments: transaction.installments,
+      paymentProvider: transaction.paymentProvider,
       createdAt: transaction.createdAt,
       updatedAt: transaction.createdAt,
     });

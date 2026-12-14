@@ -150,12 +150,20 @@ describe('api client', () => {
     expect(calls[2].init?.method).toBe('POST');
   });
 
-  it('api getTokenizationKey reads publicKey from /payments/tokenization-key', async () => {
-    const pem = '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----';
-    const { calls, fetchFn } = fakeFetch(() => json(200, { publicKey: pem }));
+  it('getPaymentConfig reads /payments/config', async () => {
+    const paymentConfig = {
+      provider: 'wompi',
+      displayName: 'Wompi',
+      client: {
+        publicKey: 'pub_test_x',
+        apiUrl: 'https://pasarela.example.com/v1',
+        encryptionKey: '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----',
+      },
+    };
+    const { calls, fetchFn } = fakeFetch(() => json(200, paymentConfig));
     const client = createApiClient(config, fetchFn);
-    await expect(client.getTokenizationKey()).resolves.toBe(pem);
-    expect(calls[0].url).toBe('/api/v1/payments/tokenization-key');
+    await expect(client.getPaymentConfig()).resolves.toEqual(paymentConfig);
+    expect(calls[0].url).toBe('/api/v1/payments/config');
     expect(calls[0].init?.method ?? 'GET').toBe('GET');
     expect(calls[0].init?.body).toBeUndefined();
   });
@@ -168,7 +176,7 @@ describe('api client', () => {
     await client.getTransaction('t1');
     await client.quote({ productId: 'p', quantity: 1, cityCode: 'c' });
     await client.createTransaction({} as never, 'k1');
-    await client.getTokenizationKey();
+    await client.getPaymentConfig();
     expect(REQUEST_TIMEOUT_MS).toBe(15_000);
     expect(timeout).toHaveBeenCalledTimes(5);
     expect(timeout).toHaveBeenCalledWith(15_000);

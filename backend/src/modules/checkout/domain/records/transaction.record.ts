@@ -4,7 +4,7 @@ import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.
 export interface TransactionRecord extends Omit<NewTransaction, 'createdAt'> {
   status: TransactionStatus;
   statusMessage: string | null;
-  wompiTransactionId: string | null;
+  gatewayTransactionId: string | null;
   needsReview: boolean;
   createdAt: Date;
   updatedAt: Date;

@@ -2,6 +2,7 @@ import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FakeProductRepository } from '@test/fakes/fake-product-repository';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { SequenceIds } from '@test/fakes/sequence-ids';
@@ -50,7 +51,11 @@ describe('CreateTransactionUseCase', () => {
   let gateway: FakePaymentGateway;
   let useCase: CreateTransactionUseCase;
 
-  function build(Transactions: typeof FakeTransactionRepository = FakeTransactionRepository) {
+  function build(
+    Transactions: typeof FakeTransactionRepository = FakeTransactionRepository,
+    others: FakePaymentGateway[] = [],
+    activeProvider = 'wompi',
+  ) {
     db = new InMemoryCheckoutDb(products);
     unitOfWork = new FakeUnitOfWork(db);
     const transactions = new Transactions(db);
@@ -58,7 +63,7 @@ describe('CreateTransactionUseCase', () => {
     const clock = new FixedClock('2026-12-13T15:00:00Z');
     useCase = new CreateTransactionUseCase(
       new FakeProductRepository(db),
-      gateway,
+      new FakePaymentGatewayRegistry([gateway, ...others], activeProvider),
       transactions,
       unitOfWork,
       new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
@@ -181,6 +186,22 @@ describe('CreateTransactionUseCase', () => {
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
   });
 
+  it('create charges with the active gateway and records its provider', async () => {
+    const active = new FakePaymentGateway('fake-a', 'Fake A');
+    active.chargeResult = ok({
+      id: 'fake-a-1',
+      reference: 'PC-000001-000001',
+      status: 'PENDING',
+      statusMessage: null,
+    });
+    build(FakeTransactionRepository, [active], 'fake-a');
+    const result = await run();
+    expect(active.chargeCalls).toHaveLength(1);
+    expect(gateway.chargeCalls).toHaveLength(0);
+    expect(result.ok && result.value.transaction.paymentProvider).toBe('fake-a');
+    expect(result.ok && result.value.transaction.gatewayTransactionId).toBe('fake-a-1');
+  });
+
   it('create sends the integrity inputs to the gateway', async () => {
     await run();
     expect(gateway.chargeCalls[0]).toMatchObject({
@@ -236,6 +257,7 @@ describe('CreateTransactionUseCase', () => {
         cardBrand: 'VISA',
         cardLast4: '4242',
         installments: 1,
+        paymentProvider: 'wompi',
         reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
         createdAt: new Date('2026-12-13T15:00:00Z'),
       });

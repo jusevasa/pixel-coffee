@@ -6,17 +6,17 @@ import {
   GetAcceptanceTokensPort,
 } from '@/modules/payments/application/ports/in/get-acceptance-tokens.port';
 import {
-  GET_TOKENIZATION_KEY_PORT,
-  GetTokenizationKeyPort,
-} from '@/modules/payments/application/ports/in/get-tokenization-key.port';
+  GET_PAYMENT_CONFIG_PORT,
+  GetPaymentConfigPort,
+} from '@/modules/payments/application/ports/in/get-payment-config.port';
 import { AcceptanceTokensResponseDto } from '@/modules/payments/presentation/dto/acceptance-tokens.response.dto';
-import { TokenizationKeyResponseDto } from '@/modules/payments/presentation/dto/tokenization-key.response.dto';
+import { PaymentConfigResponseDto } from '@/modules/payments/presentation/dto/payment-config.response.dto';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
 
 const MINUTE_IN_MS = 60_000;
 const ACCEPTANCE_TOKENS_LIMIT_PER_MINUTE = 20;
-const TOKENIZATION_KEY_LIMIT_PER_MINUTE = 20;
+const PAYMENT_CONFIG_LIMIT_PER_MINUTE = 20;
 
 @ApiTags('payments')
 @Controller('payments')
@@ -24,7 +24,7 @@ export class PaymentsController {
   constructor(
     @Inject(GET_ACCEPTANCE_TOKENS_PORT)
     private readonly getAcceptanceTokens: GetAcceptanceTokensPort,
-    @Inject(GET_TOKENIZATION_KEY_PORT) private readonly getTokenizationKey: GetTokenizationKeyPort,
+    @Inject(GET_PAYMENT_CONFIG_PORT) private readonly getPaymentConfig: GetPaymentConfigPort,
   ) {}
 
   @Get('acceptance-tokens')
@@ -42,13 +42,16 @@ export class PaymentsController {
     };
   }
 
-  @Get('tokenization-key')
-  @Throttle({ default: { limit: TOKENIZATION_KEY_LIMIT_PER_MINUTE, ttl: MINUTE_IN_MS } })
-  @ApiOkResponse({ type: TokenizationKeyResponseDto })
+  @Get('config')
+  @Throttle({ default: { limit: PAYMENT_CONFIG_LIMIT_PER_MINUTE, ttl: MINUTE_IN_MS } })
+  @ApiOkResponse({
+    description: 'Pasarela activa y la configuración pública que su tokenización necesita',
+    type: PaymentConfigResponseDto,
+  })
   @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   @ApiResponse({ status: 502, type: ApiErrorResponse })
-  async tokenizationKey(): Promise<TokenizationKeyResponseDto> {
-    const publicKey = unwrapResult(await this.getTokenizationKey.execute());
-    return { publicKey };
+  async paymentConfig(): Promise<PaymentConfigResponseDto> {
+    const config = unwrapResult(await this.getPaymentConfig.execute());
+    return { provider: config.provider, displayName: config.displayName, client: config.client };
   }
 }

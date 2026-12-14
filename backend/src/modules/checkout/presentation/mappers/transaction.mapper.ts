@@ -39,7 +39,7 @@ export class TransactionMapper {
         status: delivery.status,
       },
       assignedCopies: details.assignedCopies,
-      wompiTransactionId: t.wompiTransactionId,
+      gatewayTransactionId: t.gatewayTransactionId,
       reservationExpiresAt: t.reservationExpiresAt.toISOString(),
       createdAt: t.createdAt.toISOString(),
       finalizedAt: t.finalizedAt ? t.finalizedAt.toISOString() : null,

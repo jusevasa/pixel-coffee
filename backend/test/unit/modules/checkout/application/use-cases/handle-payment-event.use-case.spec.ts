@@ -2,6 +2,7 @@ import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
@@ -23,7 +24,7 @@ const approved: GatewayTransaction = {
 
 const event: PaymentEvent = {
   reference: REFERENCE,
-  wompiTransactionId: 'wompi-1',
+  gatewayTransactionId: 'wompi-1',
   status: 'APPROVED',
   statusMessage: null,
 };
@@ -32,6 +33,8 @@ describe('HandlePaymentEventUseCase', () => {
   let db: InMemoryCheckoutDb;
   let unitOfWork: FakeUnitOfWork;
   let gateway: FakePaymentGateway;
+  let transactions: FakeTransactionRepository;
+  let finalize: FinalizeTransactionUseCase;
   let useCase: HandlePaymentEventUseCase;
   let transactionId: string;
 
@@ -39,13 +42,14 @@ describe('HandlePaymentEventUseCase', () => {
     const product = buildProduct({ stock: 6, nextCopyNumber: 4, editionSize: 10 });
     db = new InMemoryCheckoutDb([product]);
     unitOfWork = new FakeUnitOfWork(db);
-    const transactions = new FakeTransactionRepository(db);
+    transactions = new FakeTransactionRepository(db);
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T10:00:00.000Z');
+    finalize = new FinalizeTransactionUseCase(transactions, unitOfWork, clock);
     useCase = new HandlePaymentEventUseCase(
       transactions,
-      gateway,
-      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
+      new FakePaymentGatewayRegistry([gateway]),
+      finalize,
     );
     const seeded = await unitOfWork.run(async (repos) => {
       const customer = await repos.customers.upsert(
@@ -91,8 +95,39 @@ describe('HandlePaymentEventUseCase', () => {
 
   it('payment event for a reference unknown locally returns ok and changes nothing', async () => {
     gateway.lookups.set('wompi-1', ok({ ...approved, reference: 'OTHER-1' }));
+    const lookup = jest.spyOn(gateway, 'findById');
+    const result = await useCase.execute({ ...event, reference: 'OTHER-1' });
+    expect(result.ok).toBe(true);
+    expect(statusOf()).toBe('PENDING');
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it('payment event ignores a gateway record that belongs to another reference', async () => {
+    gateway.lookups.set('wompi-1', ok({ ...approved, reference: 'OTHER-1' }));
     const result = await useCase.execute(event);
     expect(result.ok).toBe(true);
+    expect(statusOf()).toBe('PENDING');
+  });
+
+  it('payment event asks the gateway that charged the transaction', async () => {
+    const active = new FakePaymentGateway('fake-a', 'Fake A');
+    gateway.lookups.set('wompi-1', ok(approved));
+    const activeLookup = jest.spyOn(active, 'findById');
+    const registry = new FakePaymentGatewayRegistry([active, gateway], 'fake-a');
+    const result = await new HandlePaymentEventUseCase(transactions, registry, finalize).execute(
+      event,
+    );
+    expect(result.ok).toBe(true);
+    expect(statusOf()).toBe('APPROVED');
+    expect(activeLookup).not.toHaveBeenCalled();
+  });
+
+  it('payment event returns GatewayUnavailable when the charging gateway is not registered', async () => {
+    const registry = new FakePaymentGatewayRegistry([new FakePaymentGateway('fake-a', 'Fake A')]);
+    const result = await new HandlePaymentEventUseCase(transactions, registry, finalize).execute(
+      event,
+    );
+    expect(!result.ok && result.error.kind).toBe('GatewayUnavailable');
     expect(statusOf()).toBe('PENDING');
   });
 

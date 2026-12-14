@@ -13,9 +13,9 @@ import {
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import {
-  PAYMENT_GATEWAY,
-  PaymentGateway,
-} from '@/modules/payments/application/ports/out/payment-gateway.port';
+  PAYMENT_GATEWAY_REGISTRY,
+  PaymentGatewayRegistry,
+} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 
 const MIN_AGE_IN_MS = 30_000;
 const BATCH_LIMIT = 50;
@@ -28,7 +28,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
 
   constructor(
     @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
   ) {}
 
@@ -55,7 +55,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
   }
 
   private async decide(transaction: TransactionRecord, now: Date): Promise<Step> {
-    const found = await lookupGatewayTransaction(this.gateway, transaction);
+    const found = await lookupGatewayTransaction(this.registry, transaction);
     if (!found.ok) return 'skipped';
     const gatewayResult = found.value;
     if (gatewayResult && gatewayResult.status !== 'PENDING') {

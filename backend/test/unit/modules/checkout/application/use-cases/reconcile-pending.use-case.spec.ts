@@ -3,6 +3,7 @@ import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
@@ -38,7 +39,7 @@ describe('ReconcilePendingUseCase', () => {
     clock = new FixedClock('2026-12-13T10:00:00.000Z');
     useCase = new ReconcilePendingUseCase(
       transactions,
-      gateway,
+      new FakePaymentGatewayRegistry([gateway]),
       new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
     );
     const seeded = await unitOfWork.run(async (repos) => {
@@ -78,7 +79,7 @@ describe('ReconcilePendingUseCase', () => {
       await repos.transactions.update(
         transactionId,
         ['PENDING'],
-        { wompiTransactionId: 'wompi-1' },
+        { gatewayTransactionId: 'wompi-1' },
         clock.now(),
       );
       return ok(undefined);

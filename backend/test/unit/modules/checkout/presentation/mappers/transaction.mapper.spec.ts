@@ -17,7 +17,7 @@ function details(): TransactionDetails {
       ...created,
       status: 'APPROVED',
       statusMessage: null,
-      wompiTransactionId: 'wompi-1',
+      gatewayTransactionId: 'gw-1',
       needsReview: false,
       updatedAt: created.createdAt,
       finalizedAt: new Date('2026-12-13T10:05:00.000Z'),
@@ -78,6 +78,7 @@ describe('TransactionMapper', () => {
       'customer',
       'delivery',
       'finalizedAt',
+      'gatewayTransactionId',
       'id',
       'needsReview',
       'product',
@@ -86,7 +87,6 @@ describe('TransactionMapper', () => {
       'reservationExpiresAt',
       'status',
       'statusMessage',
-      'wompiTransactionId',
     ]);
   });
 });

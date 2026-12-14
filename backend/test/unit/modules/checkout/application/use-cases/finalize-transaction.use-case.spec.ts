@@ -78,7 +78,7 @@ describe('FinalizeTransactionUseCase', () => {
     if (!result.ok) return;
     expect(result.value.transaction.status).toBe('APPROVED');
     expect(result.value.transaction.statusMessage).toBe('Aprobada');
-    expect(result.value.transaction.wompiTransactionId).toBe('wompi-1');
+    expect(result.value.transaction.gatewayTransactionId).toBe('wompi-1');
     expect(result.value.transaction.finalizedAt).toEqual(new Date(CLOCK_START));
     expect(result.value.assignedCopies).toEqual([4]);
     expect(result.value.delivery.status).toBe('ASSIGNED');
@@ -174,7 +174,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.transaction.status).toBe('PENDING');
-    expect(result.value.transaction.wompiTransactionId).toBe('wompi-1');
+    expect(result.value.transaction.gatewayTransactionId).toBe('wompi-1');
     expect(result.value.transaction.finalizedAt).toBeNull();
     expect(stock()).toBe(6);
     expect(result.value.delivery.status).toBe('PENDING');
