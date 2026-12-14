@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 </script>
 
 <template>
-  <main class="mx-auto grid max-w-[960px] gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8">
+  <main class="mx-auto grid max-w-240 gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8">
     <div role="status" aria-busy="true" class="contents">
       <span class="sr-only">Cargando obra…</span>
       <div class="flex h-6 items-center md:col-span-2">

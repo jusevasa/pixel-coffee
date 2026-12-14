@@ -107,7 +107,7 @@ async function pay() {
   <NotFoundView v-if="store.state.catalog.notFound" />
   <main
     v-else-if="product"
-    class="mx-auto grid max-w-[960px] gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8"
+    class="mx-auto grid max-w-240 gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8"
   >
     <div class="md:col-span-2">
       <RouterLink to="/" class="font-pixel text-xs uppercase">‹ Colección</RouterLink>
@@ -141,7 +141,7 @@ async function pay() {
     <PaymentDetailsDialog v-if="isCurrent && store.state.ui.detailsOpen" />
     <SummarySheet v-if="isCurrent && store.state.checkout.step === 'summary'" />
   </main>
-  <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-[960px] flex-col items-start gap-3 p-4">
+  <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-240 flex-col items-start gap-3 p-4">
     <p>{{ store.state.catalog.error }}</p>
     <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
   </main>

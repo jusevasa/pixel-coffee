@@ -23,7 +23,7 @@ onBeforeUnmount(() => controller?.abort());
 </script>
 
 <template>
-  <main class="mx-auto max-w-[960px] p-4">
+  <main class="mx-auto max-w-240 p-4">
     <h1 class="font-pixel text-2xl uppercase">Ilustraciones curiosas de café</h1>
     <p class="mt-2 text-sm">Láminas numeradas en ediciones limitadas. Envío a toda Colombia.</p>
     <div v-if="listed" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">

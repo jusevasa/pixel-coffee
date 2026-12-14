@@ -44,7 +44,7 @@ function editDetails() {
     aria-label="Resumen"
     class="fixed inset-0 z-40 overflow-x-hidden overflow-y-auto bg-coffee"
   >
-    <div class="mx-auto flex max-w-[480px] flex-col gap-1 px-4 pt-4 pb-6 text-paper">
+    <div class="mx-auto flex max-w-120 flex-col gap-1 px-4 pt-4 pb-6 text-paper">
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -60,7 +60,7 @@ function editDetails() {
       <h2 class="font-pixel text-base uppercase">Resumen</h2>
       <p class="text-xs opacity-80">Revisa antes de pagar. Aún no se ha cobrado nada.</p>
     </div>
-    <div class="mx-auto min-h-[calc(100%-7rem)] max-w-[480px] border-2 border-border bg-paper p-4 pb-40 text-coffee shadow-hard md:mb-8 md:min-h-0 md:pb-4">
+    <div class="mx-auto min-h-[calc(100%-7rem)] max-w-120 border-2 border-border bg-paper p-4 pb-40 text-coffee shadow-hard md:mb-8 md:min-h-0 md:pb-4">
       <div class="flex items-center gap-3">
         <img
           v-if="product"
@@ -113,7 +113,7 @@ function editDetails() {
         {{ error }}
       </p>
     </div>
-    <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:mx-auto md:mb-8 md:max-w-[480px] md:border-0 md:bg-transparent md:p-0">
+    <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:mx-auto md:mb-8 md:max-w-120 md:border-0 md:bg-transparent md:p-0">
       <Button type="button" size="lg" class="w-full" data-testid="summary-pay" :disabled="paying" @click="pay">
         {{ paying ? 'Procesando…' : `Pagar ${formatCop(quote.totalInCents)}` }}
       </Button>
