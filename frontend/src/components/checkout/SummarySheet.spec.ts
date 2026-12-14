@@ -106,7 +106,7 @@ describe('SummarySheet', () => {
     await wrapper.get('[data-testid="summary-pay"]').trigger('click');
     await flushPromises();
     expect(api.createTransaction).toHaveBeenCalledTimes(1);
-    expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1'));
   });
 
   it('shows Procesando and disables the button while paying', async () => {

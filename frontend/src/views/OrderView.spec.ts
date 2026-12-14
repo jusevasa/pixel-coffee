@@ -120,7 +120,7 @@ describe('OrderView', () => {
     await flushPromises();
     expect(store.state.ui.pendingNotice).toBe('La copia #4 es tuya. Ahora quedan 6');
     expect(store.state.payment.transactionId).toBeNull();
-    expect(router.currentRoute.value.fullPath).toBe('/obras/aurora');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
   });
 
   it('back to the store from a non approved order queues no notice', async () => {
@@ -131,7 +131,7 @@ describe('OrderView', () => {
     await vi.dynamicImportSettled();
     await flushPromises();
     expect(store.state.ui.pendingNotice).toBeNull();
-    expect(router.currentRoute.value.fullPath).toBe('/obras/aurora');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
   });
 
   it('try another card reopens the card tab with delivery kept', async () => {
@@ -150,7 +150,7 @@ describe('OrderView', () => {
     await buttonByText(wrapper, 'Intentar con otra tarjeta').trigger('click');
     await vi.dynamicImportSettled();
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe('/obras/aurora');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
     expect(store.state.ui.detailsOpen).toBe(true);
     expect(store.state.ui.detailsTab).toBe('card');
     expect(store.state.checkout.step).toBe('details');
