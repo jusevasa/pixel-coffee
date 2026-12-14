@@ -60,6 +60,7 @@ async function requestQuote(ctx: Ctx, deps: StoreDeps): Promise<void> {
     commit('SET_STEP', 'summary');
     await dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
   } catch (error) {
+    commit('SET_STEP', 'details');
     commit('SET_QUOTE_ERROR', errorMessage(error));
   }
 }

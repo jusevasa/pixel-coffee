@@ -70,7 +70,7 @@ export interface CardState {
   submitted: boolean;
 }
 
-export type PaymentPolling = 'idle' | 'polling' | 'timeout';
+export type PaymentPolling = 'idle' | 'polling' | 'timeout' | 'error';
 export type PaymentBusy = 'tokenizing' | 'paying';
 
 export interface PaymentState {

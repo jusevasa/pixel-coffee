@@ -113,7 +113,7 @@ describe('checkout module', () => {
     const { store } = await ready({ api: fakeApi({ quote }) });
     await store.dispatch('checkout/updateDelivery', validDelivery);
     store.commit('payment/SET_CARD_TOKEN', token);
-    await store.dispatch('checkout/startDetails');
+    expect(store.state.checkout.step).toBe('product');
     await store.dispatch('checkout/goToSummary');
     expect(store.state.checkout.step).toBe('details');
     expect(store.state.checkout.quoteError).toBe('Sin stock');
