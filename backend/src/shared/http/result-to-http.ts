@@ -1,0 +1,13 @@
+import { AppError } from '../app-error';
+import { Result } from '../result';
+
+export class AppErrorException extends Error {
+  constructor(readonly error: AppError) {
+    super(error.message);
+  }
+}
+
+export function unwrapResult<T>(result: Result<T, AppError>): T {
+  if (result.ok) return result.value;
+  throw new AppErrorException(result.error);
+}
