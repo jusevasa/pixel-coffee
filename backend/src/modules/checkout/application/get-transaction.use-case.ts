@@ -4,6 +4,7 @@ import { Result, err, ok } from '../../../shared/result';
 import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
 import { CHECKOUT_STORE, CheckoutStore, TransactionDetails } from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
+import { lookupGatewayTransaction } from './gateway-lookup';
 
 @Injectable()
 export class GetTransactionUseCase {
@@ -24,9 +25,7 @@ export class GetTransactionUseCase {
 
   private async sync(details: TransactionDetails): Promise<Result<TransactionDetails, AppError>> {
     const { id, reference, wompiTransactionId } = details.transaction;
-    const found = wompiTransactionId
-      ? await this.gateway.findById(wompiTransactionId)
-      : await this.gateway.findByReference(reference);
+    const found = await lookupGatewayTransaction(this.gateway, { reference, wompiTransactionId });
     if (!found.ok) {
       this.logger.warn(`Gateway lookup failed for ${reference}: ${found.error.kind}`);
       return ok(details);

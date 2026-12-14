@@ -8,16 +8,20 @@ import { CreateTransactionUseCase } from './application/create-transaction.use-c
 import { FinalizeTransactionUseCase } from './application/finalize-transaction.use-case';
 import { GetDeliveryOptionsUseCase } from './application/get-delivery-options.use-case';
 import { GetTransactionUseCase } from './application/get-transaction.use-case';
+import { HandlePaymentEventUseCase } from './application/handle-payment-event.use-case';
 import { QuoteTransactionUseCase } from './application/quote-transaction.use-case';
+import { ReconcilePendingUseCase } from './application/reconcile-pending.use-case';
 import {
   AssignedCopyOrmEntity,
   CustomerOrmEntity,
   DeliveryOrmEntity,
   TransactionOrmEntity,
 } from './infrastructure/orm-entities';
+import { ReconciliationJob } from './infrastructure/reconciliation.job';
 import { TypeOrmCheckoutStore } from './infrastructure/typeorm-checkout.store';
 import { DeliveryController } from './interface/delivery.controller';
 import { TransactionsController } from './interface/transactions.controller';
+import { WebhooksController } from './interface/webhooks.controller';
 
 @Module({
   imports: [
@@ -31,7 +35,7 @@ import { TransactionsController } from './interface/transactions.controller';
     CatalogModule,
     PaymentsModule,
   ],
-  controllers: [DeliveryController, TransactionsController],
+  controllers: [DeliveryController, TransactionsController, WebhooksController],
   providers: [
     { provide: CHECKOUT_STORE, useClass: TypeOrmCheckoutStore },
     GetDeliveryOptionsUseCase,
@@ -39,6 +43,9 @@ import { TransactionsController } from './interface/transactions.controller';
     QuoteTransactionUseCase,
     CreateTransactionUseCase,
     GetTransactionUseCase,
+    ReconcilePendingUseCase,
+    HandlePaymentEventUseCase,
+    ReconciliationJob,
   ],
 })
 export class CheckoutModule {}
