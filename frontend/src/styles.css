@@ -3,6 +3,7 @@
 @import "@fontsource/silkscreen/400.css";
 @import "@fontsource/silkscreen/700.css";
 @import "@fontsource-variable/inter";
+@import "vue-sonner/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
