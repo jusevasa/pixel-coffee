@@ -55,6 +55,17 @@ describe('loadConfig', () => {
     ).toBe(true);
   });
 
+  it('rejects an unknown PAYMENT_PROVIDER', () => {
+    expect(() => loadConfig({ ...base, PAYMENT_PROVIDER: 'paypal' })).toThrow(
+      'PAYMENT_PROVIDER must be one of: wompi',
+    );
+  });
+
+  it('defaults PAYMENT_PROVIDER to wompi', () => {
+    expect(loadConfig(base).paymentProvider).toBe('wompi');
+    expect(loadConfig({ ...base, PAYMENT_PROVIDER: 'wompi' }).paymentProvider).toBe('wompi');
+  });
+
   it('treats an empty ORIGIN_VERIFY_SECRET as absent', () => {
     expect(loadConfig({ ...base, ORIGIN_VERIFY_SECRET: '' }).originVerifySecret).toBeNull();
     expect(loadConfig(base).originVerifySecret).toBeNull();

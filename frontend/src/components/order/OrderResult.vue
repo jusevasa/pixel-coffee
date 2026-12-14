@@ -154,9 +154,9 @@ async function retryWithNewCard() {
           <dt class="shrink-0">Pedido</dt>
           <dd class="min-w-0 break-all">{{ transaction?.reference }}</dd>
         </div>
-        <div v-if="transaction?.wompiTransactionId" class="flex justify-between gap-3">
-          <dt class="shrink-0">Ref. Wompi</dt>
-          <dd class="min-w-0 break-all">{{ transaction.wompiTransactionId }}</dd>
+        <div v-if="transaction?.gatewayTransactionId" class="flex justify-between gap-3">
+          <dt class="shrink-0">Ref. de pago</dt>
+          <dd class="min-w-0 break-all">{{ transaction.gatewayTransactionId }}</dd>
         </div>
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Entrega</dt>

@@ -1,4 +1,5 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
 import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
@@ -7,24 +8,31 @@ import { err, ok } from '@/shared/result';
 
 const tokens = {
   acceptanceToken: 'acc_tok',
-  acceptancePermalink: 'https://wompi.test/acc.pdf',
+  acceptancePermalink: 'https://pasarela.example.com/acc.pdf',
   personalAuthToken: 'per_tok',
-  personalAuthPermalink: 'https://wompi.test/per.pdf',
+  personalAuthPermalink: 'https://pasarela.example.com/per.pdf',
 };
 
-const pem = '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----';
+const client = {
+  publicKey: 'pub_test_fake',
+  apiUrl: 'https://pasarela.example.com/v1',
+  encryptionKey: '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----',
+};
+
+async function appWith(gateway: FakePaymentGateway): Promise<NestExpressApplication> {
+  return (await createTestApp({
+    providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+  })) as NestExpressApplication;
+}
 
 describe('payments', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const gateway = {
-      getAcceptanceTokens: () => Promise.resolve(ok(tokens)),
-      getTokenizationKey: () => Promise.resolve(ok(pem)),
-    };
-    app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
-    })) as NestExpressApplication;
+    const gateway = new FakePaymentGateway();
+    gateway.tokens = ok(tokens);
+    gateway.clientConfig = ok(client);
+    app = await appWith(gateway);
   });
 
   afterAll(async () => {
@@ -37,31 +45,34 @@ describe('payments', () => {
     expect(res.body).toEqual(tokens);
   });
 
-  it('GET /api/v1/payments/tokenization-key returns the public key', async () => {
-    const res = await request(app.getHttpServer()).get('/api/v1/payments/tokenization-key');
+  it('returns the public payment config', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/config');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ publicKey: pem });
+    expect(res.body).toEqual({ provider: 'wompi', displayName: 'Wompi', client });
+  });
+
+  it('no longer serves the tokenization key route', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/tokenization-key');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
   });
 });
 
-describe('payments tokenization key failure', () => {
+describe('payments config failure', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const gateway = {
-      getTokenizationKey: () => Promise.resolve(err(AppErrors.gatewayUnavailable())),
-    };
-    app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
-    })) as NestExpressApplication;
+    const gateway = new FakePaymentGateway();
+    gateway.clientConfig = err(AppErrors.gatewayUnavailable());
+    app = await appWith(gateway);
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('GET /api/v1/payments/tokenization-key returns 502 with the error envelope', async () => {
-    const res = await request(app.getHttpServer()).get('/api/v1/payments/tokenization-key');
+  it('GET /api/v1/payments/config returns 502 with the error envelope', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/payments/config');
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('GATEWAY_UNAVAILABLE');
   });
@@ -71,23 +82,26 @@ describe('payments throttle', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const gateway = { getAcceptanceTokens: () => Promise.resolve(ok(tokens)) };
-    app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
-    })) as NestExpressApplication;
+    const gateway = new FakePaymentGateway();
+    gateway.tokens = ok(tokens);
+    gateway.clientConfig = ok(client);
+    app = await appWith(gateway);
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('the twenty-first GET in a minute returns 429 RATE_LIMITED', async () => {
-    const send = () => request(app.getHttpServer()).get('/api/v1/payments/acceptance-tokens');
-    for (let i = 0; i < 20; i += 1) {
-      expect((await send()).status).toBe(200);
-    }
-    const res = await send();
-    expect(res.status).toBe(429);
-    expect(res.body.error.code).toBe('RATE_LIMITED');
-  });
+  it.each(['/api/v1/payments/acceptance-tokens', '/api/v1/payments/config'])(
+    'the twenty-first GET %s in a minute returns 429 RATE_LIMITED',
+    async (path) => {
+      const send = () => request(app.getHttpServer()).get(path);
+      for (let i = 0; i < 20; i += 1) {
+        expect((await send()).status).toBe(200);
+      }
+      const res = await send();
+      expect(res.status).toBe(429);
+      expect(res.body.error.code).toBe('RATE_LIMITED');
+    },
+  );
 });

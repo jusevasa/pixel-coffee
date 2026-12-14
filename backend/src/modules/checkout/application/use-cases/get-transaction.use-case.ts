@@ -11,9 +11,9 @@ import {
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import {
-  PAYMENT_GATEWAY,
-  PaymentGateway,
-} from '@/modules/payments/application/ports/out/payment-gateway.port';
+  PAYMENT_GATEWAY_REGISTRY,
+  PaymentGatewayRegistry,
+} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
@@ -25,7 +25,7 @@ export class GetTransactionUseCase implements GetTransactionPort {
 
   constructor(
     @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
   ) {}
 
@@ -37,8 +37,8 @@ export class GetTransactionUseCase implements GetTransactionPort {
   }
 
   private async sync(details: TransactionDetails): Promise<Result<TransactionDetails, AppError>> {
-    const { id, reference, wompiTransactionId } = details.transaction;
-    const found = await lookupGatewayTransaction(this.gateway, { reference, wompiTransactionId });
+    const { id, reference } = details.transaction;
+    const found = await lookupGatewayTransaction(this.registry, details.transaction);
     if (!found.ok) {
       this.logger.warn(`Gateway lookup failed for ${reference}: ${found.error.kind}`);
       return ok(details);

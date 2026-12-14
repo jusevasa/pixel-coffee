@@ -44,10 +44,11 @@ import { priceOrder } from '@/modules/checkout/domain/pricing';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import {
-  PAYMENT_GATEWAY,
-  PaymentGateway,
-} from '@/modules/payments/application/ports/out/payment-gateway.port';
+  PAYMENT_GATEWAY_REGISTRY,
+  PaymentGatewayRegistry,
+} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { CLOCK, Clock } from '@/shared/clock.port';
@@ -78,7 +79,7 @@ interface Placed {
 export class CreateTransactionUseCase implements CreateTransactionPort {
   constructor(
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
@@ -140,14 +141,15 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
       quantity: valid.quantity,
       city: valid.city,
     });
-    const placed = await this.reserve(key, hash, valid, product, amounts);
+    const gateway = this.registry.active();
+    const placed = await this.reserve(key, hash, valid, product, amounts, gateway.provider);
     if (!placed.ok) {
       const duplicate =
         placed.error.kind === 'Conflict' && placed.error.reason === 'DUPLICATE_IDEMPOTENCY_KEY';
       if (duplicate && mayRetry) return this.place(input, key, valid, hash, false);
       return placed;
     }
-    return this.charge(input, valid, placed.value);
+    return this.charge(gateway, input, valid, placed.value);
   }
 
   private async replay(
@@ -164,6 +166,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     valid: Valid,
     product: ProductRecord,
     amounts: OrderAmounts,
+    paymentProvider: string,
   ): Promise<Result<Placed, AppError>> {
     const now = this.clock.now();
     return this.unitOfWork.run(async (repos) => {
@@ -190,6 +193,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
         cardBrand: valid.brand,
         cardLast4: valid.last4,
         installments: valid.installments,
+        paymentProvider,
         reservationExpiresAt: new Date(now.getTime() + RESERVATION_MINUTES * 60_000),
         createdAt: now,
       });
@@ -211,11 +215,12 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   }
 
   private async charge(
+    gateway: PaymentGateway,
     input: CreateTransactionInput,
     valid: Valid,
     placed: Placed,
   ): Promise<Result<TransactionDetails, AppError>> {
-    const charged = await this.gateway.charge({
+    const charged = await gateway.charge({
       reference: placed.reference,
       amountInCents: placed.amounts.totalInCents,
       customerEmail: valid.email,

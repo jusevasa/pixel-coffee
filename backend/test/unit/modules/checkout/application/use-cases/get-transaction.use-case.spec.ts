@@ -3,6 +3,7 @@ import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
@@ -23,20 +24,23 @@ const approved: GatewayTransaction = {
 
 describe('GetTransactionUseCase', () => {
   let gateway: FakePaymentGateway;
+  let transactions: FakeTransactionRepository;
+  let finalize: FinalizeTransactionUseCase;
   let useCase: GetTransactionUseCase;
   let transactionId: string;
 
-  async function seed(wompiTransactionId: string | null) {
+  async function seed(gatewayTransactionId: string | null) {
     const product = buildProduct({ stock: 6, nextCopyNumber: 4, editionSize: 10 });
     const db = new InMemoryCheckoutDb([product]);
-    const transactions = new FakeTransactionRepository(db);
+    transactions = new FakeTransactionRepository(db);
     const unitOfWork = new FakeUnitOfWork(db);
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T10:20:00.000Z');
+    finalize = new FinalizeTransactionUseCase(transactions, unitOfWork, clock);
     useCase = new GetTransactionUseCase(
       transactions,
-      gateway,
-      new FinalizeTransactionUseCase(transactions, unitOfWork, clock),
+      new FakePaymentGatewayRegistry([gateway]),
+      finalize,
     );
     const seeded = await unitOfWork.run(async (repos) => {
       const customer = await repos.customers.upsert(
@@ -49,11 +53,11 @@ describe('GetTransactionUseCase', () => {
       });
       await repos.transactions.insert(transaction);
       await repos.deliveries.insert(buildNewDelivery(transaction.id), clock.now());
-      if (wompiTransactionId) {
+      if (gatewayTransactionId) {
         await repos.transactions.update(
           transaction.id,
           ['PENDING'],
-          { wompiTransactionId },
+          { gatewayTransactionId },
           clock.now(),
         );
       }
@@ -76,7 +80,23 @@ describe('GetTransactionUseCase', () => {
     gateway.lookups.set(REFERENCE, ok(approved));
     const result = await useCase.execute(transactionId);
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
-    expect(result.ok && result.value.transaction.wompiTransactionId).toBe('wompi-1');
+    expect(result.ok && result.value.transaction.gatewayTransactionId).toBe('wompi-1');
+  });
+
+  it('looks the transaction up with the gateway that charged it', async () => {
+    await seed('wompi-1');
+    const active = new FakePaymentGateway('fake-a', 'Fake A');
+    const charging = new FakePaymentGateway('wompi', 'Wompi');
+    active.lookups.set('wompi-1', ok({ ...approved, status: 'DECLINED' }));
+    charging.lookups.set('wompi-1', ok(approved));
+    const activeLookup = jest.spyOn(active, 'findById');
+    const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
+    const result = await new GetTransactionUseCase(transactions, registry, finalize).execute(
+      transactionId,
+    );
+    expect(result.ok && result.value.transaction.status).toBe('APPROVED');
+    expect(result.ok && result.value.transaction.paymentProvider).toBe('wompi');
+    expect(activeLookup).not.toHaveBeenCalled();
   });
 
   it('get returns the current state when the gateway fails', async () => {

@@ -205,6 +205,22 @@ describe('transactions', () => {
     expect(res.body.delivery.status).toBe('ASSIGNED');
   });
 
+  it('GET returns gatewayTransactionId and no longer returns wompiTransactionId', async () => {
+    gateway.chargeResult = ok({
+      id: 'gw-1',
+      reference: 'PC-000001-3F9A1C',
+      status: 'APPROVED',
+      statusMessage: null,
+    });
+    const created = await post(randomUUID(), body(tintoId));
+    expect(created.body.gatewayTransactionId).toBe('gw-1');
+    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.gatewayTransactionId).toBe('gw-1');
+    expect(res.body).not.toHaveProperty('wompiTransactionId');
+    expect(res.body).not.toHaveProperty('paymentProvider');
+  });
+
   it('quote returns 19100000 for 2 Tinto espacial to BOG', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/transactions/quote')

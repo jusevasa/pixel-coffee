@@ -3,11 +3,13 @@ import {
   DEFAULT_DB_HOST,
   DEFAULT_DB_PORT,
   DEFAULT_MEDIA_BASE_URL,
+  DEFAULT_PAYMENT_PROVIDER,
   DEFAULT_PORT,
   DEFAULT_WOMPI_API_URL,
   NODE_ENVS,
 } from '@/config/config.constants';
 import { readDbSsl } from '@/config/db-ssl';
+import { PAYMENT_PROVIDERS } from '@/modules/payments/domain/payment-providers.constants';
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -49,6 +51,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const nodeEnv = NODE_ENVS.find((candidate) => candidate === nodeEnvValue);
   if (nodeEnv === undefined) problems.push(`NODE_ENV debe ser ${NODE_ENVS.join(', ')}`);
 
+  const paymentProviderValue = raw('PAYMENT_PROVIDER') ?? DEFAULT_PAYMENT_PROVIDER;
+  const paymentProvider = PAYMENT_PROVIDERS.find((candidate) => candidate === paymentProviderValue);
+  if (paymentProvider === undefined) {
+    problems.push(`PAYMENT_PROVIDER must be one of: ${PAYMENT_PROVIDERS.join(', ')}`);
+  }
+
   const config: AppConfig = {
     nodeEnv: nodeEnv ?? 'development',
     port: integer('PORT', DEFAULT_PORT),
@@ -61,6 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       ssl: dbSsl.ssl,
       sslCaPath: dbSsl.sslCaPath,
     },
+    paymentProvider: paymentProvider ?? DEFAULT_PAYMENT_PROVIDER,
     wompi: {
       apiUrl: text('WOMPI_API_URL', DEFAULT_WOMPI_API_URL),
       publicKey: text('WOMPI_PUBLIC_KEY'),

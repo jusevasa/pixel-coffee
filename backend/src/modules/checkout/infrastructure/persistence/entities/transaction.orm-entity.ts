@@ -48,8 +48,11 @@ export class TransactionOrmEntity {
   @Column('boolean', { name: 'needs_review' })
   needsReview!: boolean;
 
-  @Column('text', { name: 'wompi_transaction_id', nullable: true })
-  wompiTransactionId!: string | null;
+  @Column('text', { name: 'gateway_transaction_id', nullable: true })
+  gatewayTransactionId!: string | null;
+
+  @Column('text', { name: 'payment_provider' })
+  paymentProvider!: string;
 
   @Column('text', { name: 'status_message', nullable: true })
   statusMessage!: string | null;

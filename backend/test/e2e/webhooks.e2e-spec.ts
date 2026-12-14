@@ -151,6 +151,16 @@ describe('wompi webhook', () => {
     expect((await detail()).status).toBe('PENDING');
   });
 
+  it('answers 404 for an unknown provider', async () => {
+    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/webhooks/paypal')
+      .send(signedEvent(reference, 'APPROVED'));
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect((await detail()).status).toBe('PENDING');
+  });
+
   it('webhook for another event type returns 200 without touching anything', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/webhooks/wompi')

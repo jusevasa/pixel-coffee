@@ -66,7 +66,7 @@ async function applyGateway(
     await repos.transactions.update(
       current.id,
       ['PENDING'],
-      { wompiTransactionId: result.id },
+      { gatewayTransactionId: result.id },
       now,
     );
     return ok(undefined);
@@ -74,7 +74,7 @@ async function applyGateway(
   const patch: TransactionPatch = {
     status: result.status,
     statusMessage: result.statusMessage,
-    wompiTransactionId: result.id,
+    gatewayTransactionId: result.id,
     finalizedAt: now,
   };
   if (result.status === 'APPROVED') return approve(ctx, patch);

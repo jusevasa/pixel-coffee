@@ -14,19 +14,26 @@ export class FakePaymentGateway implements PaymentGateway {
     personalAuthToken: 'personal-token',
     personalAuthPermalink: 'https://example.com/personal',
   });
-  tokenizationKey: Result<string, AppError> = ok(
-    '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----',
-  );
+  clientConfig: Result<Record<string, string>, AppError> = ok({
+    publicKey: 'pub_test_fake',
+    apiUrl: 'https://pasarela.example.com/v1',
+    encryptionKey: '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----',
+  });
   chargeResult: Result<GatewayTransaction, AppError> = err(AppErrors.gatewayUnavailable());
   lookups = new Map<string, Result<GatewayTransaction | null, AppError>>();
   chargeCalls: ChargeRequest[] = [];
+
+  constructor(
+    readonly provider: string = 'wompi',
+    readonly displayName: string = 'Wompi',
+  ) {}
 
   getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {
     return Promise.resolve(this.tokens);
   }
 
-  getTokenizationKey(): Promise<Result<string, AppError>> {
-    return Promise.resolve(this.tokenizationKey);
+  getClientConfig(): Promise<Result<Record<string, string>, AppError>> {
+    return Promise.resolve(this.clientConfig);
   }
 
   charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>> {

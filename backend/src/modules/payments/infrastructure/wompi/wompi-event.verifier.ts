@@ -38,6 +38,8 @@ function sameChecksum(expected: string, received: string): boolean {
 
 @Injectable()
 export class WompiEventVerifier implements PaymentEventVerifier {
+  readonly provider = 'wompi';
+
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   verify(body: unknown, headerChecksum: string | undefined): Result<PaymentEvent | null, AppError> {
@@ -66,7 +68,7 @@ export class WompiEventVerifier implements PaymentEventVerifier {
     }
     return ok({
       reference,
-      wompiTransactionId: id,
+      gatewayTransactionId: id,
       status: status as GatewayStatus,
       statusMessage: typeof statusMessage === 'string' ? statusMessage : null,
     });

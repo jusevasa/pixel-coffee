@@ -232,51 +232,63 @@ describe('WompiPaymentGateway', () => {
     expect(calls).toHaveLength(2);
   });
 
-  describe('getTokenizationKey', () => {
+  it('declares its provider and display name', () => {
+    const { fetchFn } = fakeFetch(() => jsonResponse(200, {}));
+    const gateway = new WompiPaymentGateway(config, fetchFn);
+    expect(gateway.provider).toBe('wompi');
+    expect(gateway.displayName).toBe('Wompi');
+  });
+
+  describe('getClientConfig', () => {
     const pem = '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----';
     const keyBody = { data: { publicKey: pem } };
+    const clientConfig = {
+      publicKey: 'pub_x',
+      apiUrl: 'https://wompi.test/v1',
+      encryptionKey: pem,
+    };
     const HOUR_MS = 3_600_000;
 
-    it('getTokenizationKey returns the PEM and sends the public key', async () => {
+    it('getClientConfig returns the public key, the api url and the PEM encryption key', async () => {
       const { fetchFn, calls } = fakeFetch(() => jsonResponse(200, keyBody));
       const gateway = new WompiPaymentGateway(config, fetchFn);
 
-      const result = await gateway.getTokenizationKey();
+      const result = await gateway.getClientConfig();
 
-      expect(result).toEqual({ ok: true, value: pem });
+      expect(result).toEqual({ ok: true, value: clientConfig });
       expect(calls).toHaveLength(1);
       expect(calls[0].url).toBe('https://wompi.test/v1/tokens/keys/tokenization');
       expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer pub_x');
     });
 
-    it('getTokenizationKey caches the key for one hour', async () => {
+    it('getClientConfig caches the encryption key for one hour', async () => {
       let clock = 1_000;
       const { fetchFn, calls } = fakeFetch(() => jsonResponse(200, keyBody));
       const gateway = new WompiPaymentGateway(config, fetchFn, () => clock);
 
-      await gateway.getTokenizationKey();
+      await gateway.getClientConfig();
       clock += HOUR_MS - 1;
-      const cached = await gateway.getTokenizationKey();
+      const cached = await gateway.getClientConfig();
       expect(calls).toHaveLength(1);
-      expect(cached).toEqual({ ok: true, value: pem });
+      expect(cached).toEqual({ ok: true, value: clientConfig });
 
       clock += 1;
-      await gateway.getTokenizationKey();
+      await gateway.getClientConfig();
       expect(calls).toHaveLength(2);
     });
 
-    it('getTokenizationKey does not cache failures', async () => {
+    it('getClientConfig does not cache failures', async () => {
       let status = 503;
       const { fetchFn, calls } = fakeFetch(() => jsonResponse(status, keyBody));
       const gateway = new WompiPaymentGateway(config, fetchFn);
 
-      expect((await gateway.getTokenizationKey()).ok).toBe(false);
+      expect((await gateway.getClientConfig()).ok).toBe(false);
       status = 200;
-      expect((await gateway.getTokenizationKey()).ok).toBe(true);
+      expect((await gateway.getClientConfig()).ok).toBe(true);
       expect(calls).toHaveLength(2);
     });
 
-    it('getTokenizationKey rejects an unexpected shape with gatewayUnavailable', async () => {
+    it('getClientConfig rejects an unexpected key shape with gatewayUnavailable', async () => {
       const bodies = [
         { data: {} },
         { data: { publicKey: 42 } },
@@ -286,21 +298,21 @@ describe('WompiPaymentGateway', () => {
       for (const body of bodies) {
         const { fetchFn } = fakeFetch(() => jsonResponse(200, body));
         const gateway = new WompiPaymentGateway(config, fetchFn);
-        const result = await gateway.getTokenizationKey();
+        const result = await gateway.getClientConfig();
         expect(result.ok).toBe(false);
         expect(!result.ok && result.error.kind).toBe('GatewayUnavailable');
       }
     });
 
-    it('getTokenizationKey maps network errors and non-2xx to gatewayUnavailable', async () => {
+    it('getClientConfig maps network errors and non-2xx to gatewayUnavailable', async () => {
       const failing = new WompiPaymentGateway(config, (() =>
         Promise.reject(new TypeError('boom'))) as typeof fetch);
-      const network = await failing.getTokenizationKey();
+      const network = await failing.getClientConfig();
       expect(!network.ok && network.error.kind).toBe('GatewayUnavailable');
 
       for (const status of [401, 404, 422, 503]) {
         const { fetchFn } = fakeFetch(() => jsonResponse(status, {}));
-        const result = await new WompiPaymentGateway(config, fetchFn).getTokenizationKey();
+        const result = await new WompiPaymentGateway(config, fetchFn).getClientConfig();
         expect(!result.ok && result.error.kind).toBe('GatewayUnavailable');
       }
     });

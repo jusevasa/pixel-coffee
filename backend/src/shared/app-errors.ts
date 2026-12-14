@@ -14,7 +14,7 @@ export const AppErrors = {
     return { kind: 'IdempotencyConflict', message: 'Esta solicitud ya se usó con otros datos' };
   },
   paymentRejected(): AppError {
-    return { kind: 'PaymentRejected', message: 'Wompi rechazó la solicitud de pago' };
+    return { kind: 'PaymentRejected', message: 'La pasarela rechazó la solicitud de pago' };
   },
   gatewayUnavailable(): AppError {
     return {

@@ -13,6 +13,7 @@ export interface NewTransaction {
   cardBrand: CardBrand;
   cardLast4: string;
   installments: number;
+  paymentProvider: string;
   reservationExpiresAt: Date;
   createdAt: Date;
 }

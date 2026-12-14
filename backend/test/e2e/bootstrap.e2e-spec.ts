@@ -195,6 +195,25 @@ describe('bootstrap', () => {
     expect(json.body.components.schemas).toHaveProperty('DeliveryOptionsResponseDto');
   });
 
+  it('documents the payment routes without naming a gateway', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const json = await request(app.getHttpServer()).get('/api/docs-json');
+    const paths = Object.keys(json.body.paths as Record<string, unknown>);
+    expect(paths).toEqual(
+      expect.arrayContaining(['/api/v1/payments/config', '/api/v1/webhooks/{provider}']),
+    );
+    expect(paths).not.toContain('/api/v1/payments/tokenization-key');
+    const schemas = json.body.components.schemas;
+    expect(Object.keys(schemas.PaymentConfigResponseDto.properties).sort()).toEqual([
+      'client',
+      'displayName',
+      'provider',
+    ]);
+    expect(schemas.TransactionResponseDto.properties).toHaveProperty('gatewayTransactionId');
+    expect(schemas.TransactionResponseDto.properties).not.toHaveProperty('wompiTransactionId');
+    expect(JSON.stringify(json.body).toLowerCase()).not.toContain('wompi');
+  });
+
   it('serves every route under /api/v1', async () => {
     app = (await createTestApp()) as NestExpressApplication;
     const res = await request(app.getHttpServer()).get('/api/v1/health');

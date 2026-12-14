@@ -3,7 +3,7 @@ import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.
 export interface TransactionPatch {
   status?: TransactionStatus;
   statusMessage?: string | null;
-  wompiTransactionId?: string;
+  gatewayTransactionId?: string;
   needsReview?: boolean;
   finalizedAt?: Date | null;
 }

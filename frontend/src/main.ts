@@ -20,7 +20,7 @@ const config = loadConfig(import.meta.env);
 const api = createApiClient(config);
 const store = createAppStore({
   api,
-  wompi: createWompiClient(config, () => api.getTokenizationKey()),
+  wompi: createWompiClient(config, async () => (await api.getPaymentConfig()).client.encryptionKey),
   now: () => new Date(),
   newId: () => crypto.randomUUID(),
   storage: safeStorage(),

@@ -5,8 +5,10 @@ import { AppError } from '@/shared/app-error.types';
 import { Result } from '@/shared/result.types';
 
 export interface PaymentGateway {
+  readonly provider: string;
+  readonly displayName: string;
   getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>>;
-  getTokenizationKey(): Promise<Result<string, AppError>>;
+  getClientConfig(): Promise<Result<Record<string, string>, AppError>>;
   charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>>;
   findById(id: string): Promise<Result<GatewayTransaction | null, AppError>>;
   findByReference(reference: string): Promise<Result<GatewayTransaction | null, AppError>>;

@@ -8,7 +8,7 @@ import { GatewayTransaction } from '@/modules/payments/domain/gateway-transactio
 import { signIntegrity } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { err, map, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -37,9 +37,12 @@ function readString(source: Json | null, key: string): string | null {
 }
 
 export class WompiPaymentGateway implements PaymentGateway {
+  readonly provider = 'wompi';
+  readonly displayName = 'Wompi';
+
   private readonly logger = new Logger(WompiPaymentGateway.name);
 
-  private tokenizationKey: { value: string; expiresAt: number } | null = null;
+  private cachedTokenizationKey: { value: string; expiresAt: number } | null = null;
 
   constructor(
     private readonly config: AppConfig['wompi'],
@@ -47,21 +50,13 @@ export class WompiPaymentGateway implements PaymentGateway {
     private readonly now: () => number = Date.now,
   ) {}
 
-  async getTokenizationKey(): Promise<Result<string, AppError>> {
-    if (this.tokenizationKey !== null && this.now() < this.tokenizationKey.expiresAt) {
-      return ok(this.tokenizationKey.value);
-    }
-    const outcome = await this.send('GET', '/tokens/keys/tokenization', {
-      authorization: `Bearer ${this.config.publicKey}`,
-    });
-    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
-    const publicKey = readString(asRecord(asRecord(outcome.body)?.data), 'publicKey');
-    if (publicKey === null || !publicKey.startsWith(PEM_PUBLIC_KEY_HEADER)) {
-      this.logger.error('Wompi devolvió la llave de tokenización con forma inesperada');
-      return err(AppErrors.gatewayUnavailable());
-    }
-    this.tokenizationKey = { value: publicKey, expiresAt: this.now() + TOKENIZATION_KEY_TTL_MS };
-    return ok(publicKey);
+  async getClientConfig(): Promise<Result<Record<string, string>, AppError>> {
+    const encryptionKey = await this.tokenizationKey();
+    return map(encryptionKey, (key) => ({
+      publicKey: this.config.publicKey,
+      apiUrl: this.config.apiUrl,
+      encryptionKey: key,
+    }));
   }
 
   async getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {
@@ -136,6 +131,26 @@ export class WompiPaymentGateway implements PaymentGateway {
     if (!Array.isArray(list)) return err(AppErrors.gatewayUnavailable());
     if (list.length === 0) return ok(null);
     return this.toTransaction(asRecord(list[0]));
+  }
+
+  private async tokenizationKey(): Promise<Result<string, AppError>> {
+    if (this.cachedTokenizationKey !== null && this.now() < this.cachedTokenizationKey.expiresAt) {
+      return ok(this.cachedTokenizationKey.value);
+    }
+    const outcome = await this.send('GET', '/tokens/keys/tokenization', {
+      authorization: `Bearer ${this.config.publicKey}`,
+    });
+    if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
+    const publicKey = readString(asRecord(asRecord(outcome.body)?.data), 'publicKey');
+    if (publicKey === null || !publicKey.startsWith(PEM_PUBLIC_KEY_HEADER)) {
+      this.logger.error('Wompi devolvió la llave de tokenización con forma inesperada');
+      return err(AppErrors.gatewayUnavailable());
+    }
+    this.cachedTokenizationKey = {
+      value: publicKey,
+      expiresAt: this.now() + TOKENIZATION_KEY_TTL_MS,
+    };
+    return ok(publicKey);
   }
 
   private buildTokens(acceptance: Json | null, personal: Json | null): AcceptanceTokens | null {

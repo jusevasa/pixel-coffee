@@ -66,7 +66,7 @@ export class FakeTransactionRepository implements TransactionRepository {
       ...rest,
       status: 'PENDING',
       statusMessage: null,
-      wompiTransactionId: null,
+      gatewayTransactionId: null,
       needsReview: false,
       createdAt,
       updatedAt: createdAt,

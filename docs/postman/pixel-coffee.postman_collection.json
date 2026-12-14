@@ -174,7 +174,7 @@
       "response": []
     },
     {
-      "name": "Tokenization key",
+      "name": "Payment config",
       "event": [
         {
           "listen": "test",
@@ -182,10 +182,12 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 200', () => pm.response.to.have.status(200));",
-              "pm.test('returns the PEM public key to encrypt the card', () => {",
+              "pm.test('returns the active gateway and its public client config', () => {",
               "  const body = pm.response.json();",
-              "  pm.expect(body.publicKey).to.be.a('string');",
-              "  pm.expect(body.publicKey.startsWith('-----BEGIN PUBLIC KEY-----')).to.eql(true);",
+              "  pm.expect(body.provider).to.be.a('string').that.is.not.empty;",
+              "  pm.expect(body.displayName).to.be.a('string').that.is.not.empty;",
+              "  pm.expect(body.client).to.be.an('object');",
+              "  Object.values(body.client).forEach((value) => pm.expect(value).to.be.a('string'));",
               "});"
             ]
           }
@@ -195,9 +197,9 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/payments/tokenization-key",
+          "raw": "{{baseUrl}}/payments/config",
           "host": ["{{baseUrl}}"],
-          "path": ["payments", "tokenization-key"]
+          "path": ["payments", "config"]
         }
       },
       "response": []
@@ -327,6 +329,8 @@
               "  pm.expect(body.product).to.have.property('stock');",
               "  pm.expect(body.delivery.cityCode).to.eql('BOG');",
               "  pm.expect(body.assignedCopies).to.be.an('array');",
+              "  pm.expect(body).to.have.property('gatewayTransactionId');",
+              "  pm.expect(body).to.not.have.property('wompiTransactionId');",
               "});"
             ]
           }
@@ -383,9 +387,16 @@
           }
         },
         "url": {
-          "raw": "{{baseUrl}}/webhooks/wompi",
+          "raw": "{{baseUrl}}/webhooks/:provider",
           "host": ["{{baseUrl}}"],
-          "path": ["webhooks", "wompi"]
+          "path": ["webhooks", ":provider"],
+          "variable": [
+            {
+              "key": "provider",
+              "value": "wompi",
+              "description": "Pasarela que envía el evento"
+            }
+          ]
         }
       },
       "response": []

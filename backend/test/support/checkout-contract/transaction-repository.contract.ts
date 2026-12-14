@@ -62,7 +62,7 @@ export function describeTransactionRepositoryContract(
             ['PENDING'],
             {
               status: 'APPROVED',
-              wompiTransactionId: 'wompi-1',
+              gatewayTransactionId: 'gw-1',
               statusMessage: 'ok',
               needsReview: true,
               finalizedAt: later,
@@ -73,7 +73,7 @@ export function describeTransactionRepositoryContract(
       );
       expect(result.ok && result.value).toMatchObject({
         status: 'APPROVED',
-        wompiTransactionId: 'wompi-1',
+        gatewayTransactionId: 'gw-1',
         statusMessage: 'ok',
         needsReview: true,
         finalizedAt: later,
@@ -105,7 +105,8 @@ export function describeTransactionRepositoryContract(
         cardBrand: 'VISA',
         cardLast4: '4242',
         installments: 3,
-        wompiTransactionId: null,
+        gatewayTransactionId: null,
+        paymentProvider: 'wompi',
         needsReview: false,
         finalizedAt: null,
       });
