@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { checkFile } from './check-structure.mjs';
+
+test('flags a spec inside src', () => {
+  assert.deepEqual(checkFile('backend/src/a/b.spec.ts', ''), ['tests-in-src']);
+});
+
+test('flags the other test suffixes inside src', () => {
+  for (const name of ['a.int-spec.ts', 'a.test.ts', 'a.e2e.ts']) {
+    assert.deepEqual(checkFile(`frontend/src/${name}`, ''), ['tests-in-src']);
+  }
+});
+
+test('allows specs outside src', () => {
+  assert.deepEqual(checkFile('backend/test/a.spec.ts', ''), []);
+});
+
+test('flags a parent relative import', () => {
+  assert.deepEqual(checkFile('frontend/src/a/b.ts', "import { x } from '../c';"), [
+    'relative-parent-import',
+  ]);
+});
+
+test('flags a dynamic parent relative import', () => {
+  assert.deepEqual(checkFile('backend/test/a.ts', "const m = await import('../c');"), [
+    'relative-parent-import',
+  ]);
+});
+
+test('allows a same-directory import', () => {
+  assert.deepEqual(checkFile('frontend/src/a/b.ts', "import { x } from './c';"), []);
+});
+
+test('allows a same-directory vue import', () => {
+  assert.deepEqual(checkFile('frontend/src/a/b.ts', "import C from './c.vue';"), []);
+});
+
+test('flags an import into a subfolder', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', "import { x } from './sub/c';"), [
+    'relative-subfolder-import',
+  ]);
+});
+
+test('flags a dynamic import into a subfolder', () => {
+  assert.deepEqual(checkFile('frontend/tests/a.ts', "const m = import('./sub/c');"), [
+    'relative-subfolder-import',
+  ]);
+});
+
+test('import rules do not apply outside their folders', () => {
+  assert.deepEqual(checkFile('media/a.ts', "import { x } from '../c';"), []);
+});
+
+test('flags two exported classes', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', 'export class A {}\nexport class B {}'), [
+    'one-class-per-file',
+  ]);
+});
+
+test('counts abstract classes', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', 'export abstract class A {}\nexport class B {}'), [
+    'one-class-per-file',
+  ]);
+});
+
+test('allows a single exported class', () => {
+  assert.deepEqual(checkFile('backend/src/a.ts', 'export class A {}\nclass B {}'), []);
+});
+
+test('ignores shadcn ui components for the class rule', () => {
+  assert.deepEqual(
+    checkFile('frontend/src/components/ui/x/index.ts', 'export class A {}\nexport class B {}'),
+    [],
+  );
+});
+
+test('flags a switch statement in a vue file', () => {
+  assert.deepEqual(checkFile('frontend/src/a.vue', 'switch (x) {}'), ['no-switch']);
+});
+
+test('switch and classes are allowed outside src', () => {
+  assert.deepEqual(
+    checkFile('backend/test/a.ts', 'switch (x) {}\nexport class A {}\nexport class B {}'),
+    [],
+  );
+});
+
+test('reports every broken rule in rule order', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/a.ts',
+      "import { x } from '../c';\nimport { y } from './sub/d';\nswitch (x) {}",
+    ),
+    ['relative-parent-import', 'relative-subfolder-import', 'no-switch'],
+  );
+});
+
+test('excluded folders are never checked', () => {
+  assert.deepEqual(checkFile('backend/node_modules/x/src/a.spec.ts', ''), []);
+  assert.deepEqual(checkFile('frontend/dist/src/a.ts', 'switch (x) {}'), []);
+  assert.deepEqual(checkFile('backend/coverage/src/a.ts', 'switch (x) {}'), []);
+});
+
+test('the repository passes', () => {
+  const result = spawnSync('node', ['scripts/check-structure.mjs'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout);
+});
