@@ -8,14 +8,18 @@
     "check:no-comments": "node scripts/check-no-comments.mjs",
     "db:up": "scripts/compose.sh up -d db",
     "db:down": "scripts/compose.sh down",
-    "test": "node --test scripts/*.test.mjs && npm run test:all -w backend",
+    "test": "node --test scripts/*.test.mjs && tsx --test media/build.test.ts && npm run test:all -w backend",
     "test:cov": "npm run test:cov -w backend",
     "build": "npm run build -ws --if-present",
-    "lint": "npm run lint -w backend",
+    "lint": "npm run lint -w backend && tsc -p media/tsconfig.json --noEmit",
     "db:migrate": "npm run db:migrate -w backend",
-    "db:seed": "npm run db:seed -w backend"
+    "db:seed": "npm run db:seed -w backend",
+    "media:build": "tsx media/build.ts"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
     "typescript": "~5.9"
   },
   "workspaces": [
