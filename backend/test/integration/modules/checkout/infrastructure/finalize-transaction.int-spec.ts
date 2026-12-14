@@ -1,6 +1,7 @@
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { readStock, seedTransaction } from '@test/support/checkout-contract/checkout-seed';
-import { CHECKOUT_ENTITIES } from '@test/support/checkout-contract/make-typeorm-checkout';
+import { CHECKOUT_ENTITIES } from '@test/support/checkout-entities';
+import { insertProducts } from '@test/support/insert-products';
 import { buildProduct } from '@test/support/product.factory';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
@@ -40,22 +41,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     product = buildProduct({ stock, nextCopyNumber: 4, editionSize: 10 });
     await resetTestDb();
     owner = await ownerTestDataSource();
-    await owner.query(
-      `INSERT INTO products
-         (id, slug, name, description, image_path, price_in_cents, edition_size, stock, next_copy_number)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [
-        product.id,
-        product.slug,
-        product.name,
-        product.description,
-        product.imagePath,
-        product.priceInCents,
-        product.editionSize,
-        product.stock,
-        product.nextCopyNumber,
-      ],
-    );
+    await insertProducts(owner.manager, [product]);
     app = await appDataSource(CHECKOUT_ENTITIES);
     unitOfWork = new TypeOrmUnitOfWork(app);
     const clock = new FixedClock('2026-12-13T10:20:00.000Z');

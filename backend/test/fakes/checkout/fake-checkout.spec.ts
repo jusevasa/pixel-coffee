@@ -1,3 +1,7 @@
+import { describeCustomerRepositoryContract } from '@test/support/checkout-contract/customer-repository.contract';
+import { describeDeliveryRepositoryContract } from '@test/support/checkout-contract/delivery-repository.contract';
+import { describeInventoryRepositoryContract } from '@test/support/checkout-contract/inventory-repository.contract';
+import { describeTransactionRepositoryContract } from '@test/support/checkout-contract/transaction-repository.contract';
 import { describeUnitOfWorkContract } from '@test/support/checkout-contract/unit-of-work.contract';
 import { buildProduct } from '@test/support/product.factory';
 import { AppErrors } from '@/shared/app-errors';
@@ -6,6 +10,10 @@ import { FakeUnitOfWork } from './fake-unit-of-work';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 import { makeFakeCheckout } from './make-fake-checkout';
 
+describeTransactionRepositoryContract('FakeTransactionRepository', makeFakeCheckout);
+describeCustomerRepositoryContract('FakeCustomerRepository', makeFakeCheckout);
+describeDeliveryRepositoryContract('FakeDeliveryRepository', makeFakeCheckout);
+describeInventoryRepositoryContract('FakeInventoryRepository', makeFakeCheckout);
 describeUnitOfWorkContract('FakeUnitOfWork', makeFakeCheckout);
 
 describe('FakeUnitOfWork isolation', () => {

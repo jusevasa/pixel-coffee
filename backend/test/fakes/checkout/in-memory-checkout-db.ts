@@ -3,6 +3,15 @@ import { CustomerRecord } from '@/modules/checkout/domain/records/customer.recor
 import { DeliveryRecord } from '@/modules/checkout/domain/records/delivery.record';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 
+type CheckoutDbSnapshot = {
+  products: Map<string, ProductRecord>;
+  transactions: Map<string, TransactionRecord>;
+  customers: Map<string, CustomerRecord>;
+  deliveries: Map<string, DeliveryRecord>;
+  copies: Map<string, number[]>;
+  referenceCounter: number;
+};
+
 function refill<V>(target: Map<string, V>, source: Map<string, V>): void {
   target.clear();
   for (const [key, value] of source) target.set(key, value);
@@ -32,33 +41,18 @@ export class InMemoryCheckoutDb {
     return next;
   }
 
-  snapshot(): InMemoryCheckoutDb {
-    const copy = new InMemoryCheckoutDb();
-    refill(
-      copy.products,
-      copyEach(this.products, (p) => ({ ...p })),
-    );
-    refill(
-      copy.transactions,
-      copyEach(this.transactions, (t) => ({ ...t })),
-    );
-    refill(
-      copy.customers,
-      copyEach(this.customers, (c) => ({ ...c })),
-    );
-    refill(
-      copy.deliveries,
-      copyEach(this.deliveries, (d) => ({ ...d })),
-    );
-    refill(
-      copy.copies,
-      copyEach(this.copies, (numbers) => [...numbers]),
-    );
-    copy.referenceCounter = this.referenceCounter;
-    return copy;
+  snapshot(): CheckoutDbSnapshot {
+    return {
+      products: copyEach(this.products, (p) => ({ ...p })),
+      transactions: copyEach(this.transactions, (t) => ({ ...t })),
+      customers: copyEach(this.customers, (c) => ({ ...c })),
+      deliveries: copyEach(this.deliveries, (d) => ({ ...d })),
+      copies: copyEach(this.copies, (numbers) => [...numbers]),
+      referenceCounter: this.referenceCounter,
+    };
   }
 
-  restore(snapshot: InMemoryCheckoutDb): void {
+  restore(snapshot: CheckoutDbSnapshot): void {
     refill(this.products, snapshot.products);
     refill(this.transactions, snapshot.transactions);
     refill(this.customers, snapshot.customers);
