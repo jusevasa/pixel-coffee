@@ -57,11 +57,11 @@ async function load(signal: AbortSignal) {
   const loaded = store.getters['catalog/productBySlug'](current);
   if (!store.state.catalog.notFound && loaded && store.state.catalog.status === 'ready') {
     const orderId = await store.dispatch('checkout/restoreFlow', current);
-    if (signal.aborted) return;
     if (orderId) {
       await router.replace({ name: 'order', params: { id: orderId } });
       return;
     }
+    if (signal.aborted) return;
     await store.dispatch('checkout/selectProduct', loaded);
     await store.dispatch('checkout/setQuantity', store.state.checkout.quantity);
   }
