@@ -38,6 +38,19 @@ describe('ProductView', () => {
     expect(store.state.checkout.slug).toBe('aurora');
   });
 
+  it('loads the hero image eagerly with high priority', async () => {
+    const { wrapper } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    const hero = wrapper.get('img');
+    expect(hero.attributes('loading')).toBe('eager');
+    expect(hero.attributes('fetchpriority')).toBe('high');
+    expect(hero.attributes('width')).toBe('512');
+    expect(hero.attributes('height')).toBe('512');
+    expect(hero.classes()).toContain('pixelated');
+  });
+
   it('changes the quantity within the stock limit', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',

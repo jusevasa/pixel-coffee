@@ -82,6 +82,8 @@ async function pay() {
         :alt="product.name"
         width="512"
         height="512"
+        loading="eager"
+        fetchpriority="high"
         class="pixelated block aspect-square h-auto w-full"
         :class="soldOut ? 'grayscale' : ''"
       >
