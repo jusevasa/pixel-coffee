@@ -9,6 +9,9 @@ const props = defineProps<{ product: Product }>();
 
 const soldOut = computed(() => props.product.stock <= 0);
 const indicator = computed(() => stockIndicator(props.product.stock, props.product.editionSize));
+const stockToneClass = computed(() =>
+  indicator.value.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee/70',
+);
 const stockLabel = computed(() =>
   indicator.value.tone === 'normal' ? `Quedan ${props.product.stock}` : indicator.value.label,
 );
@@ -27,7 +30,7 @@ const stockLabel = computed(() =>
         height="512"
         loading="lazy"
         class="pixelated block aspect-square h-auto w-full border-b-2 border-border"
-        :class="soldOut ? 'grayscale' : ''"
+        :class="{ grayscale: soldOut }"
       >
       <span
         v-if="soldOut"
@@ -40,7 +43,7 @@ const stockLabel = computed(() =>
         <span class="font-pixel text-sm">{{ formatCop(product.priceInCents) }}</span>
         <span
           class="text-xs"
-          :class="indicator.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee/70'"
+          :class="stockToneClass"
         >{{ stockLabel }}</span>
       </div>
     </div>

@@ -24,6 +24,7 @@ const baseFee = computed(() => formatCop(store.getters['catalog/baseFeeInCents']
 const loaded = computed(() => store.state.catalog.delivery !== null);
 
 const failed = ref(false);
+const showRetry = computed(() => !loaded.value && failed.value);
 
 async function load() {
   failed.value = false;
@@ -54,7 +55,7 @@ async function onOpenChange(value: boolean) {
         <DialogTitle class="font-pixel uppercase">Envíos</DialogTitle>
         <DialogDescription>Enviamos a toda Colombia. El costo depende de la ciudad.</DialogDescription>
       </DialogHeader>
-      <div v-if="!loaded && failed" class="flex flex-col items-start gap-3">
+      <div v-if="showRetry" class="flex flex-col items-start gap-3">
         <p class="text-sm">{{ FAILURE_COPY.loadDelivery.fallback }}</p>
         <Button type="button" data-testid="shipping-retry" @click="load">Reintentar</Button>
       </div>

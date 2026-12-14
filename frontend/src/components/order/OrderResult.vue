@@ -28,6 +28,10 @@ const copy = computed(() => ORDER_VIEW_COPY[view.value]);
 
 const copies = computed(() => transaction.value?.assignedCopies ?? []);
 
+const awaitingReview = computed(
+  () => Boolean(transaction.value?.needsReview) && copies.value.length === 0,
+);
+
 const workLine = computed(() => {
   const current = transaction.value;
   if (!current) return '';
@@ -106,7 +110,7 @@ async function retryWithNewCard() {
           v-for="index in 8"
           :key="index"
           class="block size-4 bg-primary motion-safe:animate-pulse motion-reduce:animate-none"
-          :class="index > 4 ? 'opacity-30' : ''"
+          :class="{ 'opacity-30': index > 4 }"
           :style="{ animationDelay: `${index * 120}ms` }"
         />
       </div>
@@ -124,7 +128,7 @@ async function retryWithNewCard() {
 
     <template v-else-if="view === 'approved'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <p v-if="transaction?.needsReview && copies.length === 0" class="text-sm">
+      <p v-if="awaitingReview" class="text-sm">
         Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.
       </p>
       <p v-else class="text-sm">{{ copy.message }}</p>

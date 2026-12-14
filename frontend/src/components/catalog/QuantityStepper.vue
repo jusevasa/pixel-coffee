@@ -8,6 +8,14 @@ const emit = defineEmits<(event: 'update:modelValue', value: number) => void>();
 
 const canDecrease = computed(() => !props.disabled && props.max > 0 && props.modelValue > 1);
 const canIncrease = computed(() => !props.disabled && props.modelValue < props.max);
+
+function decrease() {
+  emit('update:modelValue', props.modelValue - 1);
+}
+
+function increase() {
+  emit('update:modelValue', props.modelValue + 1);
+}
 </script>
 
 <template>
@@ -18,7 +26,7 @@ const canIncrease = computed(() => !props.disabled && props.modelValue < props.m
       size="icon"
       aria-label="Quitar una"
       :disabled="!canDecrease"
-      @click="emit('update:modelValue', modelValue - 1)"
+      @click="decrease"
     >
       <Minus />
     </Button>
@@ -29,7 +37,7 @@ const canIncrease = computed(() => !props.disabled && props.modelValue < props.m
       size="icon"
       aria-label="Agregar una"
       :disabled="!canIncrease"
-      @click="emit('update:modelValue', modelValue + 1)"
+      @click="increase"
     >
       <Plus />
     </Button>

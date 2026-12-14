@@ -27,6 +27,7 @@ const showDetails = computed(() => isCurrent.value && store.state.ui.detailsOpen
 const showSummary = computed(() => isCurrent.value && store.state.checkout.step === 'summary');
 const loadFailed = computed(() => store.state.catalog.status === 'error');
 const loadError = computed(() => store.state.catalog.error);
+const payLabel = computed(() => (soldOut.value ? 'Agotada' : 'Pagar con tarjeta de crédito'));
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
@@ -126,7 +127,7 @@ async function pay() {
         loading="eager"
         fetchpriority="high"
         class="pixelated block aspect-square h-auto w-full"
-        :class="soldOut ? 'grayscale' : ''"
+        :class="{ grayscale: soldOut }"
       >
     </div>
     <div class="flex min-w-0 flex-col gap-4">
@@ -138,7 +139,7 @@ async function pay() {
       <QuantityStepper :model-value="quantity" :max="maxQuantity" :disabled="soldOut" @update:model-value="setQuantity" />
       <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:border-0 md:bg-transparent md:p-0">
         <Button type="button" size="lg" class="w-full" data-testid="pay-button" :disabled="soldOut" @click="pay">
-          {{ soldOut ? 'Agotada' : 'Pagar con tarjeta de crédito' }}
+          {{ payLabel }}
         </Button>
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>

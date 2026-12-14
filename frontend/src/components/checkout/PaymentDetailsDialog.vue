@@ -28,6 +28,9 @@ const cardError = computed(() => {
 });
 const quoteError = computed(() => store.state.checkout.quoteError);
 const submitting = ref(false);
+const cardTabLabel = computed(() => (hasToken.value ? '1 Tarjeta ✓' : '1 Tarjeta'));
+const summaryLabel = computed(() => (tokenizing.value ? 'Validando tarjeta…' : 'Ver resumen'));
+const showQuoteError = computed(() => Boolean(quoteError.value) && tab.value === 'delivery');
 
 const dialogClass =
   'top-auto bottom-0 left-0 flex max-h-[90dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-none md:top-1/2 md:bottom-auto md:left-1/2 md:max-w-120 md:-translate-x-1/2 md:-translate-y-1/2';
@@ -44,6 +47,10 @@ watch(
 
 function setTab(value: DetailsTab) {
   return store.dispatch('ui/setDetailsTab', value);
+}
+
+function onTabChange(value: string | number) {
+  return setTab(value as DetailsTab);
 }
 
 async function onOpenChange(value: boolean) {
@@ -90,10 +97,10 @@ async function onSummary() {
       <DialogDescription class="sr-only">
         Datos de la tarjeta y de entrega para completar tu compra
       </DialogDescription>
-      <Tabs :model-value="tab" class="min-h-0 flex-1 gap-0" @update:model-value="setTab($event as DetailsTab)">
+      <Tabs :model-value="tab" class="min-h-0 flex-1 gap-0" @update:model-value="onTabChange">
         <TabsList class="grid h-auto w-full grid-cols-2 gap-1 bg-transparent p-3 pb-0">
           <TabsTrigger value="card" class="border-border font-pixel text-xs uppercase data-[state=active]:bg-secondary">
-            {{ hasToken ? '1 Tarjeta ✓' : '1 Tarjeta' }}
+            {{ cardTabLabel }}
           </TabsTrigger>
           <TabsTrigger value="delivery" class="border-border font-pixel text-xs uppercase data-[state=active]:bg-secondary">
             2 Entrega
@@ -112,14 +119,14 @@ async function onSummary() {
         </TabsContent>
       </Tabs>
       <div class="flex flex-col gap-2 border-t-2 border-border bg-card p-4">
-        <p v-if="quoteError && tab === 'delivery'" role="alert" data-testid="quote-error" class="text-sm text-destructive">
+        <p v-if="showQuoteError" role="alert" data-testid="quote-error" class="text-sm text-destructive">
           {{ quoteError }}
         </p>
         <Button v-if="tab === 'card'" type="button" size="lg" class="w-full" @click="onContinue">
           Continuar a entrega
         </Button>
         <Button v-else type="button" size="lg" class="w-full" :disabled="tokenizing || submitting" @click="onSummary">
-          {{ tokenizing ? 'Validando tarjeta…' : 'Ver resumen' }}
+          {{ summaryLabel }}
         </Button>
       </div>
     </DialogContent>

@@ -29,4 +29,16 @@ describe('StockIndicator', () => {
     expect(wrapper.findAll('[data-filled="true"]')).toHaveLength(0);
     expect(wrapper.attributes('aria-label')).toBe('Agotada');
   });
+
+  it('styles filled squares with the current color and empty ones as transparent', () => {
+    const wrapper = render(3, 5);
+    for (const square of wrapper.findAll('[data-filled="true"]')) {
+      expect(square.classes()).toContain('bg-current');
+    }
+    for (const square of wrapper.findAll('[data-filled="false"]')) {
+      expect(square.classes()).toContain('bg-transparent');
+    }
+    expect(wrapper.findAll('[data-filled="true"]')).toHaveLength(3);
+    expect(wrapper.findAll('[data-filled="false"]')).toHaveLength(2);
+  });
 });

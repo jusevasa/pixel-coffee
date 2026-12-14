@@ -15,6 +15,11 @@ const product = computed(() => store.getters['checkout/product']);
 const paying = computed(() => store.state.payment.busy === 'paying');
 const error = computed(() => store.state.payment.error);
 
+const payLabel = computed(() => {
+  if (!quote.value) return '';
+  return paying.value ? 'Procesando…' : `Pagar ${formatCop(quote.value.totalInCents)}`;
+});
+
 const cardLine = computed(() => {
   const meta = cardMeta.value;
   if (!meta) return '';
@@ -115,7 +120,7 @@ function editDetails() {
     </div>
     <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:mx-auto md:mb-8 md:max-w-120 md:border-0 md:bg-transparent md:p-0">
       <Button type="button" size="lg" class="w-full" data-testid="summary-pay" :disabled="paying" @click="pay">
-        {{ paying ? 'Procesando…' : `Pagar ${formatCop(quote.totalInCents)}` }}
+        {{ payLabel }}
       </Button>
     </div>
   </section>

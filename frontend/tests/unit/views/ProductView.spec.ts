@@ -78,6 +78,25 @@ describe('ProductView', () => {
     expect(wrapper.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
   });
 
+  it('grays out the image of a sold out product', async () => {
+    const { wrapper } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(aProduct({ stock: 0 })),
+    });
+    expect(wrapper.get('img').classes()).toContain('grayscale');
+  });
+
+  it('switches the pay button to Agotada when the stock drops to zero', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    expect(wrapper.get('[data-testid="pay-button"]').text()).toBe('Pagar con tarjeta de crédito');
+    await store.dispatch('catalog/applyStock', { productId: 'p1', stock: 0 });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="pay-button"]').text()).toBe('Agotada');
+  });
+
   it('disables the pay button when sold out', async () => {
     const { wrapper } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
