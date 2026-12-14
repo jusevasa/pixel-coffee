@@ -1,0 +1,78 @@
+import type { Module } from 'vuex';
+import type { Product } from '@/services/types';
+import type { CatalogState, RootState, StoreDeps } from '../types';
+
+const LIST_ERROR = 'No pudimos cargar la colección';
+const PRODUCT_ERROR = 'No pudimos cargar la obra';
+
+function replaceProduct(list: Product[], product: Product): Product[] {
+  const exists = list.some((item) => item.id === product.id);
+  if (!exists) return [...list, product];
+  return list.map((item) => (item.id === product.id ? product : item));
+}
+
+export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootState> {
+  return {
+    namespaced: true,
+    state: (): CatalogState => ({
+      products: [],
+      current: null,
+      delivery: null,
+      status: 'idle',
+      error: null,
+    }),
+    getters: {
+      productBySlug: (state) => (slug: string) =>
+        state.products.find((product) => product.slug === slug) ?? null,
+      cities: (state) => state.delivery?.cities ?? [],
+      baseFeeInCents: (state) => state.delivery?.baseFeeInCents ?? 0,
+    },
+    mutations: {
+      SET_STATUS(state, payload: { status: CatalogState['status']; error?: string | null }) {
+        state.status = payload.status;
+        state.error = payload.error ?? null;
+      },
+      SET_PRODUCTS(state, products: Product[]) {
+        state.products = products;
+      },
+      UPSERT_PRODUCT(state, product: Product) {
+        state.products = replaceProduct(state.products, product);
+        state.current = product;
+      },
+      SET_DELIVERY(state, delivery: CatalogState['delivery']) {
+        state.delivery = delivery;
+      },
+      SET_STOCK(state, payload: { productId: string; stock: number }) {
+        const target = state.products.find((item) => item.id === payload.productId);
+        if (target) target.stock = payload.stock;
+        if (state.current?.id === payload.productId) state.current.stock = payload.stock;
+      },
+    },
+    actions: {
+      async fetchProducts({ commit }) {
+        commit('SET_STATUS', { status: 'loading' });
+        try {
+          commit('SET_PRODUCTS', await deps.api.listProducts());
+          commit('SET_STATUS', { status: 'ready' });
+        } catch {
+          commit('SET_STATUS', { status: 'error', error: LIST_ERROR });
+        }
+      },
+      async fetchProduct({ commit }, slug: string) {
+        commit('SET_STATUS', { status: 'loading' });
+        try {
+          commit('UPSERT_PRODUCT', await deps.api.getProduct(slug));
+          commit('SET_STATUS', { status: 'ready' });
+        } catch {
+          commit('SET_STATUS', { status: 'error', error: PRODUCT_ERROR });
+        }
+      },
+      async fetchDeliveryOptions({ commit }) {
+        commit('SET_DELIVERY', await deps.api.getDeliveryOptions());
+      },
+      applyStock({ commit }, payload: { productId: string; stock: number }) {
+        commit('SET_STOCK', payload);
+      },
+    },
+  };
+}
