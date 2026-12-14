@@ -40,34 +40,39 @@ Con el backend corriendo:
 
 Para comprobar que las llaves de Wompi funcionan: `pnpm --filter backend wompi:check`.
 
+### Si ya tenías el proyecto
+
+- Corre `pnpm run db:migrate`: aplica la migración `NeutralPaymentGateway`.
+- Las entradas `VITE_WOMPI_*` del `.env` de la raíz ya no se usan y puedes borrarlas.
+
 ## Variables de entorno
 
 Todas viven en el `.env` de la raíz. `.env.example` trae los nombres con valores locales o vacíos; nunca se suben llaves reales.
 
-| Variable                 | Obligatoria                   | Por defecto                               | Descripción                                                                                                    |
-| ------------------------ | ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`               | no                            | `development`                             | `development`, `test` o `production`.                                                                          |
-| `PORT`                   | no                            | `3000`                                    | Puerto HTTP de la API.                                                                                         |
-| `DB_HOST`                | no                            | `localhost`                               | Host de PostgreSQL.                                                                                            |
-| `DB_PORT`                | no                            | `5433`                                    | Puerto de PostgreSQL.                                                                                          |
-| `DB_USER`                | sí                            |                                           | Usuario de la app (`pixel_app` en local).                                                                      |
-| `DB_PASSWORD`            | sí                            |                                           | Contraseña del usuario de la app.                                                                              |
-| `DB_NAME`                | sí                            |                                           | Nombre de la base.                                                                                             |
-| `DB_SSL`                 | no                            | `false`                                   | Activa TLS hacia la base.                                                                                      |
-| `DB_SSL_CA_PATH`         | no                            | vacío                                     | Ruta del certificado de la autoridad certificadora de la base.                                                 |
-| `DB_MIGRATION_USER`      | para `db:migrate` y `db:seed` |                                           | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                    |
-| `DB_MIGRATION_PASSWORD`  | para `db:migrate` y `db:seed` |                                           | Contraseña del usuario de migraciones.                                                                         |
-| `PAYMENT_PROVIDER`       | no                            | `wompi`                                   | Pasarela activa. Hoy solo acepta `wompi`; las variables `WOMPI_*` solo las lee el adaptador de Wompi.          |
-| `WOMPI_API_URL`          | no                            | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi.                                                                                             |
-| `WOMPI_PUBLIC_KEY`       | sí                            |                                           | Llave pública del sandbox.                                                                                     |
-| `WOMPI_PRIVATE_KEY`      | sí                            |                                           | Llave privada del sandbox.                                                                                     |
-| `WOMPI_INTEGRITY_SECRET` | sí                            |                                           | Secreto para la firma de integridad de cada cobro.                                                             |
-| `WOMPI_EVENTS_SECRET`    | sí                            |                                           | Secreto para verificar la firma de los webhooks.                                                               |
-| `MEDIA_BASE_URL`         | no                            | `/media`                                  | Prefijo con el que la API arma las `imageUrl`.                                                                 |
-| `SERVE_MEDIA`            | no                            | `false` (`true` en `.env.example`)        | La API sirve `media/` en `/media`.                                                                             |
-| `ORIGIN_VERIFY_SECRET`   | no                            | vacío                                     | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403. |
-| `TRUST_PROXY`            | no                            | `false`                                   | Confía en el primer proxy para la IP del cliente.                                                              |
-| `RECONCILIATION_ENABLED` | no                            | `true` (`false` con `NODE_ENV=test`)      | Activa la tarea automática que concilia pagos pendientes.                                                      |
+| Variable                 | Obligatoria                   | Por defecto                               | Descripción                                                                                                          |
+| ------------------------ | ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`               | no                            | `development`                             | `development`, `test` o `production`.                                                                                |
+| `PORT`                   | no                            | `3000`                                    | Puerto HTTP de la API.                                                                                               |
+| `DB_HOST`                | no                            | `localhost`                               | Host de PostgreSQL.                                                                                                  |
+| `DB_PORT`                | no                            | `5433`                                    | Puerto de PostgreSQL.                                                                                                |
+| `DB_USER`                | sí                            |                                           | Usuario de la app (`pixel_app` en local).                                                                            |
+| `DB_PASSWORD`            | sí                            |                                           | Contraseña del usuario de la app.                                                                                    |
+| `DB_NAME`                | sí                            |                                           | Nombre de la base.                                                                                                   |
+| `DB_SSL`                 | no                            | `false`                                   | Activa TLS hacia la base.                                                                                            |
+| `DB_SSL_CA_PATH`         | no                            | vacío                                     | Ruta del certificado de la autoridad certificadora de la base.                                                       |
+| `DB_MIGRATION_USER`      | para `db:migrate` y `db:seed` |                                           | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                          |
+| `DB_MIGRATION_PASSWORD`  | para `db:migrate` y `db:seed` |                                           | Contraseña del usuario de migraciones.                                                                               |
+| `PAYMENT_PROVIDER`       | no                            | `wompi`                                   | Pasarela activa. Hoy solo acepta `wompi`. `loadConfig` lee y exige las variables `WOMPI_*` sea cual sea la pasarela. |
+| `WOMPI_API_URL`          | no                            | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi.                                                                                                   |
+| `WOMPI_PUBLIC_KEY`       | sí                            |                                           | Llave pública del sandbox.                                                                                           |
+| `WOMPI_PRIVATE_KEY`      | sí                            |                                           | Llave privada del sandbox.                                                                                           |
+| `WOMPI_INTEGRITY_SECRET` | sí                            |                                           | Secreto para la firma de integridad de cada cobro.                                                                   |
+| `WOMPI_EVENTS_SECRET`    | sí                            |                                           | Secreto para verificar la firma de los webhooks.                                                                     |
+| `MEDIA_BASE_URL`         | no                            | `/media`                                  | Prefijo con el que la API arma las `imageUrl`.                                                                       |
+| `SERVE_MEDIA`            | no                            | `false` (`true` en `.env.example`)        | La API sirve `media/` en `/media`.                                                                                   |
+| `ORIGIN_VERIFY_SECRET`   | no                            | vacío                                     | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403.       |
+| `TRUST_PROXY`            | no                            | `false`                                   | Confía en el primer proxy para la IP del cliente.                                                                    |
+| `RECONCILIATION_ENABLED` | no                            | `true` (`false` con `NODE_ENV=test`)      | Activa la tarea automática que concilia pagos pendientes.                                                            |
 
 Si falta una variable obligatoria o tiene un valor inválido, el backend no arranca y lista todos los problemas juntos.
 
@@ -83,65 +88,58 @@ Las llaves privadas y los secretos nunca llevan prefijo `VITE_` y no llegan al n
 
 El repositorio es un monorepo de pnpm y `backend/` es uno de sus paquetes: NestJS 11, TypeScript estricto, TypeORM y PostgreSQL. Sigue arquitectura hexagonal por módulos:
 
-- **Dominio:** funciones y tipos puros, sin NestJS ni TypeORM.
-- **Aplicación:** casos de uso que solo dependen del dominio y de puertos (interfaces).
-- **Infraestructura:** adaptadores de los puertos: TypeORM, Wompi por `fetch`, tarea programada.
-- **Interfaz HTTP:** controladores delgados que traducen la request al caso de uso y el resultado a una respuesta.
+- `domain/`: funciones y tipos puros, sin NestJS ni TypeORM.
+- `application/`: `ports/in` (lo que cada caso de uso ofrece), `ports/out` (lo que necesita: repositorios, unidad de trabajo, pasarela, reloj) y `use-cases/`. Cada caso de uso implementa su puerto de entrada y quien lo consume inyecta el token del puerto, nunca la clase.
+- `infrastructure/`: adaptadores de los puertos de salida. En `checkout` son los repositorios de TypeORM y la unidad de trabajo transaccional, más la tarea programada de reconciliación. `infrastructure/wompi/` es el único código que conoce a Wompi. `PaymentGatewayRegistry` elige la pasarela activa según `PAYMENT_PROVIDER` y la que corresponde al `:provider` de cada webhook.
+- `presentation/`: controladores delgados, `dto`, `mappers` y `pipes`. Traducen la request al puerto de entrada y el resultado a una respuesta.
+
+La API de pagos es neutral: `GET /api/v1/payments/config` devuelve la pasarela activa y su configuración pública, y `POST /api/v1/webhooks/:provider` recibe los eventos de cualquier pasarela registrada.
 
 Los casos de uso siguen Railway Oriented Programming: devuelven `Result<T, E>` propio, el primer error corta la cadena y no se lanzan excepciones por errores de negocio. Un solo presenter traduce cada error a su código HTTP con un cuerpo uniforme `{ "error": { "code", "message", "fields?" } }`.
 
 ```mermaid
 flowchart LR
-  subgraph interfaz[Interfaz HTTP]
+  subgraph presentacion[presentation]
     products[ProductsController]
     delivery[DeliveryController]
     payments[PaymentsController]
     transactions[TransactionsController]
     webhooks[WebhooksController]
   end
-  subgraph aplicacion[Aplicación: casos de uso y puertos]
-    catalogUc[ListProducts / GetProduct]
-    checkoutUc[Quote / Create / Get / Finalize / HandlePaymentEvent / ReconcilePending]
-    paymentsUc[GetAcceptanceTokens / GetPaymentConfig]
-    storePort[[ProductRepository / CheckoutStore]]
-    gatewayPort[[PaymentGatewayRegistry / PaymentGateway / PaymentEventVerifier]]
-    clockPort[[Clock / IdGenerator]]
+  subgraph aplicacion[application]
+    portsIn[[ports/in]]
+    useCases[use-cases]
+    portsOut[[ports/out: repositorios, UnitOfWork, PaymentGatewayRegistry, Clock]]
   end
-  subgraph dominio[Dominio]
+  subgraph dominio[domain]
     domain[Pricing, Copies, Cities, TransactionStatus, Masking]
   end
-  subgraph infra[Infraestructura]
-    typeorm[TypeORM repositories]
+  subgraph infra[infrastructure]
+    repos[Repositorios TypeORM y unidad de trabajo]
     registry[ConfiguredPaymentGatewayRegistry]
-    wompi[WompiPaymentGateway / WompiEventVerifier]
+    wompi[infrastructure/wompi]
     job[ReconciliationJob]
   end
   db[(PostgreSQL)]
   wompiApi((Wompi sandbox))
 
-  products --> catalogUc
-  delivery --> checkoutUc
-  payments --> paymentsUc
-  transactions --> checkoutUc
-  webhooks --> checkoutUc
-  webhooks --> gatewayPort
-  catalogUc --> storePort
-  checkoutUc --> storePort
-  checkoutUc --> gatewayPort
-  checkoutUc --> clockPort
-  paymentsUc --> gatewayPort
-  catalogUc --> domain
-  checkoutUc --> domain
-  typeorm -.implementa.-> storePort
-  registry -.implementa.-> gatewayPort
+  products --> portsIn
+  delivery --> portsIn
+  payments --> portsIn
+  transactions --> portsIn
+  webhooks --> portsIn
+  useCases -.implementa.-> portsIn
+  useCases --> portsOut
+  useCases --> domain
+  repos -.implementa.-> portsOut
+  registry -.implementa.-> portsOut
   registry --> wompi
-  wompi -.implementa.-> gatewayPort
-  job --> checkoutUc
-  typeorm --> db
+  job --> portsIn
+  repos --> db
   wompi --> wompiApi
 ```
 
-El código está en `backend/src/modules/` (`catalog`, `checkout`, `payments`), con `config/`, `database/` y `shared/` al lado. Los módulos de NestJS solo conectan cada puerto con su adaptador. El reloj es un puerto (`Clock`): el backend nunca usa `now()` de la base para decidir nada.
+El código está en `backend/src/modules/` (`catalog`, `checkout`, `payments`), con `config/`, `database/` y `shared/` al lado. Los módulos de NestJS solo conectan cada puerto con su adaptador. Los imports usan los alias `@/` (`backend/src`) y `@test/` (`backend/test`). El reloj es un puerto (`Clock`): el backend nunca usa `now()` de la base para decidir nada.
 
 ## Modelo de datos
 
@@ -286,29 +284,31 @@ pnpm run verify
 pnpm --filter backend test -- --testPathPatterns <patrón>
 ```
 
+- Los tests del backend viven en `backend/test/{unit,integration,e2e,support,fakes}`.
 - `pnpm test`: pruebas de los scripts y de `media/`, y las tres suites del backend (unitarias, integración y e2e). Las de integración y e2e usan la base `pixel_coffee_test`, que crea `db:up`.
 - `pnpm run test:cov`: las tres suites en serie con cobertura combinada. Falla si las líneas o las funciones bajan de 80 % o las ramas de 75 %.
 - `pnpm run lint`: Biome (formato, reglas y orden de imports) en todo el repositorio, y `tsc --noEmit` para los tipos del backend y de `media/`.
 - `pnpm run format`: aplica el formato de Biome y los arreglos seguros.
-- `pnpm run check:structure`: falla si hay tests dentro de `src`, imports relativos con `../` o hacia subcarpetas, más de una clase exportada por archivo o un `switch` en `backend/src` y `frontend/src`.
-- `pnpm run verify`: lint, chequeo de comentarios, chequeo de estructura, tests, cobertura y `pnpm audit --audit-level high`.
+- `pnpm run check:structure`: falla si hay tests dentro de `src`, imports relativos con `../` o hacia subcarpetas, más de una clase exportada por archivo, un `switch`, imports de `@test/` o `@tests/` desde `src`, un `*.use-case.ts` fuera de `application/use-cases/` o que no implemente un puerto, y casos de uso inyectados por su clase en vez de por su puerto, en `backend/src` y `frontend/src`.
+- `pnpm run check:build`: compila el backend y falla si falta `backend/dist/main.js` o si algún `.js` de `dist` conserva un alias `@/` o `@test/` sin resolver. No carga la app ni necesita `.env` ni base.
+- `pnpm run verify`: lint, chequeo de comentarios, chequeo de estructura, chequeo del build, tests, cobertura y `pnpm audit --audit-level high`.
 - Para correr solo algunos archivos: `pnpm --filter backend test -- --testPathPatterns checkout`.
 
 Resultados de la última corrida:
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 96,12 %   | 80 %       |
-| Funciones  | 96,78 %   | 80 %       |
-| Ramas      | 90,23 %   | 75 %       |
-| Sentencias | 95,55 %   | sin umbral |
+| Líneas     | 97,58 %   | 80 %       |
+| Funciones  | 97,95 %   | 80 %       |
+| Ramas      | 91,15 %   | 75 %       |
+| Sentencias | 97,06 %   | sin umbral |
 
 | Suite                    | Archivos | Tests |
 | ------------------------ | -------- | ----- |
-| Unitarias                | 26       | 199   |
-| Integración (PostgreSQL) | 5        | 31    |
-| e2e (Supertest)          | 8        | 73    |
-| Total                    | 39       | 303   |
+| Unitarias                | 42       | 249   |
+| Integración (PostgreSQL) | 10       | 34    |
+| e2e (Supertest)          | 8        | 82    |
+| Total                    | 60       | 365   |
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 
@@ -322,7 +322,7 @@ Con el backend corriendo y las llaves de Wompi en `.env`:
 pnpm --filter backend sandbox:e2e
 ```
 
-El script tokeniza la tarjeta `4242424242424242` en Wompi, compra una copia de Moka cohete a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
+El script tokeniza la tarjeta `4242424242424242` en Wompi, elige en el catálogo la primera obra con al menos 2 unidades de stock (si no hay ninguna, falla con un mensaje claro), compra una copia a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
 
 ## Front
 
@@ -334,7 +334,10 @@ El flujo de compra tiene cinco pasos: elegir la obra, tarjeta y entrega (en un d
 
 ```
 frontend/
-├── e2e/                 Prueba de punta a punta con Playwright
+├── tests/
+│   ├── unit/            Vitest: dominio, servicios, store, componentes y vistas
+│   ├── support/         Fábricas, fakes y ayudantes de test
+│   └── e2e/             Prueba de punta a punta con Playwright
 ├── playwright.config.ts
 └── src/
     ├── components/      catalog, checkout, layout, order y ui (shadcn-vue)
@@ -343,7 +346,8 @@ frontend/
     ├── store/           Vuex: módulos, persistencia y recuperación al recargar
     ├── views/           Colección, obra, pedido y 404
     ├── router.ts
-    └── main.ts
+    ├── boot.ts          Arma el cliente, el store y el router y monta la app
+    └── main.ts          Solo importa los estilos y llama a boot
 ```
 
 ### Estado (Vuex, estilo Flux)
@@ -376,7 +380,7 @@ La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de rel
 
 ### Tokenización de la tarjeta
 
-Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS) y la guarda en memoria cuando llega bien. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con Wompi, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
+Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS) y la guarda en memoria una hora cuando llega bien (como el caché del backend); si falla no se guarda, y la tienda se monta sin esperarla. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con Wompi, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
 
 ### Cómo correrlo
 
@@ -393,14 +397,14 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 327 tests en 43 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts`, los tests ni los ayudantes de test.
+Son 335 tests en 44 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 99,04 %   | 80 %       |
-| Funciones  | 97,72 %   | 80 %       |
-| Ramas      | 94,73 %   | 75 %       |
-| Sentencias | 98,18 %   | sin umbral |
+| Líneas     | 98,98 %   | 80 %       |
+| Funciones  | 97,54 %   | 80 %       |
+| Ramas      | 94,61 %   | 75 %       |
+| Sentencias | 98,16 %   | sin umbral |
 
 ### E2E con Playwright
 
