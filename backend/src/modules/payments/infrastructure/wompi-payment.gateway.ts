@@ -1,7 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { AppConfig } from '../../../config/env';
 import { AppError, AppErrors } from '../../../shared/app-error';
-import { Clock } from '../../../shared/clock';
 import { err, ok, Result } from '../../../shared/result';
 import {
   AcceptanceTokens,
@@ -13,7 +12,6 @@ import {
 import { signIntegrity } from './wompi-signatures';
 
 const REQUEST_TIMEOUT_MS = 10_000;
-const TOKENS_TTL_MS = 5 * 60_000;
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
 const COLOMBIA_PHONE_PREFIX = '57';
 
@@ -38,19 +36,13 @@ function readString(source: Json | null, key: string): string | null {
 
 export class WompiPaymentGateway implements PaymentGateway {
   private readonly logger = new Logger(WompiPaymentGateway.name);
-  private cachedTokens: { value: AcceptanceTokens; expiresAt: number } | null = null;
 
   constructor(
     private readonly config: AppConfig['wompi'],
     private readonly fetchFn: typeof fetch,
-    private readonly clock: Clock,
   ) {}
 
   async getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {
-    const now = this.clock.now().getTime();
-    if (this.cachedTokens !== null && now < this.cachedTokens.expiresAt) {
-      return ok(this.cachedTokens.value);
-    }
     const outcome = await this.send('GET', '/merchants/info', {
       'x-merchant-public-key': this.config.publicKey,
     });
@@ -63,7 +55,6 @@ export class WompiPaymentGateway implements PaymentGateway {
       this.logger.error('Wompi devolvió tokens de aceptación con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
-    this.cachedTokens = { value: tokens, expiresAt: now + TOKENS_TTL_MS };
     return ok(tokens);
   }
 

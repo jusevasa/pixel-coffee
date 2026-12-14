@@ -14,7 +14,8 @@
     "test:cov": "jest --runInBand --coverage",
     "db:migrate": "tsx ./node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
     "db:seed": "tsx src/database/seed.ts",
-    "wompi:check": "tsx scripts/wompi-check.ts"
+    "wompi:check": "tsx scripts/wompi-check.ts",
+    "sandbox:e2e": "tsx scripts/sandbox-e2e.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -1,5 +1,4 @@
 import { AppConfig } from '../../../config/env';
-import { Clock } from '../../../shared/clock';
 import { ChargeRequest } from '../application/payment-gateway.port';
 import { WompiPaymentGateway } from './wompi-payment.gateway';
 import { signIntegrity } from './wompi-signatures';
@@ -36,16 +35,6 @@ function fakeFetch(respond: () => Response | Promise<Response>): {
   return { fetchFn, calls };
 }
 
-function mutableClock(start: Date): Clock & { advance(ms: number): void } {
-  let current = start.getTime();
-  return {
-    now: () => new Date(current),
-    advance(ms: number) {
-      current += ms;
-    },
-  };
-}
-
 const merchantInfo = {
   data: {
     presigned_acceptance: { acceptance_token: 'acc_tok', permalink: 'https://w.test/acc.pdf' },
@@ -72,12 +61,10 @@ const charge: ChargeRequest = {
   personalAuthToken: 'per_tok',
 };
 
-const clock = mutableClock(new Date('2026-12-13T10:00:00Z'));
-
 describe('WompiPaymentGateway', () => {
   it('charge sends the signed body with the private key', async () => {
     const { fetchFn, calls } = fakeFetch(() => jsonResponse(201, transactionBody));
-    const gateway = new WompiPaymentGateway(config, fetchFn, clock);
+    const gateway = new WompiPaymentGateway(config, fetchFn);
 
     const result = await gateway.charge(charge);
 
@@ -112,12 +99,12 @@ describe('WompiPaymentGateway', () => {
     const rejected = fakeFetch(() =>
       jsonResponse(422, { error: { type: 'INPUT_VALIDATION_ERROR', messages: { x: ['mal'] } } }),
     );
-    const r422 = await new WompiPaymentGateway(config, rejected.fetchFn, clock).charge(charge);
+    const r422 = await new WompiPaymentGateway(config, rejected.fetchFn).charge(charge);
     expect(r422.ok).toBe(false);
     if (!r422.ok) expect(r422.error.kind).toBe('PaymentRejected');
 
     const down = fakeFetch(() => jsonResponse(503, {}));
-    const r503 = await new WompiPaymentGateway(config, down.fetchFn, clock).charge(charge);
+    const r503 = await new WompiPaymentGateway(config, down.fetchFn).charge(charge);
     expect(r503.ok).toBe(false);
     if (!r503.ok) expect(r503.error.kind).toBe('GatewayUnavailable');
     expect(down.calls).toHaveLength(1);
@@ -125,7 +112,7 @@ describe('WompiPaymentGateway', () => {
 
   it.each([401, 403])('charge maps %i to GatewayUnavailable', async (status) => {
     const { fetchFn } = fakeFetch(() => jsonResponse(status, {}));
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).charge(charge);
+    const result = await new WompiPaymentGateway(config, fetchFn).charge(charge);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('GatewayUnavailable');
   });
@@ -134,14 +121,14 @@ describe('WompiPaymentGateway', () => {
     const { fetchFn } = fakeFetch(() => {
       throw new DOMException('timed out', 'TimeoutError');
     });
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).charge(charge);
+    const result = await new WompiPaymentGateway(config, fetchFn).charge(charge);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('GatewayUnavailable');
   });
 
   it('charge passes an abort signal to fetch', async () => {
     const { fetchFn, calls } = fakeFetch(() => jsonResponse(201, transactionBody));
-    await new WompiPaymentGateway(config, fetchFn, clock).charge(charge);
+    await new WompiPaymentGateway(config, fetchFn).charge(charge);
     expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -149,7 +136,7 @@ describe('WompiPaymentGateway', () => {
     const { fetchFn } = fakeFetch(() =>
       jsonResponse(200, { data: { ...transactionBody.data, status: 'WEIRD' } }),
     );
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).findById('tx-1');
+    const result = await new WompiPaymentGateway(config, fetchFn).findById('tx-1');
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('GatewayUnavailable');
   });
@@ -158,7 +145,7 @@ describe('WompiPaymentGateway', () => {
     const { fetchFn, calls } = fakeFetch(() =>
       jsonResponse(200, { data: { ...transactionBody.data, status: 'APPROVED' } }),
     );
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).findById('tx-1');
+    const result = await new WompiPaymentGateway(config, fetchFn).findById('tx-1');
     expect(result).toEqual({
       ok: true,
       value: { id: 'tx-1', reference: 'PC-000001', status: 'APPROVED', statusMessage: null },
@@ -169,56 +156,66 @@ describe('WompiPaymentGateway', () => {
 
   it('findById returns null on 404', async () => {
     const { fetchFn } = fakeFetch(() => jsonResponse(404, {}));
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).findById('nope');
+    const result = await new WompiPaymentGateway(config, fetchFn).findById('nope');
     expect(result).toEqual({ ok: true, value: null });
   });
 
   it('findByReference encodes the reference and returns the first match', async () => {
     const { fetchFn, calls } = fakeFetch(() => jsonResponse(200, { data: [transactionBody.data] }));
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).findByReference('PC 1&');
+    const result = await new WompiPaymentGateway(config, fetchFn).findByReference('PC 1&');
     expect(result.ok && result.value?.id).toBe('tx-1');
     expect(calls[0].url).toBe('https://wompi.test/v1/transactions?reference=PC%201%26');
   });
 
   it('findByReference returns null for an empty list', async () => {
     const { fetchFn } = fakeFetch(() => jsonResponse(200, { data: [] }));
-    const result = await new WompiPaymentGateway(config, fetchFn, clock).findByReference('PC-1');
+    const result = await new WompiPaymentGateway(config, fetchFn).findByReference('PC-1');
     expect(result).toEqual({ ok: true, value: null });
   });
 
-  it('acceptance tokens are cached for five minutes', async () => {
-    const local = mutableClock(new Date('2026-12-13T10:00:00Z'));
-    const { fetchFn, calls } = fakeFetch(() => jsonResponse(200, merchantInfo));
-    const gateway = new WompiPaymentGateway(config, fetchFn, local);
+  it('acceptance tokens are fetched on every call because Wompi tokens are single-use', async () => {
+    let issued = 0;
+    const { fetchFn, calls } = fakeFetch(() => {
+      issued += 1;
+      return jsonResponse(200, {
+        data: {
+          presigned_acceptance: {
+            acceptance_token: `acc_tok_${issued}`,
+            permalink: 'https://w.test/acc.pdf',
+          },
+          presigned_personal_data_auth: {
+            acceptance_token: `per_tok_${issued}`,
+            permalink: 'https://w.test/per.pdf',
+          },
+        },
+      });
+    });
+    const gateway = new WompiPaymentGateway(config, fetchFn);
 
     const first = await gateway.getAcceptanceTokens();
-    local.advance(4 * 60_000);
     const second = await gateway.getAcceptanceTokens();
-    expect(calls).toHaveLength(1);
-    expect(first).toEqual(second);
-    expect(first).toEqual({
-      ok: true,
-      value: {
-        acceptanceToken: 'acc_tok',
-        acceptancePermalink: 'https://w.test/acc.pdf',
-        personalAuthToken: 'per_tok',
-        personalAuthPermalink: 'https://w.test/per.pdf',
-      },
-    });
+
+    expect(calls).toHaveLength(2);
     expect(calls[0].url).toBe('https://wompi.test/v1/merchants/info');
     expect((calls[0].init.headers as Record<string, string>)['x-merchant-public-key']).toBe(
       'pub_x',
     );
-
-    local.advance(2 * 60_000);
-    await gateway.getAcceptanceTokens();
-    expect(calls).toHaveLength(2);
+    expect(first).toEqual({
+      ok: true,
+      value: {
+        acceptanceToken: 'acc_tok_1',
+        acceptancePermalink: 'https://w.test/acc.pdf',
+        personalAuthToken: 'per_tok_1',
+        personalAuthPermalink: 'https://w.test/per.pdf',
+      },
+    });
+    expect(second.ok && second.value.acceptanceToken).toBe('acc_tok_2');
   });
 
-  it('failed acceptance token requests are not cached', async () => {
+  it('a failed acceptance token request does not affect the next one', async () => {
     let status = 503;
     const { fetchFn, calls } = fakeFetch(() => jsonResponse(status, merchantInfo));
-    const gateway = new WompiPaymentGateway(config, fetchFn, clock);
+    const gateway = new WompiPaymentGateway(config, fetchFn);
     expect((await gateway.getAcceptanceTokens()).ok).toBe(false);
     status = 200;
     expect((await gateway.getAcceptanceTokens()).ok).toBe(true);

@@ -1,0 +1,441 @@
+{
+  "info": {
+    "name": "Pixel Coffee API",
+    "description": "Backend de Pixel Coffee. Ejecuta las requests en orden: Products, Acceptance tokens, Quote, Create transaction y Get transaction.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('app and database are up', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql('ok');",
+              "  pm.expect(body.db).to.eql('up');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Products",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns a non-empty list of products', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+              "  body.forEach((p) => {",
+              "    pm.expect(p).to.have.all.keys('id', 'slug', 'name', 'description', 'imageUrl', 'priceInCents', 'editionSize', 'stock');",
+              "    pm.expect(p.priceInCents).to.be.a('number');",
+              "    pm.expect(p.stock).to.be.within(0, p.editionSize);",
+              "  });",
+              "});",
+              "pm.test('stores the id of the selected product', () => {",
+              "  const slug = pm.collectionVariables.get('productSlug');",
+              "  const product = pm.response.json().find((p) => p.slug === slug);",
+              "  pm.expect(product, 'product ' + slug).to.exist;",
+              "  pm.collectionVariables.set('productId', product.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Product by slug",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns the product detail', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.slug).to.eql(pm.collectionVariables.get('productSlug'));",
+              "  pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/);",
+              "  pm.expect(body.description).to.be.a('string').that.is.not.empty;",
+              "  pm.expect(body.imageUrl).to.match(/^\\/media\\/products\\//);",
+              "  pm.collectionVariables.set('productId', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products/{{productSlug}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "products",
+            "{{productSlug}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delivery cities",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns the base fee and the cities', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.baseFeeInCents).to.eql(300000);",
+              "  pm.expect(body.cities).to.be.an('array').with.lengthOf(10);",
+              "  const bogota = body.cities.find((c) => c.code === 'BOG');",
+              "  pm.expect(bogota).to.include({ name: 'Bogotá', deliveryFeeInCents: 800000 });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/delivery/cities",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "delivery",
+            "cities"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Acceptance tokens",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns both tokens and permalinks', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.acceptanceToken).to.be.a('string').that.is.not.empty;",
+              "  pm.expect(body.personalAuthToken).to.be.a('string').that.is.not.empty;",
+              "  pm.expect(body.acceptancePermalink).to.match(/^https:\\/\\//);",
+              "  pm.expect(body.personalAuthPermalink).to.match(/^https:\\/\\//);",
+              "});",
+              "pm.test('stores the tokens for the create request', () => {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('acceptanceToken', body.acceptanceToken);",
+              "  pm.collectionVariables.set('personalAuthToken', body.personalAuthToken);",
+              "  pm.expect(pm.collectionVariables.get('acceptanceToken')).to.eql(body.acceptanceToken);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/payments/acceptance-tokens",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "payments",
+            "acceptance-tokens"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Quote",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns the priced summary', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.productId).to.eql(pm.collectionVariables.get('productId'));",
+              "  pm.expect(body.cityCode).to.eql('BOG');",
+              "  pm.expect(body.currency).to.eql('COP');",
+              "  pm.expect(body.available).to.be.a('number');",
+              "  pm.expect(body.subtotalInCents).to.eql(body.unitPriceInCents * body.quantity);",
+              "  pm.expect(body.totalInCents).to.eql(body.subtotalInCents + body.baseFeeInCents + body.deliveryFeeInCents);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"cityCode\": \"BOG\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/transactions/quote",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "quote"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create transaction",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('returns the transaction with its reference and amounts', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/);",
+              "  pm.expect(body.reference).to.match(/^PC-\\d+$/);",
+              "  pm.expect(body.status).to.be.oneOf(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);",
+              "  pm.expect(body.amounts.currency).to.eql('COP');",
+              "  pm.expect(body.amounts.totalInCents).to.be.a('number');",
+              "  pm.expect(body.assignedCopies).to.be.an('array');",
+              "  pm.expect(body.customer.maskedEmail).to.include('***');",
+              "  pm.collectionVariables.set('transactionId', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"customer\": {\n    \"email\": \"comprador@example.com\",\n    \"fullName\": \"Comprador de Prueba\",\n    \"phone\": \"300 123 4567\"\n  },\n  \"delivery\": {\n    \"cityCode\": \"BOG\",\n    \"addressLine\": \"Calle 1 # 2-3\",\n    \"addressDetail\": \"Apto 401\"\n  },\n  \"payment\": {\n    \"cardToken\": \"{{cardToken}}\",\n    \"installments\": 1,\n    \"brand\": \"VISA\",\n    \"last4\": \"4242\",\n    \"acceptanceToken\": \"{{acceptanceToken}}\",\n    \"personalAuthToken\": \"{{personalAuthToken}}\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions"
+          ]
+        },
+        "description": "Requires the cardToken environment variable (a tok_ token tokenized against the Wompi sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because Wompi acceptance tokens are single-use."
+      },
+      "response": []
+    },
+    {
+      "name": "Get transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns the current transaction state', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.eql(pm.collectionVariables.get('transactionId'));",
+              "  pm.expect(body.status).to.be.oneOf(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);",
+              "  pm.expect(body.needsReview).to.be.a('boolean');",
+              "  pm.expect(body.product).to.have.property('stock');",
+              "  pm.expect(body.delivery.cityCode).to.eql('BOG');",
+              "  pm.expect(body.assignedCopies).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/transactions/{{transactionId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transactions",
+            "{{transactionId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Webhook (firma inválida)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('returns the uniform error body', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.error.code).to.eql('UNAUTHORIZED');",
+              "  pm.expect(body.error.message).to.be.a('string').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Event-Checksum",
+            "value": "invalid-checksum"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event\": \"transaction.updated\",\n  \"data\": {\n    \"transaction\": {\n      \"id\": \"tx-invalid\",\n      \"reference\": \"PC-999999\",\n      \"status\": \"APPROVED\"\n    }\n  },\n  \"sent_at\": \"2026-12-13T10:00:00.000Z\",\n  \"timestamp\": 1797156000,\n  \"signature\": {\n    \"checksum\": \"invalid-checksum\",\n    \"properties\": [\n      \"transaction.id\",\n      \"transaction.status\"\n    ]\n  },\n  \"environment\": \"test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/webhooks/wompi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "webhooks",
+            "wompi"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "productSlug",
+      "value": "moka-cohete",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "acceptanceToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personalAuthToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transactionId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

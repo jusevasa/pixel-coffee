@@ -1,11 +1,10 @@
 import { loadConfig, loadDotEnv } from '../src/config/env';
 import { WompiPaymentGateway } from '../src/modules/payments/infrastructure/wompi-payment.gateway';
-import { systemClock } from '../src/shared/clock';
 
 async function main(): Promise<void> {
   loadDotEnv();
   const config = loadConfig(process.env);
-  const gateway = new WompiPaymentGateway(config.wompi, globalThis.fetch, systemClock);
+  const gateway = new WompiPaymentGateway(config.wompi, globalThis.fetch);
 
   const acceptance = await gateway.getAcceptanceTokens();
   console.log(acceptance.ok ? 'acceptance: ok' : `acceptance: fail (${acceptance.error.kind})`);

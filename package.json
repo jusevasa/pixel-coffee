@@ -15,10 +15,13 @@
     "lint": "pnpm --filter backend lint && tsc -p media/tsconfig.json --noEmit",
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:seed": "pnpm --filter backend db:seed",
-    "media:build": "tsx media/build.ts"
+    "media:build": "tsx media/build.ts",
+    "dev": "pnpm run db:up && concurrently -n api -c auto \"pnpm --filter backend start:dev\"",
+    "verify": "pnpm run lint && pnpm run check:no-comments && pnpm test && pnpm run test:cov && pnpm audit --audit-level high"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "concurrently": "^10.1.0",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "~5.9"
