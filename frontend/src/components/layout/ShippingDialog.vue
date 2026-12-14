@@ -43,7 +43,7 @@ watch(
 );
 
 async function onOpenChange(value: boolean) {
-  await store.dispatch('ui/toggleShipping', value);
+  if (!value) await store.dispatch('ui/closeShipping');
 }
 </script>
 

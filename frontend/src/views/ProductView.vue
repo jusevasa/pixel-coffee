@@ -22,6 +22,11 @@ const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
 const maxQuantity = computed(() => store.getters['checkout/maxQuantity'] as number);
 const quantity = computed(() => store.state.checkout.quantity);
 const isCurrent = computed(() => store.state.checkout.productId === product.value?.id);
+const notFound = computed(() => store.state.catalog.notFound);
+const showDetails = computed(() => isCurrent.value && store.state.ui.detailsOpen);
+const showSummary = computed(() => isCurrent.value && store.state.checkout.step === 'summary');
+const loadFailed = computed(() => store.state.catalog.status === 'error');
+const loadError = computed(() => store.state.catalog.error);
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
@@ -104,7 +109,7 @@ async function pay() {
 </script>
 
 <template>
-  <NotFoundView v-if="store.state.catalog.notFound" />
+  <NotFoundView v-if="notFound" />
   <main
     v-else-if="product"
     class="mx-auto grid max-w-240 gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8"
@@ -138,11 +143,11 @@ async function pay() {
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>
     </div>
-    <PaymentDetailsDialog v-if="isCurrent && store.state.ui.detailsOpen" />
-    <SummarySheet v-if="isCurrent && store.state.checkout.step === 'summary'" />
+    <PaymentDetailsDialog v-if="showDetails" />
+    <SummarySheet v-if="showSummary" />
   </main>
-  <main v-else-if="store.state.catalog.status === 'error'" class="mx-auto flex max-w-240 flex-col items-start gap-3 p-4">
-    <p>{{ store.state.catalog.error }}</p>
+  <main v-else-if="loadFailed" class="mx-auto flex max-w-240 flex-col items-start gap-3 p-4">
+    <p>{{ loadError }}</p>
     <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
   </main>
   <ProductDetailSkeleton v-else />

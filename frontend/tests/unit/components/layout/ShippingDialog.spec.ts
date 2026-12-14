@@ -12,10 +12,10 @@ describe('ShippingDialog', () => {
       .fn()
       .mockRejectedValueOnce(new Error('x'))
       .mockResolvedValue(deliveryOptions());
-    const { store } = await renderWithStore(ShippingDialog, {
+    const { store, wrapper } = await renderWithStore(ShippingDialog, {
       store: aStore({ api: fakeApi({ getDeliveryOptions }) }).store,
     });
-    await store.dispatch('ui/toggleShipping', true);
+    await store.dispatch('ui/openShipping');
     await flushPromises();
     expect(document.body.textContent).toContain('No pudimos cargar las tarifas');
     expect(document.body.textContent).not.toContain('Cargando tarifas');
@@ -25,6 +25,7 @@ describe('ShippingDialog', () => {
     expect(document.body.textContent).toContain('Tarifa base $5.000');
     expect(document.body.textContent).toContain('Medellín');
     expect(document.body.textContent).not.toContain('No pudimos cargar las tarifas');
+    wrapper.unmount();
   });
 
   it('shows four skeleton rows while loading and removes them once loaded', async () => {
@@ -37,7 +38,7 @@ describe('ShippingDialog', () => {
     const { store, wrapper } = await renderWithStore(ShippingDialog, {
       store: aStore({ api: fakeApi({ getDeliveryOptions }) }).store,
     });
-    await store.dispatch('ui/toggleShipping', true);
+    await store.dispatch('ui/openShipping');
     await flushPromises();
     const status = document.body.querySelector('[role="status"][aria-busy="true"]');
     expect(status?.textContent).toContain('Cargando tarifas…');
@@ -52,11 +53,27 @@ describe('ShippingDialog', () => {
 
   it('caps the dialog height with dynamic viewport units', async () => {
     const { store, wrapper } = await renderWithStore(ShippingDialog);
-    await store.dispatch('ui/toggleShipping', true);
+    await store.dispatch('ui/openShipping');
     await flushPromises();
     const dialog = [...document.body.querySelectorAll('[role="dialog"]')].at(-1);
     expect(dialog?.className).toContain('max-h-[90dvh]');
     expect(dialog?.className).not.toContain('max-h-[90vh]');
+    wrapper.unmount();
+  });
+
+  it('closes and reopens', async () => {
+    const { store, wrapper } = await renderWithStore(ShippingDialog);
+    await store.dispatch('ui/openShipping');
+    await flushPromises();
+    [...document.body.querySelectorAll<HTMLButtonElement>('[data-slot="dialog-close"]')]
+      .at(-1)
+      ?.click();
+    await flushPromises();
+    expect(store.state.ui.shippingOpen).toBe(false);
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    await store.dispatch('ui/openShipping');
+    await flushPromises();
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
     wrapper.unmount();
   });
 });

@@ -8,6 +8,9 @@ import { useAppStore } from '@/store';
 const store = useAppStore();
 
 const listed = computed(() => store.state.catalog.listed);
+const products = computed(() => store.state.catalog.products);
+const loadFailed = computed(() => store.state.catalog.status === 'error');
+const loadError = computed(() => store.state.catalog.error);
 
 let controller: AbortController | null = null;
 
@@ -27,10 +30,10 @@ onBeforeUnmount(() => controller?.abort());
     <h1 class="font-pixel text-2xl uppercase">Ilustraciones curiosas de café</h1>
     <p class="mt-2 text-sm">Láminas numeradas en ediciones limitadas. Envío a toda Colombia.</p>
     <div v-if="listed" class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      <ProductCard v-for="product in store.state.catalog.products" :key="product.id" :product="product" />
+      <ProductCard v-for="product in products" :key="product.id" :product="product" />
     </div>
-    <div v-else-if="store.state.catalog.status === 'error'" class="mt-6 flex flex-col items-start gap-3">
-      <p>{{ store.state.catalog.error }}</p>
+    <div v-else-if="loadFailed" class="mt-6 flex flex-col items-start gap-3">
+      <p>{{ loadError }}</p>
       <Button type="button" @click="load">Reintentar</Button>
     </div>
     <CollectionSkeleton v-else class="mt-6" />
