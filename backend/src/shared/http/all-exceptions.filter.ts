@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@n
 import type { Response } from 'express';
 import { AppErrors } from '../app-error';
 import { ErrorBody, toHttpError } from './error-presenter';
+import { AppErrorException } from './result-to-http';
 
 interface Translated {
   status: number;
@@ -61,6 +62,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   private translate(exception: unknown): Translated {
+    if (exception instanceof AppErrorException) return toHttpError(exception.error);
     if (exception instanceof HttpException) {
       const translated = fromStatus(exception.getStatus(), exception.getResponse());
       if (translated) return translated;

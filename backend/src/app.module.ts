@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { AppConfig } from './config/env';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 import { SharedModule } from './shared/shared.module';
 
 const PRODUCT_IMAGES_ROOT = resolve(__dirname, '..', '..', 'media', 'products');
@@ -30,6 +31,7 @@ export class AppModule {
         SharedModule.register(config),
         DatabaseModule,
         HealthModule,
+        CatalogModule,
         ...mediaModules(config),
       ],
     };
