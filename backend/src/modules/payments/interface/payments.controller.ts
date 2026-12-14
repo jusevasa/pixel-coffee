@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiErrorResponse } from '../../../shared/http/api-error.dto';
 import { unwrapResult } from '../../../shared/http/result-to-http';
@@ -13,13 +14,18 @@ export class AcceptanceTokensView {
   personalAuthPermalink!: string;
 }
 
+const MINUTE_IN_MS = 60_000;
+const ACCEPTANCE_TOKENS_LIMIT_PER_MINUTE = 20;
+
 @ApiTags('payments')
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly getAcceptanceTokens: GetAcceptanceTokensUseCase) {}
 
   @Get('acceptance-tokens')
+  @Throttle({ default: { limit: ACCEPTANCE_TOKENS_LIMIT_PER_MINUTE, ttl: MINUTE_IN_MS } })
   @ApiOkResponse({ type: AcceptanceTokensView })
+  @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   @ApiResponse({ status: 502, type: ApiErrorResponse })
   async acceptanceTokens(): Promise<AcceptanceTokensView> {
     const tokens = unwrapResult(await this.getAcceptanceTokens.execute());

@@ -120,10 +120,11 @@ export class TransactionsController {
     name: 'Idempotency-Key',
     required: true,
     description:
-      'uuid v4; repetir la misma clave con el mismo cuerpo devuelve la misma transacción',
+      'uuid v4; repetir la misma clave con la misma compra devuelve la misma transacción; los tokens de aceptación pueden ser nuevos',
   })
   @ApiCreatedResponse({
-    description: 'Transacción creada o repetida',
+    description:
+      'Transacción creada o repetida; el estado devuelto puede ser PENDING, APPROVED, DECLINED o ERROR',
     schema: { example: TRANSACTION_EXAMPLE },
   })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
@@ -131,10 +132,9 @@ export class TransactionsController {
   @ApiConflictResponse({ type: ApiErrorResponse, description: 'OUT_OF_STOCK o CONFLICT' })
   @ApiUnprocessableEntityResponse({
     type: ApiErrorResponse,
-    description: 'IDEMPOTENCY_CONFLICT o PAYMENT_REJECTED',
+    description: 'IDEMPOTENCY_CONFLICT',
   })
   @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
-  @ApiResponse({ status: 502, type: ApiErrorResponse, description: 'GATEWAY_UNAVAILABLE' })
   async create(
     @Body() dto: CreateTransactionDto,
     @IdempotencyKey() key: string,
@@ -150,6 +150,7 @@ export class TransactionsController {
   })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
   @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'NOT_FOUND' })
+  @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   async detail(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ): Promise<TransactionView> {

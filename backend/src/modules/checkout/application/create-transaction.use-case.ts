@@ -82,8 +82,14 @@ function canonical(value: unknown): unknown {
 }
 
 export function fingerprint(input: CreateTransactionInput): string {
+  const payment = {
+    cardToken: input.payment.cardToken,
+    installments: input.payment.installments,
+    brand: input.payment.brand,
+    last4: input.payment.last4,
+  };
   return createHash('sha256')
-    .update(JSON.stringify(canonical(input)))
+    .update(JSON.stringify(canonical({ ...input, payment })))
     .digest('hex');
 }
 

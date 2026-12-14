@@ -201,6 +201,7 @@ class TypeOrmCheckoutTx implements CheckoutTx {
     patch: TransactionPatch,
     now: Date,
   ): Promise<TransactionRecord | null> {
+    if (from.length === 0) return null;
     const result = await this.manager
       .createQueryBuilder()
       .update(TransactionOrmEntity)
@@ -262,28 +263,31 @@ export class TypeOrmCheckoutStore implements CheckoutStore {
     }
   }
 
-  async findDetails(transactionId: string): Promise<TransactionDetails | null> {
-    const manager = this.dataSource.manager;
-    const transaction = await manager.findOne(TransactionOrmEntity, {
-      where: { id: transactionId },
-    });
-    if (!transaction) return null;
-    const [product, customer, delivery, copies] = await Promise.all([
-      manager.findOneByOrFail(ProductOrmEntity, { id: transaction.productId }),
-      manager.findOneByOrFail(CustomerOrmEntity, { id: transaction.customerId }),
-      manager.findOneByOrFail(DeliveryOrmEntity, { transactionId }),
-      manager.find(AssignedCopyOrmEntity, {
+  findDetails(transactionId: string): Promise<TransactionDetails | null> {
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      const transaction = await manager.findOne(TransactionOrmEntity, {
+        where: { id: transactionId },
+      });
+      if (!transaction) return null;
+      const product = await manager.findOneByOrFail(ProductOrmEntity, {
+        id: transaction.productId,
+      });
+      const customer = await manager.findOneByOrFail(CustomerOrmEntity, {
+        id: transaction.customerId,
+      });
+      const delivery = await manager.findOneByOrFail(DeliveryOrmEntity, { transactionId });
+      const copies = await manager.find(AssignedCopyOrmEntity, {
         where: { transactionId },
         order: { copyNumber: 'ASC' },
-      }),
-    ]);
-    return {
-      transaction: toTransactionRecord(transaction),
-      product: toProductRecord(product),
-      customer: toCustomerRecord(customer),
-      delivery: toDeliveryRecord(delivery),
-      assignedCopies: copies.map((c) => c.copyNumber),
-    };
+      });
+      return {
+        transaction: toTransactionRecord(transaction),
+        product: toProductRecord(product),
+        customer: toCustomerRecord(customer),
+        delivery: toDeliveryRecord(delivery),
+        assignedCopies: copies.map((c) => c.copyNumber),
+      };
+    });
   }
 
   async findByIdempotencyKey(key: string): Promise<TransactionRecord | null> {

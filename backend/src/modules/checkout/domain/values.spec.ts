@@ -78,6 +78,16 @@ describe('values', () => {
     expect(parseFullName('a'.repeat(121)).ok).toBe(false);
   });
 
+  it('parseFullName accepts the typographic apostrophe', () => {
+    expect(parseFullName('O\u2019Neil')).toEqual({ ok: true, value: 'O\u2019Neil' });
+  });
+
+  it('parseFullName returns decomposed input as NFC', () => {
+    const decomposed = 'Jose\u0301 Pe\u0301rez';
+    expect(decomposed).not.toBe('José Pérez');
+    expect(parseFullName(decomposed)).toEqual({ ok: true, value: 'José Pérez' });
+  });
+
   it('parseAddressLine enforces 5 to 160 characters', () => {
     expect(parseAddressLine('Cra 7 # 12-34')).toEqual({ ok: true, value: 'Cra 7 # 12-34' });
     expect(parseAddressLine('abcd')).toEqual({ ok: false, error: 'Dirección inválida' });

@@ -152,6 +152,15 @@ export function describeStoreContract(name: string, makeStore: MakeStore): void 
       expect((await store.findByReference(created.reference))?.status).toBe('APPROVED');
     });
 
+    it('updateTransaction returns null for an empty from list', async () => {
+      const created = await seedTransaction(store, product.id);
+      const result = await inTx(async (tx) =>
+        ok(await tx.updateTransaction(created.id, [], { status: 'APPROVED' }, NOW)),
+      );
+      expect(result).toEqual(ok(null));
+      expect((await store.findByReference(created.reference))?.status).toBe('PENDING');
+    });
+
     it('updateTransaction sets updated_at from the given clock and applies the patch', async () => {
       const created = await seedTransaction(store, product.id);
       const later = new Date('2026-12-13T11:30:00.000Z');
