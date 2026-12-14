@@ -7,8 +7,8 @@ import {
 } from '@/domain/delivery';
 import { ApiError } from '@/services/api';
 import type { Product } from '@/services/types';
-import type { CardMeta, CheckoutState, CheckoutStep, RootState, StoreDeps } from '../../types';
-import { pickVisible } from '../visible';
+import { pickVisible } from '@/store/modules/visible';
+import type { CardMeta, CheckoutState, CheckoutStep, RootState, StoreDeps } from '@/store/types';
 import { createCardModule } from './card';
 
 const MAX_PER_ORDER = 5;
