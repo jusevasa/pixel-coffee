@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,
-} from '@/modules/catalog/application/product-repository.port';
+} from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/masking';
 import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';

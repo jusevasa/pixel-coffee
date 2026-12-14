@@ -1,5 +1,5 @@
+import { buildProduct } from '@test/support/product.factory';
 import {
-  buildProduct,
   describeStoreContract,
   NOW,
   readStock,

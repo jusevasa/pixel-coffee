@@ -172,6 +172,21 @@ describe('bootstrap', () => {
     expect(res.body.openapi).toBeDefined();
   });
 
+  it('documents the product response schema', async () => {
+    app = (await createTestApp()) as NestExpressApplication;
+    const json = await request(app.getHttpServer()).get('/api/docs-json');
+    expect(Object.keys(json.body.components.schemas.ProductResponseDto.properties).sort()).toEqual([
+      'description',
+      'editionSize',
+      'id',
+      'imageUrl',
+      'name',
+      'priceInCents',
+      'slug',
+      'stock',
+    ]);
+  });
+
   it('serves every route under /api/v1', async () => {
     app = (await createTestApp()) as NestExpressApplication;
     const res = await request(app.getHttpServer()).get('/api/v1/health');

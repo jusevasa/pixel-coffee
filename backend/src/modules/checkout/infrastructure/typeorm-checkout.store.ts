@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import {
-  ProductOrmEntity,
-  toProductRecord,
-} from '@/modules/catalog/infrastructure/product.orm-entity';
+import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
 import {
   CheckoutStore,
   CheckoutTx,

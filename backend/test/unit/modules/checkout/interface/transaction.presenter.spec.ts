@@ -1,4 +1,5 @@
-import { buildNewDelivery, buildNewTransaction, buildProduct } from '@test/support/store-contract';
+import { buildProduct } from '@test/support/product.factory';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { TransactionDetails } from '@/modules/checkout/application/checkout-store.port';
 import { toTransactionView } from '@/modules/checkout/interface/transaction.presenter';
 

@@ -1,8 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { joinUrl } from '@/shared/url';
 
-export class ProductView {
+export class ProductResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'tinto-espacial' }) slug!: string;
   @ApiProperty({ example: 'Tinto espacial' }) name!: string;
@@ -12,17 +10,4 @@ export class ProductView {
   priceInCents!: number;
   @ApiProperty({ example: 10 }) editionSize!: number;
   @ApiProperty({ example: 7 }) stock!: number;
-}
-
-export function toProductView(p: ProductRecord, mediaBaseUrl: string): ProductView {
-  return {
-    id: p.id,
-    slug: p.slug,
-    name: p.name,
-    description: p.description,
-    imageUrl: joinUrl(mediaBaseUrl, p.imagePath),
-    priceInCents: p.priceInCents,
-    editionSize: p.editionSize,
-    stock: p.stock,
-  };
 }
