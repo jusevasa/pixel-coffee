@@ -24,4 +24,14 @@ describe('ShippingDialog', () => {
     expect(document.body.textContent).toContain('Medellín');
     expect(document.body.textContent).not.toContain('No pudimos cargar las tarifas');
   });
+
+  it('caps the dialog height with dynamic viewport units', async () => {
+    const { store, wrapper } = await renderWithStore(ShippingDialog);
+    await store.dispatch('ui/toggleShipping', true);
+    await flushPromises();
+    const dialog = [...document.body.querySelectorAll('[role="dialog"]')].at(-1);
+    expect(dialog?.className).toContain('max-h-[90dvh]');
+    expect(dialog?.className).not.toContain('max-h-[90vh]');
+    wrapper.unmount();
+  });
 });

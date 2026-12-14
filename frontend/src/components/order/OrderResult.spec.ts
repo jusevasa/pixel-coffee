@@ -7,7 +7,7 @@ import OrderResult from './OrderResult.vue';
 
 async function render(
   overrides: Partial<TransactionView> = {},
-  polling: 'idle' | 'polling' | 'timeout' | 'error' = 'idle',
+  polling: 'idle' | 'polling' | 'timeout' | 'error' | 'notFound' = 'idle',
   api = fakeApi(),
 ) {
   const { store, deps } = aStore({ api });
@@ -117,6 +117,23 @@ describe('OrderResult renders each status', () => {
     );
     expect(wrapper.text()).toContain('Volver a la tienda');
     expect(wrapper.text()).not.toContain('Intentar con otra tarjeta');
+  });
+
+  it('an unknown order shows its own state with a single button back to the collection', async () => {
+    const { store } = aStore();
+    store.commit('payment/SET_POLLING', 'notFound');
+    const { wrapper, router } = await renderWithStore(OrderResult, {
+      store,
+      route: '/pedidos/t1',
+      props: { orderId: 't1' },
+    });
+    expect(wrapper.get('h1').text()).toBe('No encontramos ese pedido');
+    expect(wrapper.text()).toContain('Revisa el enlace o vuelve a la tienda.');
+    expect(wrapper.text()).not.toContain('No pudimos consultar tu pedido');
+    const buttons = wrapper.findAll('button');
+    expect(buttons.map((item) => item.text())).toEqual(['Volver a la tienda']);
+    await buttons[0].trigger('click');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
   });
 
   it('network error shows the message and a recheck button', async () => {

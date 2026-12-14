@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/config';
-import { ApiError, createApiClient, NetworkError } from './api';
+import { ApiError, createApiClient, NetworkError, REQUEST_TIMEOUT_MS, withTimeout } from './api';
 
 const config: AppConfig = {
   apiBaseUrl: '/api/v1',
@@ -30,6 +30,10 @@ function json(status: number, body: unknown): Response {
 }
 
 describe('api client', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('listProducts calls GET /api/v1/products and returns the array', async () => {
     const { calls, fetchFn } = fakeFetch(() => json(200, [{ slug: 'a' }]));
     const result = await createApiClient(
@@ -146,7 +150,70 @@ describe('api client', () => {
     const client = createApiClient(config, fetchFn);
     await expect(client.getTokenizationKey()).resolves.toBe(pem);
     expect(calls[0].url).toBe('/api/v1/payments/tokenization-key');
-    expect(calls[0].init).toBeUndefined();
+    expect(calls[0].init?.method ?? 'GET').toBe('GET');
+    expect(calls[0].init?.body).toBeUndefined();
+  });
+
+  it('every request carries a 15 s timeout signal', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { calls, fetchFn } = fakeFetch(() => json(200, { publicKey: 'k' }));
+    const client = createApiClient(config, fetchFn);
+    await client.listProducts();
+    await client.getTransaction('t1');
+    await client.quote({ productId: 'p', quantity: 1, cityCode: 'c' });
+    await client.createTransaction({} as never, 'k1');
+    await client.getTokenizationKey();
+    expect(REQUEST_TIMEOUT_MS).toBe(15_000);
+    expect(timeout).toHaveBeenCalledTimes(5);
+    expect(timeout).toHaveBeenCalledWith(15_000);
+    for (const call of calls) expect(call.init?.signal).toBeInstanceOf(AbortSignal);
+    expect(calls[3].init?.headers).toMatchObject({ 'Idempotency-Key': 'k1' });
+  });
+
+  it('a request that times out becomes NetworkError', async () => {
+    const controller = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const fetchFn = ((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      })) as unknown as typeof fetch;
+    const pending = createApiClient(config, fetchFn)
+      .getTransaction('t1')
+      .catch((e: unknown) => e);
+    controller.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+    const error = await pending;
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as Error).message).toBe('No pudimos conectar con el servidor');
+  });
+
+  it('a response body cut by the timeout becomes NetworkError', async () => {
+    const controller = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const response = {
+      ok: true,
+      status: 200,
+      json: () => {
+        controller.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+        return Promise.reject(controller.signal.reason);
+      },
+    } as unknown as Response;
+    const fetchFn = (() => Promise.resolve(response)) as unknown as typeof fetch;
+    const error = await createApiClient(config, fetchFn)
+      .listProducts()
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+  });
+
+  it('withTimeout combines an existing signal with the timeout', async () => {
+    const controller = new AbortController();
+    const combined = withTimeout(controller.signal, 60_000);
+    expect(combined.aborted).toBe(false);
+    controller.abort();
+    expect(combined.aborted).toBe(true);
+    const timed = withTimeout(undefined, 1);
+    await vi.waitFor(() => expect(timed.aborted).toBe(true));
+    const both = withTimeout(new AbortController().signal, 1);
+    await vi.waitFor(() => expect(both.aborted).toBe(true));
   });
 
   it('uses the global fetch when none is injected', async () => {

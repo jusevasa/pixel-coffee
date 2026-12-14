@@ -104,22 +104,29 @@ function currentStep(ctx: Ctx): CheckoutStep {
   return ctx.state.step;
 }
 
-async function restoreFlow(ctx: Ctx, deps: StoreDeps, slug: string): Promise<void> {
-  const { state, commit, dispatch, rootState } = ctx;
-  if (state.slug !== slug) return;
-  if (state.step === 'summary' && rootState.payment.cardToken) {
+async function restoreFlow(ctx: Ctx, deps: StoreDeps, slug: string): Promise<string | null> {
+  const { state, commit, dispatch, rootState, rootGetters } = ctx;
+  if (state.slug !== slug) return null;
+  if (state.step === 'summary' && rootGetters['payment/canReplay']) {
+    const orderId: string | null = await dispatch('payment/replayPayment', undefined, {
+      root: true,
+    });
+    if (orderId || currentStep(ctx) !== 'summary') return orderId;
+  }
+  if (currentStep(ctx) === 'summary' && rootState.payment.cardToken) {
     await requestQuote(ctx, deps);
     if (currentStep(ctx) === 'details') {
-      await dispatch('ui/openDetails', undefined, { root: true });
+      await dispatch('ui/openDetails', 'delivery', { root: true });
     }
-    return;
+    return null;
   }
-  if (state.step === 'summary') {
+  if (currentStep(ctx) === 'summary') {
     commit('SET_STEP', 'details');
     await dispatch('ui/openDetails', 'card', { root: true });
-    return;
+    return null;
   }
-  if (state.step === 'details') await dispatch('ui/openDetails', undefined, { root: true });
+  if (currentStep(ctx) === 'details') await dispatch('ui/openDetails', undefined, { root: true });
+  return null;
 }
 
 function withoutKeys(
@@ -200,14 +207,21 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
       SET_QUOTE_ERROR(state, message: string | null) {
         state.quoteError = message;
       },
+      SETTLE(state) {
+        state.cardMeta = null;
+        state.quote = null;
+        state.delivery.acceptedTerms = false;
+      },
       RESET_PROGRESS(state) {
         const delivery = { ...state.delivery, acceptedTerms: false };
         Object.assign(state, initialCheckoutState(), { delivery });
       },
     },
     actions: {
-      selectProduct({ commit }, product: Product) {
+      async selectProduct({ state, commit, dispatch }, product: Product) {
+        const changed = state.productId !== product.id;
         commit('SET_PRODUCT', { id: product.id, slug: product.slug });
+        if (changed) await dispatch('ui/closeDetails', undefined, { root: true });
       },
       setQuantity({ commit, getters }, quantity: number) {
         commit('SET_QUANTITY', Math.max(1, Math.min(quantity, getters.maxQuantity)));

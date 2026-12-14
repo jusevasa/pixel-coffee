@@ -48,8 +48,9 @@ function editDetails() {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="font-pixel text-xs uppercase hover:text-secondary focus-visible:ring-2 focus-visible:ring-ring"
+          class="font-pixel text-xs uppercase hover:text-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
           data-testid="edit-details"
+          :disabled="paying"
           @click="editDetails"
         >
           ‹ Editar datos

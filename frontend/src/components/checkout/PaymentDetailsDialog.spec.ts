@@ -117,6 +117,22 @@ describe('PaymentDetailsDialog', () => {
     expect(store.state.checkout.step).toBe('summary');
   });
 
+  it('keeps the Wompi terms links after Usar otra tarjeta', async () => {
+    const { store, deps } = await openDialog({}, false);
+    store.commit('payment/SET_CARD_TOKEN', 'tok_1');
+    store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
+    await flushPromises();
+    const terms = () => document.body.querySelectorAll('[data-testid="terms-label"] a').length;
+    document.body.querySelector<HTMLElement>('[data-testid="use-another-card"]')?.click();
+    await flushPromises();
+    expect(store.state.payment.cardToken).toBeNull();
+    expect(store.state.payment.acceptance?.acceptancePermalink).toBe('https://example.com/acc');
+    await store.dispatch('ui/setDetailsTab', 'delivery');
+    await flushPromises();
+    expect(terms()).toBe(2);
+    expect(deps.api.getAcceptanceTokens).toHaveBeenCalledTimes(1);
+  });
+
   it('stays on the card tab with errors when continuing with an invalid card', async () => {
     const { store } = await openDialog({}, false);
     await store.dispatch('checkout/card/update', { number: '4242' });
@@ -216,6 +232,13 @@ describe('PaymentDetailsDialog', () => {
     await flushPromises();
     expect(store.state.ui.detailsOpen).toBe(false);
     expect(store.state.checkout.step).toBe('product');
+  });
+
+  it('caps the sheet height with dynamic viewport units', async () => {
+    await openDialog();
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog?.className).toContain('max-h-[90dvh]');
+    expect(dialog?.className).not.toContain('max-h-[90vh]');
   });
 
   it('renders nothing when the dialog is closed', async () => {

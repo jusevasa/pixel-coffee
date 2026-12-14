@@ -30,7 +30,7 @@ const quoteError = computed(() => store.state.checkout.quoteError);
 const submitting = ref(false);
 
 const dialogClass =
-  'top-auto bottom-0 left-0 flex max-h-[90vh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-none md:top-1/2 md:bottom-auto md:left-1/2 md:max-w-[480px] md:-translate-x-1/2 md:-translate-y-1/2';
+  'top-auto bottom-0 left-0 flex max-h-[90dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-none md:top-1/2 md:bottom-auto md:left-1/2 md:max-w-[480px] md:-translate-x-1/2 md:-translate-y-1/2';
 
 watch(
   open,

@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aStore, aTransactionView, fakeApi } from '@/test/factories';
+import { anApiError, aStore, aTransactionView, fakeApi } from '@/test/factories';
 import { renderWithStore } from '@/test/render';
 import OrderView from './OrderView.vue';
 
@@ -74,6 +74,30 @@ describe('OrderView', () => {
     expect(wrapper.text()).toContain('Pago rechazado');
   });
 
+  it('shows a loaded final status after an earlier network error', async () => {
+    const getTransaction = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(async (id: string) => aTransactionView({ id, status: 'DECLINED' }));
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    expect(wrapper.text()).toContain('No pudimos consultar tu pedido');
+    await router.push('/pedidos/t2');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Pago rechazado'));
+    expect(store.state.payment.polling).toBe('idle');
+  });
+
+  it('an unknown order shows its own state and never polls', async () => {
+    const getTransaction = vi.fn().mockRejectedValue(anApiError(404, 'NOT_FOUND'));
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/nada' });
+    expect(wrapper.text()).toContain('No encontramos ese pedido');
+    expect(wrapper.text()).toContain('Revisa el enlace o vuelve a la tienda.');
+    expect(wrapper.text()).not.toContain('Volver a consultar');
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(getTransaction).toHaveBeenCalledTimes(1);
+  });
+
   it('timeout recheck restarts the polling', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'PENDING' }));
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
@@ -134,7 +158,7 @@ describe('OrderView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
   });
 
-  it('try another card reopens the card tab with delivery kept', async () => {
+  it('try another card reopens the card tab with delivery kept and the terms unchecked', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'DECLINED' }));
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
     await store.dispatch('checkout/updateDelivery', {
@@ -145,7 +169,10 @@ describe('OrderView', () => {
       addressLine: 'Calle 1 # 2-3',
       acceptedTerms: true,
     });
-    const kept = JSON.parse(JSON.stringify(store.state.checkout.delivery));
+    const kept = {
+      ...JSON.parse(JSON.stringify(store.state.checkout.delivery)),
+      acceptedTerms: false,
+    };
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
     await buttonByText(wrapper, 'Intentar con otra tarjeta').trigger('click');
     await vi.dynamicImportSettled();

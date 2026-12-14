@@ -24,3 +24,9 @@ function ownedText(copies: number[]): string {
 export function approvalNotice(copies: number[], stock: number): string {
   return `${ownedText(copies)}. ${remainingText(stock)}`;
 }
+
+export const FINAL_STATUSES = ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'] as const;
+
+export function isFinalStatus(status: string | null): boolean {
+  return status !== null && (FINAL_STATUSES as readonly string[]).includes(status);
+}

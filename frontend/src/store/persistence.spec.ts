@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NetworkError } from '@/services/api';
 import {
+  anApiError,
   aProduct,
   aStore,
   aTransactionView,
@@ -94,12 +95,14 @@ describe('persistence', () => {
     expect(Object.keys(snapshot.payment).sort()).toEqual([
       'cardToken',
       'idempotencyKey',
+      'payAttempted',
       'reference',
       'status',
       'transactionId',
     ]);
     expect(snapshot.checkout.quantity).toBe(2);
     expect(snapshot.payment.idempotencyKey).toBe('k1');
+    expect(snapshot.payment.payAttempted).toBe(false);
   });
 
   it('the snapshot never contains the card number, cvc or expiry', async () => {
@@ -194,11 +197,65 @@ describe('persistence', () => {
       { idempotencyKey: 5 },
       { transactionId: 5 },
       { reference: 5 },
+      { payAttempted: 'si' },
+      { payAttempted: 1 },
+      { payAttempted: null },
     ];
     for (const patch of paymentPatches) {
       const raw = JSON.stringify({ ...base, payment: { ...base.payment, ...patch } });
       expect(readPersisted(raw, NOW), JSON.stringify(patch)).toBeNull();
     }
+  });
+
+  it('an old snapshot without payAttempted still restores', () => {
+    const raw = rawAt(NOW);
+    expect(Object.keys(JSON.parse(raw).payment)).not.toContain('payAttempted');
+    expect(readPersisted(raw, NOW)?.payment.payAttempted).toBe(false);
+    const { store } = aStore({ storage: memoryStorage({ [STORAGE_KEY]: raw }) });
+    expect(store.state.checkout.productId).toBe('p1');
+    expect(store.state.checkout.step).toBe('summary');
+    expect(store.state.payment.cardToken).toBe('tok_1');
+    expect(store.state.payment.idempotencyKey).toBe('k1');
+    expect(store.state.payment.payAttempted).toBe(false);
+  });
+
+  it('restores payAttempted from a newer snapshot', () => {
+    const base = JSON.parse(rawAt(NOW));
+    const raw = JSON.stringify({ ...base, payment: { ...base.payment, payAttempted: true } });
+    const { store } = aStore({ storage: memoryStorage({ [STORAGE_KEY]: raw }) });
+    expect(store.state.payment.payAttempted).toBe(true);
+  });
+
+  it('a reload during Procesando replays the payment with the stored key without quoting', async () => {
+    const storage = memoryStorage();
+    const first = await filledStore(storage);
+    await first.store.dispatch('checkout/goToSummary');
+    first.store.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
+    vi.mocked(first.deps.api.createTransaction).mockReturnValue(new Promise(() => undefined));
+    void first.store.dispatch('payment/pay');
+    await vi.waitFor(() => expect(first.deps.api.createTransaction).toHaveBeenCalledTimes(1));
+    const stored = JSON.parse(String(storage.getItem(STORAGE_KEY)));
+    expect(stored.payment.payAttempted).toBe(true);
+    expect(stored.checkout.step).toBe('summary');
+
+    const quote = vi.fn().mockRejectedValue(anApiError(409, 'OUT_OF_STOCK'));
+    const createTransaction = vi.fn().mockResolvedValue(aTransactionView());
+    const second = aStore({ storage, api: fakeApi({ quote, createTransaction }) });
+    second.store.commit('catalog/UPSERT_PRODUCT', aProduct({ stock: 0 }));
+    expect(await second.store.dispatch('checkout/restoreFlow', 'aurora')).toBe('t1');
+    expect(quote).not.toHaveBeenCalled();
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    const [input, key] = createTransaction.mock.calls[0];
+    expect(key).toBe('k1');
+    expect(input).toMatchObject({
+      productId: 'p1',
+      quantity: 2,
+      customer: { phone: '3001234567' },
+      payment: { cardToken: 'tok_1', installments: 3, acceptanceToken: 'acc' },
+    });
+    expect(second.store.state.checkout.step).toBe('result');
+    expect(second.store.state.payment.payAttempted).toBe(false);
+    expect(second.store.state.payment.transactionId).toBe('t1');
   });
 
   it('readPersisted accepts a null card meta and a final status', () => {
@@ -257,6 +314,7 @@ describe('persistence', () => {
     expect(Object.keys(restored?.payment ?? {}).sort()).toEqual([
       'cardToken',
       'idempotencyKey',
+      'payAttempted',
       'reference',
       'status',
       'transactionId',

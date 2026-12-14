@@ -1,35 +1,56 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { stockIndicator } from '../src/domain/stock';
 
-const SLUG = 'moka-cohete';
 const STORAGE_KEY = 'pixel-coffee:v1';
 const APPROVED_CARD = '4242 4242 4242 4242';
 const DECLINED_CARD = '4111 1111 1111 1111';
 const SUMMARY_TIMEOUT = 30_000;
 const FINAL_STATUS_TIMEOUT = 60_000;
-const STATUS_HEADING = /¡Pago aprobado!|Pago rechazado|Procesando tu pago/;
+const RESUMED_HEADING = /Pago rechazado|Procesando tu pago/;
 
-async function readStock(request: APIRequestContext): Promise<number> {
-  const response = await request.get(`/api/v1/products/${SLUG}`);
-  expect(response.ok(), 'No se pudo leer el producto desde la API').toBe(true);
+interface StockedProduct {
+  slug: string;
+  name: string;
+  stock: number;
+  editionSize: number;
+}
+
+async function mostStocked(request: APIRequestContext): Promise<StockedProduct> {
+  const response = await request.get('/api/v1/products');
+  expect(response.ok(), 'No se pudo leer la colección desde la API').toBe(true);
+  const products = (await response.json()) as StockedProduct[];
+  expect(products.length, 'La API no devolvió ninguna obra').toBeGreaterThan(0);
+  return products.reduce((best, item) => (item.stock > best.stock ? item : best));
+}
+
+async function productToBuy(request: APIRequestContext): Promise<StockedProduct> {
+  const product = await mostStocked(request);
+  if (product.stock <= 0) {
+    throw new Error(
+      'No queda stock en ninguna obra de la base local: cada corrida del E2E consume dos copias con compras aprobadas y db:seed no restablece el stock. Corre pnpm run db:reset para reiniciar la base local y vuelve a intentarlo.',
+    );
+  }
+  return product;
+}
+
+async function readStock(request: APIRequestContext, slug: string): Promise<number> {
+  const response = await request.get(`/api/v1/products/${slug}`);
+  expect(response.ok(), 'No se pudo leer la obra desde la API').toBe(true);
   const product = (await response.json()) as { stock: number };
   return product.stock;
 }
 
-async function readStockOrFail(request: APIRequestContext): Promise<number> {
-  const stock = await readStock(request);
-  if (stock <= 0) {
-    throw new Error(
-      'El stock local de Moka cohete se agotó: cada compra aprobada consume una copia y db:seed no lo restablece. Reinicia la base local para correr el E2E de nuevo.',
-    );
-  }
-  return stock;
+function productLink(page: Page, product: StockedProduct) {
+  return page.locator(`a[href="/obras/${product.slug}"]`);
 }
 
-async function openProduct(page: Page): Promise<void> {
+async function openProduct(page: Page, product: StockedProduct): Promise<void> {
   await page.goto('/');
-  await page.getByRole('link', { name: /Moka cohete/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/obras/${SLUG}$`));
-  await expect(page.getByRole('heading', { level: 1, name: /Moka cohete/ })).toBeVisible();
+  await productLink(page, product).click();
+  await expect(page).toHaveURL(new RegExp(`/obras/${product.slug}$`));
+  await expect(
+    page.getByRole('heading', { level: 1, name: product.name, exact: true }),
+  ).toBeVisible();
 }
 
 async function openDetails(page: Page): Promise<void> {
@@ -54,8 +75,8 @@ async function fillDelivery(page: Page): Promise<void> {
   await page.getByTestId('terms-checkbox').click();
 }
 
-async function reachSummary(page: Page, number: string): Promise<void> {
-  await openProduct(page);
+async function reachSummary(page: Page, product: StockedProduct, number: string): Promise<void> {
+  await openProduct(page, product);
   await openDetails(page);
   await fillCard(page, number);
   await fillDelivery(page);
@@ -102,31 +123,35 @@ async function expectNoOverflow(page: Page): Promise<void> {
   expect(width).toBeLessThanOrEqual(375);
 }
 
-test('buys a copy with an approved card', async ({ page, request }) => {
-  const before = await readStockOrFail(request);
-  await reachSummary(page, APPROVED_CARD);
+test('buys a copy with an approved card and never stores card data', async ({ page, request }) => {
+  const product = await productToBuy(request);
+  await reachSummary(page, product, APPROVED_CARD);
+  expectNoCardData(await readStoredFlow(page));
   await pay(page);
   await expect(page.getByRole('heading', { name: '¡Pago aprobado!' })).toBeVisible({
     timeout: FINAL_STATUS_TIMEOUT,
   });
+  expectNoCardData(await readStoredFlow(page));
   await page.getByRole('button', { name: 'Volver a la tienda' }).click();
-  await expect(page).toHaveURL(new RegExp(`/obras/${SLUG}$`));
+  await expect(page).toHaveURL(new RegExp(`/obras/${product.slug}$`));
   await expect(page.locator('[data-sonner-toast]')).toContainText('es tuya');
-  await expect.poll(() => readStock(request)).toBe(before - 1);
-  const label = before - 1 === 0 ? 'Agotada' : String(before - 1);
-  await expect(page.locator('[data-tone]')).toContainText(label);
+  const left = product.stock - 1;
+  await expect.poll(() => readStock(request, product.slug)).toBe(left);
+  await expect(page.locator('[data-tone]')).toHaveText(
+    stockIndicator(left, product.editionSize).label,
+  );
 });
 
 test('shows a decline with a declined card', async ({ page, request }) => {
-  await readStockOrFail(request);
-  await reachSummary(page, DECLINED_CARD);
+  const product = await productToBuy(request);
+  await reachSummary(page, product, DECLINED_CARD);
   await pay(page);
   await expect(page.getByRole('heading', { name: 'Pago rechazado' })).toBeVisible({
     timeout: FINAL_STATUS_TIMEOUT,
   });
   await expect(page.getByText('No se hizo ningún cobro')).toBeVisible();
   await page.getByRole('button', { name: 'Intentar con otra tarjeta' }).click();
-  await expect(page).toHaveURL(new RegExp(`/obras/${SLUG}$`));
+  await expect(page).toHaveURL(new RegExp(`/obras/${product.slug}$`));
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('tab', { name: /1 Tarjeta/ })).toHaveAttribute(
     'data-state',
@@ -142,24 +167,31 @@ test('shows a decline with a declined card', async ({ page, request }) => {
 });
 
 test('resumes the order after a reload while processing', async ({ page, request }) => {
-  await readStockOrFail(request);
-  await reachSummary(page, APPROVED_CARD);
+  const product = await productToBuy(request);
+  await reachSummary(page, product, DECLINED_CARD);
   await pay(page);
   const orderUrl = page.url();
   await page.reload();
   await expect(page).toHaveURL(orderUrl);
-  await expect(page.getByRole('heading', { name: STATUS_HEADING })).toBeVisible({
+  await expect(page.getByRole('heading', { name: RESUMED_HEADING })).toBeVisible({
     timeout: FINAL_STATUS_TIMEOUT,
   });
 });
 
 test('never overflows on iPhone SE', async ({ page, request }) => {
-  await readStockOrFail(request);
+  const product = await mostStocked(request);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Moka cohete/ })).toBeVisible();
+  await expect(productLink(page, product)).toBeVisible();
   await expectNoOverflow(page);
-  await openProduct(page);
+  await openProduct(page, product);
   await expectNoOverflow(page);
+  if (product.stock <= 0) {
+    test.info().annotations.push({
+      type: 'sin stock',
+      description: 'No se midieron el diálogo ni el resumen porque ninguna obra tiene stock.',
+    });
+    return;
+  }
   await openDetails(page);
   await expectNoOverflow(page);
   await page.locator('input[autocomplete="cc-number"]').fill(APPROVED_CARD);
@@ -173,15 +205,4 @@ test('never overflows on iPhone SE', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Ver resumen' }).click();
   await expect(page.getByTestId('summary-pay')).toBeVisible({ timeout: SUMMARY_TIMEOUT });
   await expectNoOverflow(page);
-});
-
-test('never stores card data', async ({ page, request }) => {
-  await readStockOrFail(request);
-  await reachSummary(page, APPROVED_CARD);
-  expectNoCardData(await readStoredFlow(page));
-  await pay(page);
-  await expect(page.getByRole('heading', { name: '¡Pago aprobado!' })).toBeVisible({
-    timeout: FINAL_STATUS_TIMEOUT,
-  });
-  expectNoCardData(await readStoredFlow(page));
 });

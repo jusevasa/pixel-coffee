@@ -54,6 +54,19 @@ describe('checkout module', () => {
     expect(store.state.checkout.serverErrors).toEqual({});
   });
 
+  it('selectProduct with another product closes the details dialog, the same product keeps it open', async () => {
+    const { store } = aStore();
+    const first = aProduct();
+    store.commit('catalog/UPSERT_PRODUCT', first);
+    await store.dispatch('checkout/selectProduct', first);
+    await store.dispatch('checkout/startDetails');
+    await store.dispatch('checkout/selectProduct', first);
+    expect(store.state.ui.detailsOpen).toBe(true);
+    await store.dispatch('checkout/selectProduct', aProduct({ id: 'p2', slug: 'otra' }));
+    expect(store.state.ui.detailsOpen).toBe(false);
+    expect(store.state.checkout.step).toBe('product');
+  });
+
   it('maxQuantity caps at 5 and the product getter falls back to current', async () => {
     const { store } = aStore();
     const product = aProduct({ stock: 9 });

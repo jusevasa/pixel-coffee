@@ -34,6 +34,18 @@ describe('DeliveryForm', () => {
     expect(phone.attributes('aria-invalid')).toBeUndefined();
   });
 
+  it('fits a pasted phone with the +57 prefix and accepts it', async () => {
+    const { wrapper, store } = await renderForm();
+    const phone = wrapper.get('input[autocomplete="tel-national"]');
+    const pasted = '+57 300 123 4567';
+    expect(Number(phone.attributes('maxlength'))).toBeGreaterThanOrEqual(pasted.length);
+    await phone.setValue(pasted);
+    await phone.trigger('blur');
+    expect(store.state.checkout.delivery.phone).toBe(pasted);
+    expect(wrapper.text()).not.toContain('Celular colombiano');
+    expect(phone.attributes('aria-invalid')).toBeUndefined();
+  });
+
   it('links the Wompi permalinks with rel noopener', async () => {
     const { wrapper, store } = await renderForm();
     await store.dispatch('payment/loadAcceptanceLinks');

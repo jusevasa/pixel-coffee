@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { approvalNotice, copiesLabel } from './order';
+import { approvalNotice, copiesLabel, FINAL_STATUSES, isFinalStatus } from './order';
 
 it.each([
   [[4], 10, 'copia #4 de 10'],
@@ -17,3 +17,10 @@ it.each([
 ])('approvalNotice(%j, %i)', (copies, stock, text) =>
   expect(approvalNotice(copies, stock)).toBe(text),
 );
+
+it('isFinalStatus is true only for the final statuses', () => {
+  expect(FINAL_STATUSES).toEqual(['APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);
+  for (const status of FINAL_STATUSES) expect(isFinalStatus(status)).toBe(true);
+  expect(isFinalStatus('PENDING')).toBe(false);
+  expect(isFinalStatus(null)).toBe(false);
+});

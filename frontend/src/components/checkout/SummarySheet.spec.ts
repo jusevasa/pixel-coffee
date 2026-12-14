@@ -129,6 +129,30 @@ describe('SummarySheet', () => {
     await flushPromises();
   });
 
+  it('disables Editar datos while paying', async () => {
+    let release: (value: ReturnType<typeof aTransactionView>) => void = () => undefined;
+    const api = fakeApi({
+      createTransaction: vi.fn().mockReturnValue(
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      ),
+    });
+    const { store } = await summaryStore({ api });
+    const { wrapper } = await renderWithStore(SummarySheet, { store });
+    expect(wrapper.get('[data-testid="edit-details"]').attributes('disabled')).toBeUndefined();
+    await wrapper.get('[data-testid="summary-pay"]').trigger('click');
+    await flushPromises();
+    const edit = wrapper.get('[data-testid="edit-details"]');
+    expect(edit.attributes('disabled')).toBeDefined();
+    await edit.trigger('click');
+    await flushPromises();
+    expect(store.state.checkout.step).toBe('summary');
+    expect(store.state.ui.detailsOpen).toBe(false);
+    release(aTransactionView());
+    await flushPromises();
+  });
+
   it('shows the payment error and stays on the summary when paying fails', async () => {
     const api = fakeApi({
       createTransaction: vi.fn().mockRejectedValue(anApiError(409, 'IDEMPOTENCY_CONFLICT')),
@@ -137,8 +161,8 @@ describe('SummarySheet', () => {
     const { wrapper, router } = await renderWithStore(SummarySheet, { store });
     await wrapper.get('[data-testid="summary-pay"]').trigger('click');
     await flushPromises();
-    expect(wrapper.get('[data-testid="pay-error"]').text()).toContain(
-      'Ya enviamos un pago con datos distintos',
+    expect(wrapper.get('[data-testid="pay-error"]').text()).toBe(
+      'Ya enviamos un pago con estos datos. Deja los datos como estaban para continuar.',
     );
     expect(router.currentRoute.value.fullPath).toBe('/');
     expect(wrapper.get('[data-testid="summary-pay"]').attributes('disabled')).toBeUndefined();
