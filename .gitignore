@@ -9,3 +9,4 @@ node_modules/
 docs/superpowers/
 docs/mockups/
 .claude/
+.pnpm-store/
