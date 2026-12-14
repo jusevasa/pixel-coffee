@@ -167,7 +167,7 @@ async function collectFiles(target, files) {
 export async function findComments(paths) {
   const files = [];
   for (const target of paths) await collectFiles(target, files);
-  files.sort();
+  files.sort((a, b) => a.localeCompare(b));
   const results = [];
   for (const file of files) {
     const text = await readFile(file, 'utf8');
