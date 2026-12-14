@@ -38,6 +38,7 @@ export interface ApiClient {
   getProduct(slug: string): Promise<Product>;
   getDeliveryOptions(): Promise<DeliveryOptions>;
   getAcceptanceTokens(): Promise<AcceptanceTokens>;
+  getTokenizationKey(): Promise<string>;
   quote(req: QuoteRequest): Promise<Quote>;
   createTransaction(
     input: CreateTransactionInput,
@@ -97,6 +98,8 @@ export function createApiClient(
     getProduct: (slug) => request<Product>(`/products/${encodeURIComponent(slug)}`),
     getDeliveryOptions: () => request<DeliveryOptions>('/delivery/cities'),
     getAcceptanceTokens: () => request<AcceptanceTokens>('/payments/acceptance-tokens'),
+    getTokenizationKey: async () =>
+      (await request<{ publicKey: string }>('/payments/tokenization-key')).publicKey,
     quote: (req) => post<Quote>('/transactions/quote', req),
     createTransaction: (input, idempotencyKey) =>
       post<TransactionView>('/transactions', input, { 'Idempotency-Key': idempotencyKey }),

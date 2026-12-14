@@ -140,6 +140,15 @@ describe('api client', () => {
     expect(calls[2].init?.method).toBe('POST');
   });
 
+  it('api getTokenizationKey reads publicKey from /payments/tokenization-key', async () => {
+    const pem = '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----';
+    const { calls, fetchFn } = fakeFetch(() => json(200, { publicKey: pem }));
+    const client = createApiClient(config, fetchFn);
+    await expect(client.getTokenizationKey()).resolves.toBe(pem);
+    expect(calls[0].url).toBe('/api/v1/payments/tokenization-key');
+    expect(calls[0].init).toBeUndefined();
+  });
+
   it('uses the global fetch when none is injected', async () => {
     const original = globalThis.fetch;
     globalThis.fetch = (() => Promise.resolve(json(200, []))) as unknown as typeof fetch;

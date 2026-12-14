@@ -1,5 +1,5 @@
 import { compactDecrypt, exportSPKI, generateKeyPair } from 'jose';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/config';
 import { NetworkError } from './api';
 import { createWompiClient, WompiError } from './wompi';
@@ -36,29 +36,32 @@ async function setup(tokenResponse: () => Response) {
   const calls: Call[] = [];
   const fetchFn = ((url: string, init?: RequestInit) => {
     calls.push({ url, init });
-    if (url.endsWith('/tokens/keys/tokenization')) {
-      return Promise.resolve(json(200, { data: { publicKey: pem } }));
-    }
     return Promise.resolve(tokenResponse());
   }) as unknown as typeof fetch;
-  return { calls, privateKey, client: createWompiClient(config, fetchFn) };
+  const loadTokenizationKey = vi.fn().mockResolvedValue(pem);
+  return {
+    calls,
+    privateKey,
+    loadTokenizationKey,
+    client: createWompiClient(config, loadTokenizationKey, fetchFn),
+  };
 }
 
 const okToken = () => json(201, { data: { id: 'tok_test_1', brand: 'VISA', last_four: '4242' } });
 
 describe('wompi client', () => {
-  it('tokenizeCard encrypts the card as a compact JWE that the key owner can read', async () => {
-    const { calls, privateKey, client } = await setup(okToken);
+  it('wompi tokenizeCard encrypts with the loaded key and posts only to Wompi', async () => {
+    const { calls, privateKey, client, loadTokenizationKey } = await setup(okToken);
     await client.tokenizeCard(card);
-    expect(calls[0].url).toBe('https://w.example/v1/tokens/keys/tokenization');
-    expect(calls[0].init?.headers).toMatchObject({ Authorization: 'Bearer pub_test_x' });
-    expect(calls[1].url).toBe('https://w.example/v1/tokens/cards');
-    expect(calls[1].init?.method).toBe('POST');
-    expect(calls[1].init?.headers).toMatchObject({
+    expect(loadTokenizationKey).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://w.example/v1/tokens/cards');
+    expect(calls[0].init?.method).toBe('POST');
+    expect(calls[0].init?.headers).toMatchObject({
       Authorization: 'Bearer pub_test_x',
       'Content-Type': 'application/json',
     });
-    const { payload } = JSON.parse(calls[1].init?.body as string);
+    const { payload } = JSON.parse(calls[0].init?.body as string);
     const { plaintext, protectedHeader } = await compactDecrypt(payload, privateKey);
     expect(JSON.parse(new TextDecoder().decode(plaintext))).toEqual({
       number: '4242424242424242',
@@ -73,7 +76,7 @@ describe('wompi client', () => {
   it('tokenizeCard pads a single digit month to two digits', async () => {
     const { calls, privateKey, client } = await setup(okToken);
     await client.tokenizeCard({ ...card, expMonth: 3 });
-    const { payload } = JSON.parse(calls[1].init?.body as string);
+    const { payload } = JSON.parse(calls[0].init?.body as string);
     const { plaintext } = await compactDecrypt(payload, privateKey);
     expect(JSON.parse(new TextDecoder().decode(plaintext)).exp_month).toBe('03');
   });
@@ -110,17 +113,21 @@ describe('wompi client', () => {
     expect(error).toMatchObject({ status: 502, messages: {} });
   });
 
-  it('a failing key request becomes WompiError', async () => {
-    const fetchFn = (() => Promise.resolve(json(401, {}))) as unknown as typeof fetch;
-    const error = await createWompiClient(config, fetchFn)
+  it('a failing key loader error propagates without calling Wompi', async () => {
+    const failure = new NetworkError();
+    const fetchFn = vi.fn();
+    const error = await createWompiClient(config, () => Promise.reject(failure), fetchFn as never)
       .tokenizeCard(card)
       .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(WompiError);
+    expect(error).toBe(failure);
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('a rejected fetch becomes NetworkError', async () => {
+    const { publicKey } = await generateKeyPair('RSA-OAEP-256', { extractable: true });
+    const pem = await exportSPKI(publicKey);
     const fetchFn = (() => Promise.reject(new TypeError('failed'))) as unknown as typeof fetch;
-    const error = await createWompiClient(config, fetchFn)
+    const error = await createWompiClient(config, () => Promise.resolve(pem), fetchFn)
       .tokenizeCard(card)
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NetworkError);
@@ -140,8 +147,12 @@ describe('wompi client', () => {
   it('uses the global fetch when none is injected', async () => {
     const original = globalThis.fetch;
     globalThis.fetch = (() => Promise.resolve(json(401, {}))) as unknown as typeof fetch;
+    const { publicKey } = await generateKeyPair('RSA-OAEP-256', { extractable: true });
+    const pem = await exportSPKI(publicKey);
     try {
-      await expect(createWompiClient(config).tokenizeCard(card)).rejects.toBeInstanceOf(WompiError);
+      await expect(
+        createWompiClient(config, () => Promise.resolve(pem)).tokenizeCard(card),
+      ).rejects.toBeInstanceOf(WompiError);
     } finally {
       globalThis.fetch = original;
     }

@@ -140,6 +140,9 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       personalAuthToken: 'per',
       personalAuthPermalink: 'https://example.com/per',
     }),
+    getTokenizationKey: vi
+      .fn()
+      .mockResolvedValue('-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----'),
     quote: vi.fn().mockResolvedValue(aQuote()),
     createTransaction: vi.fn(),
     getTransaction: vi.fn(),

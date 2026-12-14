@@ -31,6 +31,7 @@ export interface ChargeRequest {
 
 export interface PaymentGateway {
   getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>>;
+  getTokenizationKey(): Promise<Result<string, AppError>>;
   charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>>;
   findById(id: string): Promise<Result<GatewayTransaction | null, AppError>>;
   findByReference(reference: string): Promise<Result<GatewayTransaction | null, AppError>>;

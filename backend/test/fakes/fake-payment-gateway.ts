@@ -14,12 +14,19 @@ export class FakePaymentGateway implements PaymentGateway {
     personalAuthToken: 'personal-token',
     personalAuthPermalink: 'https://example.com/personal',
   });
+  tokenizationKey: Result<string, AppError> = ok(
+    '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----',
+  );
   chargeResult: Result<GatewayTransaction, AppError> = err(AppErrors.gatewayUnavailable());
   lookups = new Map<string, Result<GatewayTransaction | null, AppError>>();
   chargeCalls: ChargeRequest[] = [];
 
   getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {
     return Promise.resolve(this.tokens);
+  }
+
+  getTokenizationKey(): Promise<Result<string, AppError>> {
+    return Promise.resolve(this.tokenizationKey);
   }
 
   charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>> {
