@@ -3,6 +3,8 @@ import { REQUEST_TIMEOUT_MS } from '@/services/api/api.constants';
 import { ApiError } from '@/services/api/api.error';
 import type { ApiClient } from '@/services/api/api-client.interface';
 import { NetworkError } from '@/services/api/network.error';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
+import type { RequestOptions } from '@/services/api/request-options.types';
 import { withTimeout } from '@/services/api/with-timeout';
 import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
 import type { DeliveryOptions } from '@/services/types/delivery';
@@ -40,36 +42,50 @@ export function createApiClient(
   fetchFn: typeof fetch = globalThis.fetch.bind(globalThis),
 ): ApiClient {
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const signal = withTimeout(init.signal, REQUEST_TIMEOUT_MS);
+    const callerSignal = init.signal;
+    const signal = withTimeout(callerSignal, REQUEST_TIMEOUT_MS);
+    const abortion = () => (callerSignal?.aborted ? new RequestAbortedError() : new NetworkError());
+    if (signal.aborted) throw abortion();
     let response: Response;
     try {
       response = await fetchFn(`${config.apiBaseUrl}${path}`, { ...init, signal });
     } catch {
-      throw new NetworkError();
+      throw abortion();
     }
     const body = await readJson(response);
-    if (signal.aborted) throw new NetworkError();
+    if (signal.aborted) throw abortion();
     if (!response.ok) throw toApiError(response.status, body);
     return body as T;
   }
 
-  function post<T>(path: string, payload: unknown, headers: Record<string, string> = {}) {
+  function post<T>(
+    path: string,
+    payload: unknown,
+    headers: Record<string, string> = {},
+    options?: RequestOptions,
+  ) {
     return request<T>(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(payload),
+      signal: options?.signal,
     });
   }
 
+  function get<T>(path: string, options?: RequestOptions) {
+    return request<T>(path, { signal: options?.signal });
+  }
+
   return {
-    listProducts: () => request<Product[]>('/products'),
-    getProduct: (slug) => request<Product>(`/products/${encodeURIComponent(slug)}`),
-    getDeliveryOptions: () => request<DeliveryOptions>('/delivery/cities'),
-    getAcceptanceTokens: () => request<AcceptanceTokens>('/payments/acceptance-tokens'),
-    getPaymentConfig: () => request<PaymentConfig>('/payments/config'),
-    quote: (req) => post<Quote>('/transactions/quote', req),
-    createTransaction: (input, idempotencyKey) =>
-      post<TransactionView>('/transactions', input, { 'Idempotency-Key': idempotencyKey }),
-    getTransaction: (id) => request<TransactionView>(`/transactions/${encodeURIComponent(id)}`),
+    listProducts: (options) => get<Product[]>('/products', options),
+    getProduct: (slug, options) => get<Product>(`/products/${encodeURIComponent(slug)}`, options),
+    getDeliveryOptions: (options) => get<DeliveryOptions>('/delivery/cities', options),
+    getAcceptanceTokens: (options) => get<AcceptanceTokens>('/payments/acceptance-tokens', options),
+    getPaymentConfig: (options) => get<PaymentConfig>('/payments/config', options),
+    quote: (req, options) => post<Quote>('/transactions/quote', req, {}, options),
+    createTransaction: (input, idempotencyKey, options) =>
+      post<TransactionView>('/transactions', input, { 'Idempotency-Key': idempotencyKey }, options),
+    getTransaction: (id, options) =>
+      get<TransactionView>(`/transactions/${encodeURIComponent(id)}`, options),
   };
 }

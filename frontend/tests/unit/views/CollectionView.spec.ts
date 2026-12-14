@@ -4,6 +4,7 @@ import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { describe, expect, it, vi } from 'vitest';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import CollectionView from '@/views/CollectionView.vue';
 
 describe('CollectionView', () => {
@@ -57,5 +58,47 @@ describe('CollectionView', () => {
       store: aStore({ api: fakeApi({ listProducts }) }).store,
     });
     expect(wrapper.text()).toContain('Cargando obras');
+  });
+
+  describe('cancellation', () => {
+    function abortableList() {
+      const signals: AbortSignal[] = [];
+      const listProducts = vi.fn().mockImplementation(
+        (options?: { signal?: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            const signal = options?.signal as AbortSignal;
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(new RequestAbortedError()));
+          }),
+      );
+      return { listProducts, signals };
+    }
+
+    it('unmounting aborts the pending load and mounting again renders the products', async () => {
+      const { listProducts, signals } = abortableList();
+      const { store } = aStore({ api: fakeApi({ listProducts }) });
+      const first = await renderWithStore(CollectionView, { store });
+      expect(signals[0].aborted).toBe(false);
+      first.wrapper.unmount();
+      expect(signals[0].aborted).toBe(true);
+      listProducts.mockResolvedValue([aProduct()]);
+      const second = await renderWithStore(CollectionView, { store });
+      await vi.waitFor(() => expect(second.wrapper.text()).toContain('Aurora'));
+    });
+
+    it('retry aborts any pending load before starting a new one', async () => {
+      const { listProducts, signals } = abortableList();
+      const { store } = aStore({ api: fakeApi({ listProducts }) });
+      const { wrapper } = await renderWithStore(CollectionView, { store });
+      expect(signals).toHaveLength(1);
+      store.commit('catalog/SET_STATUS', { status: 'error', error: 'falló' });
+      await wrapper.vm.$nextTick();
+      await wrapper.get('button').trigger('click');
+      expect(signals).toHaveLength(2);
+      expect(signals[0].aborted).toBe(true);
+      expect(signals[1].aborted).toBe(false);
+      wrapper.unmount();
+      expect(signals[1].aborted).toBe(true);
+    });
   });
 });

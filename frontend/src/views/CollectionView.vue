@@ -1,16 +1,22 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onBeforeUnmount, onMounted } from 'vue';
 import ProductCard from '@/components/catalog/ProductCard.vue';
 import { Button } from '@/components/ui/button';
 import { useAppStore } from '@/store';
 
 const store = useAppStore();
 
+let controller: AbortController | null = null;
+
 function load() {
-  return store.dispatch('catalog/fetchProducts');
+  controller?.abort();
+  const current = new AbortController();
+  controller = current;
+  return store.dispatch('catalog/fetchProducts', { signal: current.signal });
 }
 
 onMounted(load);
+onBeforeUnmount(() => controller?.abort());
 </script>
 
 <template>

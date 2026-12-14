@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/config';
 import { REQUEST_TIMEOUT_MS } from '@/services/api/api.constants';
 import { ApiError } from '@/services/api/api.error';
+import type { ApiClient } from '@/services/api/api-client.interface';
 import { createApiClient } from '@/services/api/create-api-client';
 import { NetworkError } from '@/services/api/network.error';
+import { RequestAbortedError } from '@/services/api/request-aborted.error';
+import type { RequestOptions } from '@/services/api/request-options.types';
 
 const config: AppConfig = { apiBaseUrl: '/api/v1' };
 
@@ -209,6 +212,100 @@ describe('api client', () => {
       .listProducts()
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NetworkError);
+  });
+
+  describe('cancellation', () => {
+    function pendingFetch(): { fetchFn: typeof fetch; signals: AbortSignal[] } {
+      const signals: AbortSignal[] = [];
+      const fetchFn = ((_url: string, init?: RequestInit) => {
+        const signal = init?.signal as AbortSignal;
+        signals.push(signal);
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason));
+        });
+      }) as unknown as typeof fetch;
+      return { fetchFn, signals };
+    }
+
+    it('an already aborted caller signal becomes RequestAbortedError', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const { fetchFn } = pendingFetch();
+      const error = await createApiClient(config, fetchFn)
+        .listProducts({ signal: controller.signal })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RequestAbortedError);
+      expect((error as Error).name).toBe('RequestAbortedError');
+    });
+
+    it('a caller abort while fetch is pending becomes RequestAbortedError', async () => {
+      const controller = new AbortController();
+      const { fetchFn } = pendingFetch();
+      const pending = createApiClient(config, fetchFn)
+        .getTransaction('t1', { signal: controller.signal })
+        .catch((e: unknown) => e);
+      controller.abort();
+      expect(await pending).toBeInstanceOf(RequestAbortedError);
+    });
+
+    it('a caller abort while the body is being read becomes RequestAbortedError', async () => {
+      const controller = new AbortController();
+      const response = {
+        ok: true,
+        status: 200,
+        json: () => {
+          controller.abort();
+          return Promise.reject(controller.signal.reason);
+        },
+      } as unknown as Response;
+      const fetchFn = (() => Promise.resolve(response)) as unknown as typeof fetch;
+      const error = await createApiClient(config, fetchFn)
+        .listProducts({ signal: controller.signal })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(RequestAbortedError);
+    });
+
+    it('a timeout with an untouched caller signal stays NetworkError', async () => {
+      const timeout = new AbortController();
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+      const caller = new AbortController();
+      const { fetchFn } = pendingFetch();
+      const pending = createApiClient(config, fetchFn)
+        .listProducts({ signal: caller.signal })
+        .catch((e: unknown) => e);
+      timeout.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+      const error = await pending;
+      expect(error).toBeInstanceOf(NetworkError);
+      expect(error).not.toBeInstanceOf(RequestAbortedError);
+    });
+
+    it.each([
+      ['listProducts', (c: ApiClient, o: RequestOptions) => c.listProducts(o)],
+      ['getProduct', (c: ApiClient, o: RequestOptions) => c.getProduct('a', o)],
+      ['getDeliveryOptions', (c: ApiClient, o: RequestOptions) => c.getDeliveryOptions(o)],
+      ['getAcceptanceTokens', (c: ApiClient, o: RequestOptions) => c.getAcceptanceTokens(o)],
+      ['getPaymentConfig', (c: ApiClient, o: RequestOptions) => c.getPaymentConfig(o)],
+      [
+        'quote',
+        (c: ApiClient, o: RequestOptions) =>
+          c.quote({ productId: 'p', quantity: 1, cityCode: 'c' }, o),
+      ],
+      [
+        'createTransaction',
+        (c: ApiClient, o: RequestOptions) => c.createTransaction({} as never, 'k1', o),
+      ],
+      ['getTransaction', (c: ApiClient, o: RequestOptions) => c.getTransaction('t1', o)],
+    ])('%s forwards the caller signal to fetch', async (_name, call) => {
+      const controller = new AbortController();
+      const { fetchFn, signals } = pendingFetch();
+      const pending = call(createApiClient(config, fetchFn), { signal: controller.signal }).catch(
+        (e: unknown) => e,
+      );
+      expect(signals[0].aborted).toBe(false);
+      controller.abort();
+      expect(signals[0].aborted).toBe(true);
+      expect(await pending).toBeInstanceOf(RequestAbortedError);
+    });
   });
 
   it('uses the global fetch when none is injected', async () => {
