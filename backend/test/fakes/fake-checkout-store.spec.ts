@@ -1,4 +1,5 @@
-import { buildProduct, describeStoreContract } from '@test/support/store-contract';
+import { buildProduct } from '@test/support/product.factory';
+import { describeStoreContract } from '@test/support/store-contract';
 import { AppErrors } from '@/shared/app-errors';
 import { err, ok } from '@/shared/result';
 import { FakeCheckoutStore } from './fake-checkout-store';

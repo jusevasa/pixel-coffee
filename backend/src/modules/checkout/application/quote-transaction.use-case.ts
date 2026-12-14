@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,
-} from '@/modules/catalog/application/product-repository.port';
+} from '@/modules/catalog/application/ports/out/product-repository.port';
 import { OrderAmounts, priceOrder } from '@/modules/checkout/domain/pricing';
 import { City, parseCity, parseQuantity } from '@/modules/checkout/domain/values';
 import { AppError } from '@/shared/app-error.types';

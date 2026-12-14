@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ProductRepository } from '@/modules/catalog/application/product-repository.port';
+import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductOrmEntity, toProductRecord } from './product.orm-entity';
+import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
 
 @Injectable()
 export class TypeOrmProductRepository implements ProductRepository {

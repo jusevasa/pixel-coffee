@@ -1,6 +1,7 @@
 import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildNewDelivery, buildNewTransaction, buildProduct } from '@test/support/store-contract';
+import { buildProduct } from '@test/support/product.factory';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import {
   FinalizeTransactionUseCase,

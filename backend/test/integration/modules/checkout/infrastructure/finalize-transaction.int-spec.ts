@@ -1,5 +1,6 @@
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildProduct, readStock, seedTransaction } from '@test/support/store-contract';
+import { buildProduct } from '@test/support/product.factory';
+import { readStock, seedTransaction } from '@test/support/store-contract';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';

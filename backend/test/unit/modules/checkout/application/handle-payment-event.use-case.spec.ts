@@ -1,7 +1,8 @@
 import { FakeCheckoutStore } from '@test/fakes/fake-checkout-store';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildNewDelivery, buildNewTransaction, buildProduct } from '@test/support/store-contract';
+import { buildProduct } from '@test/support/product.factory';
+import { buildNewDelivery, buildNewTransaction } from '@test/support/store-contract';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/finalize-transaction.use-case';
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/handle-payment-event.use-case';
 import { PaymentEvent } from '@/modules/payments/application/payment-event-verifier.port';

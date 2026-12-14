@@ -1,4 +1,4 @@
-import { stripLeadingSlashes, stripTrailingSlashes } from '@/shared/url';
+import { joinUrl, stripLeadingSlashes, stripTrailingSlashes } from '@/shared/url';
 
 describe('url helpers', () => {
   it.each([
@@ -18,6 +18,15 @@ describe('url helpers', () => {
     ['//', ''],
   ])('stripLeadingSlashes(%p) is %p', (input, expected) => {
     expect(stripLeadingSlashes(input)).toBe(expected);
+  });
+
+  it.each([
+    ['/media/', 'products/x.v1.webp', '/media/products/x.v1.webp'],
+    ['/media', 'products/x.v1.webp', '/media/products/x.v1.webp'],
+    ['/media', '/products/x.v1.webp', '/media/products/x.v1.webp'],
+    ['/media/', '/products/x.v1.webp', '/media/products/x.v1.webp'],
+  ])('joinUrl(%p, %p) is %p', (base, path, expected) => {
+    expect(joinUrl(base, path)).toBe(expected);
   });
 
   it('handles a long run of slashes in linear time', () => {

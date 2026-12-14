@@ -1,4 +1,4 @@
-import { ProductRepository } from '@/modules/catalog/application/product-repository.port';
+import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { FakeCheckoutStore } from './fake-checkout-store';
 
