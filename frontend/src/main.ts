@@ -17,7 +17,7 @@ function safeStorage(): Storage | null {
   }
 }
 
-const config = loadConfig(import.meta.env);
+const config = loadConfig({ VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL });
 const api = createApiClient(config);
 const paymentConfig = createPaymentConfigLoader(() => api.getPaymentConfig());
 const store = createAppStore({

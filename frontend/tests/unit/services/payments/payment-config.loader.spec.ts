@@ -20,4 +20,14 @@ describe('createPaymentConfigLoader', () => {
     expect(await loader()).toBe(config);
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it('shares one load between simultaneous calls', async () => {
+    const config = aPaymentConfig();
+    const load = vi.fn().mockResolvedValue(config);
+    const loader = createPaymentConfigLoader(load);
+    const [first, second] = await Promise.all([loader(), loader()]);
+    expect(first).toBe(config);
+    expect(second).toBe(config);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });

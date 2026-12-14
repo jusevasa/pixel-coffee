@@ -2,6 +2,7 @@ import { aPaymentConfig } from '@tests/support/factories/payment-config.factory'
 import { exportSPKI, generateKeyPair } from 'jose';
 import { describe, expect, it, vi } from 'vitest';
 import { createCardTokenizer } from '@/services/payments/create-card-tokenizer';
+import { createPaymentConfigLoader } from '@/services/payments/payment-config.loader';
 import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 import { TokenizationUnavailableError } from '@/services/payments/tokenization-unavailable.error';
 
@@ -68,5 +69,20 @@ describe('createCardTokenizer', () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+
+  it('retries the config on the next tokenize after a load failure', async () => {
+    const config = await wompiConfig();
+    const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(config);
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(201, { data: { id: 'tok_test_1', brand: 'VISA', last_four: '4242' } }),
+      );
+    const tokenizer = createCardTokenizer(createPaymentConfigLoader(load), fetchFn);
+    await expect(tokenizer.tokenize(card)).rejects.toBeInstanceOf(TokenizationUnavailableError);
+    await expect(tokenizer.tokenize(card)).resolves.toMatchObject({ token: 'tok_test_1' });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });
