@@ -204,7 +204,7 @@ function retryTerms() {
         </Label>
       </div>
       <p v-if="termsFailed" class="text-xs">
-        No pudimos cargar los términos.
+        {{ FAILURE_COPY.loadTerms.fallback }}.
         <button
           type="button"
           class="underline underline-offset-2 hover:text-primary"

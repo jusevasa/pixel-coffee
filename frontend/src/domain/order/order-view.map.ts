@@ -1,3 +1,4 @@
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import type { OrderViewKind } from '@/domain/order/order-view.types';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
 
@@ -18,7 +19,7 @@ export const ORDER_VIEW_COPY: Readonly<
     title: 'No encontramos ese pedido',
     message: 'Revisa el enlace o vuelve a la tienda.',
   },
-  network: { title: 'No pudimos consultar tu pedido', message: null },
+  network: { title: FAILURE_COPY.loadOrder.fallback, message: null },
   pending: {
     title: 'Procesando tu pago',
     message:
