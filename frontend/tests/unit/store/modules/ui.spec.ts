@@ -17,13 +17,24 @@ describe('ui module', () => {
     expect(store.state.ui.detailsTab).toBe('card');
   });
 
-  it('closes details, switches tabs and toggles shipping', async () => {
+  it('closes details and switches tabs', async () => {
     const { store } = aStore();
     await store.dispatch('ui/openDetails', 'delivery');
     expect(store.state.ui.detailsTab).toBe('delivery');
     await store.dispatch('ui/closeDetails');
     expect(store.state.ui.detailsOpen).toBe(false);
-    await store.dispatch('ui/toggleShipping', true);
+  });
+
+  it('openShipping opens shipping', async () => {
+    const { store } = aStore();
+    await store.dispatch('ui/openShipping');
     expect(store.state.ui.shippingOpen).toBe(true);
+  });
+
+  it('closeShipping closes shipping after it was opened', async () => {
+    const { store } = aStore();
+    await store.dispatch('ui/openShipping');
+    await store.dispatch('ui/closeShipping');
+    expect(store.state.ui.shippingOpen).toBe(false);
   });
 });

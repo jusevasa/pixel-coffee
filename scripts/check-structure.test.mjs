@@ -215,6 +215,48 @@ test('allows a constructor parameter typed with a port', () => {
   );
 });
 
+const STORE_TEMPLATE = (body) =>
+  `<script setup lang="ts">\nconst store = useAppStore();\n</script>\n\n<template>\n  ${body}\n</template>\n`;
+
+test('flags the store in a vue template', () => {
+  assert.deepEqual(
+    checkFile('frontend/src/a/B.vue', STORE_TEMPLATE('<p>{{ store.state.catalog.error }}</p>')),
+    ['store-in-template'],
+  );
+});
+
+test('flags a store dispatch in a nested slot template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      STORE_TEMPLATE(
+        '<Card><template #footer><button @click="store.dispatch(\'ui/x\')">x</button></template></Card>',
+      ),
+    ),
+    ['store-in-template'],
+  );
+});
+
+test('allows the store in the script after the template', () => {
+  assert.deepEqual(
+    checkFile(
+      'frontend/src/a/B.vue',
+      '<template><p>{{ label }}</p></template>\n<script setup lang="ts">\nconst label = computed(() => store.state.x);\n</script>',
+    ),
+    [],
+  );
+});
+
+test('allows names that end in store', () => {
+  assert.deepEqual(checkFile('frontend/src/a/B.vue', STORE_TEMPLATE('<p>{{ uiStore.x }}</p>')), []);
+});
+
+test('store rule applies only to vue files in frontend/src', () => {
+  const content = STORE_TEMPLATE('<p>{{ store.state.catalog.error }}</p>');
+  assert.deepEqual(checkFile('frontend/tests/a/B.vue', content), []);
+  assert.deepEqual(checkFile('frontend/src/a/b.ts', content), []);
+});
+
 test('the repository passes', () => {
   const result = spawnSync('node', ['scripts/check-structure.mjs'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout);

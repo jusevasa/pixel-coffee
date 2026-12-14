@@ -37,8 +37,11 @@ export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
       setDetailsTab({ commit }, tab: DetailsTab) {
         commit('SET_TAB', tab);
       },
-      toggleShipping({ commit }, open: boolean) {
-        commit('SET_SHIPPING', open);
+      openShipping({ commit }) {
+        commit('SET_SHIPPING', true);
+      },
+      closeShipping({ commit }) {
+        commit('SET_SHIPPING', false);
       },
       queueNotice({ commit }, text: string) {
         commit('SET_NOTICE', text);

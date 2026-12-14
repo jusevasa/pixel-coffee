@@ -16,6 +16,7 @@ const SOURCE_EXTENSIONS = ['.ts', '.vue'];
 const SPECIFIER = /\b(?:from|import)[\s(]*['"]([^'"\n]*)['"]/g;
 const EXPORTED_CLASS = /^export\s+(?:abstract\s+)?class\s/;
 const SWITCH = /\bswitch\s*\(/;
+const STORE_ACCESS = /\bstore\./;
 const UI_FOLDER = 'frontend/src/components/ui/';
 const USE_CASE_SUFFIX = '.use-case.ts';
 const USE_CASE_FOLDER = '/application/use-cases/';
@@ -53,6 +54,13 @@ function implementsPort(content) {
     .some((token) => token.split('<')[0].endsWith('Port') && token.length > 'Port'.length);
 }
 
+function storeInTemplate(content) {
+  const start = content.indexOf('<template');
+  const end = content.lastIndexOf('</template>');
+  if (start === -1 || end < start) return false;
+  return STORE_ACCESS.test(content.slice(start, end));
+}
+
 function injectsUseCase(content) {
   return [...content.matchAll(CONSTRUCTOR)].some((match) => USE_CASE_TYPE.test(match[0]));
 }
@@ -84,6 +92,9 @@ export function checkFile(file, content) {
     if (exportedClasses(content) > 1) failures.push('one-class-per-file');
   }
   if (inSrc && isSource && SWITCH.test(content)) failures.push('no-switch');
+  if (file.startsWith('frontend/src/') && file.endsWith('.vue') && storeInTemplate(content)) {
+    failures.push('store-in-template');
+  }
   if (file.startsWith('backend/src/') && file.endsWith(USE_CASE_SUFFIX)) {
     if (!file.includes(USE_CASE_FOLDER) || !implementsPort(content)) {
       failures.push('use-case-location');
