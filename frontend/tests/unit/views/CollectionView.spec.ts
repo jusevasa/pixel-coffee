@@ -60,6 +60,47 @@ describe('CollectionView', () => {
     expect(wrapper.text()).toContain('Cargando obras');
   });
 
+  describe('loading states', () => {
+    const pending = () => vi.fn().mockReturnValue(new Promise(() => {}));
+
+    it('shows eight card skeletons in a status region on an empty store', async () => {
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api: fakeApi({ listProducts: pending() }) }).store,
+      });
+      const status = wrapper.get('[role="status"][aria-busy="true"]');
+      expect(status.findAll('.aspect-square')).toHaveLength(8);
+      expect(status.text()).toContain('Cargando obras…');
+      expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(0);
+    });
+
+    it('renders cached products right away while a new load is pending', async () => {
+      const { store } = aStore({ api: fakeApi({ listProducts: pending() }) });
+      store.commit('catalog/SET_PRODUCTS', [aProduct()]);
+      const { wrapper } = await renderWithStore(CollectionView, { store });
+      expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(1);
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    });
+
+    it('keeps the grid when a refresh fails with cached products', async () => {
+      const listProducts = vi.fn().mockRejectedValue(anApiError(500, 'X'));
+      const { store } = aStore({ api: fakeApi({ listProducts }) });
+      store.commit('catalog/SET_PRODUCTS', [aProduct()]);
+      const { wrapper } = await renderWithStore(CollectionView, { store });
+      expect(listProducts).toHaveBeenCalled();
+      expect(wrapper.findAll('a[href^="/obras/"]')).toHaveLength(1);
+      expect(wrapper.text()).not.toContain('Reintentar');
+    });
+
+    it('shows the error and retry when the store is empty and the load fails', async () => {
+      const listProducts = vi.fn().mockRejectedValue(anApiError(500, 'X'));
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api: fakeApi({ listProducts }) }).store,
+      });
+      expect(wrapper.text()).toContain('No pudimos cargar la colección');
+      expect(wrapper.text()).toContain('Reintentar');
+    });
+  });
+
   describe('cancellation', () => {
     function abortableList() {
       const signals: AbortSignal[] = [];
