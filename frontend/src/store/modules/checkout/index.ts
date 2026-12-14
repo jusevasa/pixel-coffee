@@ -2,7 +2,7 @@ import type { ActionContext, Module } from 'vuex';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
 import { validateDelivery } from '@/domain/delivery/delivery-validation';
 import type { FieldErrors } from '@/domain/field-errors.types';
-import { ApiError } from '@/services/api/api.error';
+import { describeFailure } from '@/services/errors/describe-failure';
 import type { Product } from '@/services/types/product';
 import { pickVisible } from '@/store/modules/visible';
 import type { CardMeta, CheckoutState, CheckoutStep } from '@/store/types/checkout-state';
@@ -11,7 +11,6 @@ import type { StoreDeps } from '@/store/types/store-deps';
 import { createCardModule } from './card';
 
 const MAX_PER_ORDER = 5;
-const QUOTE_ERROR = 'No pudimos calcular el total. Intenta de nuevo.';
 
 type Ctx = ActionContext<CheckoutState, RootState>;
 
@@ -43,10 +42,6 @@ function initialCheckoutState(): CheckoutState {
   };
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : QUOTE_ERROR;
-}
-
 async function ensureCities(ctx: Ctx): Promise<void> {
   if (!ctx.rootState.catalog.delivery) {
     await ctx.dispatch('catalog/fetchDeliveryOptions', undefined, { root: true });
@@ -66,7 +61,7 @@ async function requestQuote(ctx: Ctx, deps: StoreDeps): Promise<void> {
     await dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
   } catch (error) {
     commit('SET_STEP', 'details');
-    commit('SET_QUOTE_ERROR', errorMessage(error));
+    commit('SET_QUOTE_ERROR', describeFailure('quote', error));
   }
 }
 
@@ -76,7 +71,7 @@ async function goToSummary(ctx: Ctx, deps: StoreDeps): Promise<void> {
   try {
     await ensureCities(ctx);
   } catch (error) {
-    commit('SET_QUOTE_ERROR', errorMessage(error));
+    commit('SET_QUOTE_ERROR', describeFailure('quote', error));
     return;
   }
   if (!getters.deliveryValid) {

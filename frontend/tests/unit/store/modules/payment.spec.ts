@@ -333,7 +333,7 @@ describe('payment module', () => {
       });
       const { store } = await atSummary({ api });
       await store.dispatch('payment/pay');
-      expect(store.state.payment.error).toBe('Mensaje del servidor');
+      expect(store.state.payment.error).toBe('Hay datos inválidos');
       expect(store.state.checkout.step).toBe('summary');
       expect(store.state.checkout.serverErrors).toEqual({});
     });

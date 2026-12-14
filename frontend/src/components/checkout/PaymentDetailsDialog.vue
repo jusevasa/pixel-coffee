@@ -10,8 +10,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { useAppStore } from '@/store';
-import { LOAD_TERMS_ERROR } from '@/store/modules/payment';
 import type { DetailsTab } from '@/store/types/ui-state';
 import CardForm from './CardForm.vue';
 import DeliveryForm from './DeliveryForm.vue';
@@ -24,7 +24,7 @@ const hasToken = computed(() => Boolean(store.state.payment.cardToken));
 const tokenizing = computed(() => store.state.payment.busy === 'tokenizing');
 const cardError = computed(() => {
   const message = store.state.payment.error;
-  return message && message !== LOAD_TERMS_ERROR ? message : null;
+  return message && message !== FAILURE_COPY.loadTerms.fallback ? message : null;
 });
 const quoteError = computed(() => store.state.checkout.quoteError);
 const submitting = ref(false);

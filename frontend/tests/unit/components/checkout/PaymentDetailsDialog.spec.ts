@@ -182,7 +182,7 @@ describe('PaymentDetailsDialog', () => {
     await flushPromises();
     expect(store.state.checkout.step).toBe('details');
     expect(document.body.querySelector('[data-testid="quote-error"]')?.textContent).toContain(
-      'Sin conexión con el cálculo',
+      'No pudimos calcular el total. Intenta de nuevo.',
     );
   });
 

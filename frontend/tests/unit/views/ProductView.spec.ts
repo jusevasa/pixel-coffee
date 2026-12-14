@@ -307,7 +307,7 @@ describe('ProductView', () => {
     expect(second.state.checkout.step).toBe('details');
     await vi.waitFor(() => {
       const shown = [...document.body.querySelectorAll('[data-testid="quote-error"]')].at(-1);
-      expect(shown?.textContent).toContain('Ya no hay copias');
+      expect(shown?.textContent).toContain('No hay suficientes copias disponibles');
     });
     wrapper.unmount();
   });

@@ -1,12 +1,10 @@
 import type { Module } from 'vuex';
 import { ApiError } from '@/services/api/api.error';
+import { describeFailure } from '@/services/errors/describe-failure';
 import type { Product } from '@/services/types/product';
 import type { CatalogState } from '@/store/types/catalog-state';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
-
-const LIST_ERROR = 'No pudimos cargar la colección';
-const PRODUCT_ERROR = 'No pudimos cargar la obra';
 
 function replaceProduct(list: Product[], product: Product): Product[] {
   const exists = list.some((item) => item.id === product.id);
@@ -61,8 +59,8 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
         try {
           commit('SET_PRODUCTS', await deps.api.listProducts());
           commit('SET_STATUS', { status: 'ready' });
-        } catch {
-          commit('SET_STATUS', { status: 'error', error: LIST_ERROR });
+        } catch (error) {
+          commit('SET_STATUS', { status: 'error', error: describeFailure('loadCatalog', error) });
         }
       },
       async fetchProduct({ commit }, slug: string) {
@@ -73,7 +71,7 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
           commit('SET_STATUS', { status: 'ready' });
         } catch (error) {
           commit('SET_NOT_FOUND', error instanceof ApiError && error.status === 404);
-          commit('SET_STATUS', { status: 'error', error: PRODUCT_ERROR });
+          commit('SET_STATUS', { status: 'error', error: describeFailure('loadProduct', error) });
         }
       },
       async fetchDeliveryOptions({ commit }) {
