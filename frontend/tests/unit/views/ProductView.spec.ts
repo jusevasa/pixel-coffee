@@ -1,12 +1,10 @@
-import {
-  anApiError,
-  aProduct,
-  aQuote,
-  aStore,
-  aTransactionView,
-  fakeApi,
-  memoryStorage,
-} from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { anApiError } from '@tests/support/factories/api-error.factory';
+import { aProduct } from '@tests/support/factories/product.factory';
+import { aQuote } from '@tests/support/factories/quote.factory';
+import { memoryStorage } from '@tests/support/factories/storage.fakes';
+import { aStore } from '@tests/support/factories/store.factory';
+import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { type CardBrand, formatCardNumber } from '@/domain/card';
+import type { CardBrand } from '@/domain/card/card.types';
+import { formatCardNumber } from '@/domain/card/card-number';
 
 const props = defineProps<{
   number: string;

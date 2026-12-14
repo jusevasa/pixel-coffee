@@ -1,13 +1,17 @@
 import type { InjectionKey } from 'vue';
 import { createStore, type Store, useStore } from 'vuex';
-import { createCatalogModule } from './modules/catalog';
-import { createCheckoutModule } from './modules/checkout';
-import { createPaymentModule } from './modules/payment';
-import { createUiModule } from './modules/ui';
-import { createPersistencePlugin, readPersisted, safeGetItem } from './persistence';
-import type { RootState, StoreDeps } from './types';
+import { createCatalogModule } from '@/store/modules/catalog';
+import { createCheckoutModule } from '@/store/modules/checkout';
+import { createPaymentModule } from '@/store/modules/payment';
+import { createUiModule } from '@/store/modules/ui';
+import { createPersistencePlugin } from '@/store/persistence/persistence.plugin';
+import { readPersisted } from '@/store/persistence/read-persisted';
+import { safeGetItem } from '@/store/persistence/safe-storage';
+import type { RootState } from '@/store/types/root-state';
+import type { StoreDeps } from '@/store/types/store-deps';
 
-export type { RootState, StoreDeps } from './types';
+export type { RootState } from '@/store/types/root-state';
+export type { StoreDeps } from '@/store/types/store-deps';
 
 export const storeKey: InjectionKey<Store<RootState>> = Symbol('app-store');
 

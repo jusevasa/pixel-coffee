@@ -1,4 +1,7 @@
-import { anApiError, aProduct, aStore, fakeApi } from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { anApiError } from '@tests/support/factories/api-error.factory';
+import { aProduct } from '@tests/support/factories/product.factory';
+import { aStore } from '@tests/support/factories/store.factory';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('catalog module', () => {

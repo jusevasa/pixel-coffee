@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { stockIndicator } from '@/domain/stock';
+import { stockIndicator } from '@/domain/stock/stock-indicator';
 
 const props = defineProps<{ stock: number; editionSize: number }>();
 

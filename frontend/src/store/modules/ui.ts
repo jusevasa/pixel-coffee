@@ -1,5 +1,7 @@
 import type { Module } from 'vuex';
-import type { DetailsTab, RootState, StoreDeps, UiState } from '@/store/types';
+import type { RootState } from '@/store/types/root-state';
+import type { StoreDeps } from '@/store/types/store-deps';
+import type { DetailsTab, UiState } from '@/store/types/ui-state';
 
 export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
   return {

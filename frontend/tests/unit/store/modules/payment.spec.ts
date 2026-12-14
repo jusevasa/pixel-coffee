@@ -1,16 +1,15 @@
-import {
-  anApiError,
-  aProduct,
-  aStore,
-  aTransactionView,
-  fakeApi,
-  fakeWompi,
-  memoryStorage,
-} from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { anApiError } from '@tests/support/factories/api-error.factory';
+import { aProduct } from '@tests/support/factories/product.factory';
+import { memoryStorage } from '@tests/support/factories/storage.fakes';
+import { aStore } from '@tests/support/factories/store.factory';
+import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import { fakeWompi } from '@tests/support/factories/wompi.fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NetworkError } from '@/services/api';
-import { WompiError } from '@/services/wompi';
-import { bootTarget, resumeTarget } from '@/store/resume';
+import { NetworkError } from '@/services/api/network.error';
+import { WompiError } from '@/services/wompi/wompi.error';
+import { bootTarget } from '@/store/resume/boot-target';
+import { resumeTarget } from '@/store/resume/resume-target';
 
 const delivery = {
   fullName: ' Laura Gómez ',

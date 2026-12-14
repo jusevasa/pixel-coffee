@@ -1,4 +1,4 @@
-import { aStore } from '@tests/support/factories';
+import { aStore } from '@tests/support/factories/store.factory';
 import { describe, expect, it } from 'vitest';
 
 describe('ui module', () => {

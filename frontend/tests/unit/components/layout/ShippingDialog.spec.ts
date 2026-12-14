@@ -1,4 +1,6 @@
-import { aStore, deliveryOptions, fakeApi } from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { deliveryOptions } from '@tests/support/factories/delivery-options.factory';
+import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';

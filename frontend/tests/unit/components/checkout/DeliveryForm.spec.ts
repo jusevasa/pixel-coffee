@@ -1,9 +1,10 @@
-import { aStore, fakeApi } from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
-import { NetworkError } from '@/services/api';
+import { NetworkError } from '@/services/api/network.error';
 
 const mounted: { unmount: () => void }[] = [];
 

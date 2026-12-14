@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
-import { stockIndicator } from '@/domain/stock';
+import { stockIndicator } from '@/domain/stock/stock-indicator';
 
 const STORAGE_KEY = 'pixel-coffee:v1';
 const APPROVED_CARD = '4242 4242 4242 4242';

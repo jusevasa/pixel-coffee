@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAppStore } from '@/store';
 import { LOAD_TERMS_ERROR } from '@/store/modules/payment';
-import type { DetailsTab } from '@/store/types';
+import type { DetailsTab } from '@/store/types/ui-state';
 import CardForm from './CardForm.vue';
 import DeliveryForm from './DeliveryForm.vue';
 

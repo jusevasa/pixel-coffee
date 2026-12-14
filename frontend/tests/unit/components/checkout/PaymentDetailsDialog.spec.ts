@@ -1,9 +1,13 @@
-import { anApiError, aProduct, aStore, fakeApi, fakeWompi } from '@tests/support/factories';
+import { fakeApi } from '@tests/support/factories/api.fake';
+import { anApiError } from '@tests/support/factories/api-error.factory';
+import { aProduct } from '@tests/support/factories/product.factory';
+import { aStore } from '@tests/support/factories/store.factory';
+import { fakeWompi } from '@tests/support/factories/wompi.fake';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
-import { WompiError } from '@/services/wompi';
+import { WompiError } from '@/services/wompi/wompi.error';
 
 const mounted: { unmount: () => void }[] = [];
 
