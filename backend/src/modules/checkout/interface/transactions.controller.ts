@@ -55,7 +55,7 @@ const QUOTE_EXAMPLE = {
 
 const TRANSACTION_EXAMPLE = {
   id: '5d0c7b1e-3c1f-4a55-8a4e-9f0f6f7a2b10',
-  reference: 'PC-000001',
+  reference: 'PC-000001-3F9A1C',
   status: 'APPROVED',
   statusMessage: null,
   needsReview: false,

@@ -91,7 +91,7 @@ describe('transactions', () => {
     const res = await post(randomUUID(), body(tintoId));
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('PENDING');
-    expect(res.body.reference).toBe('PC-000001');
+    expect(res.body.reference).toMatch(/^PC-000001-[0-9A-F]{6}$/);
     expect(res.body.customer.maskedEmail).toBe('l***@correo.com');
     expect(JSON.stringify(res.body)).not.toContain('laura@correo.com');
     expect(await stockOf(app, 'tinto-espacial')).toBe(6);
@@ -178,7 +178,7 @@ describe('transactions', () => {
   it('GET an approved transaction shows copy 4 and product stock 6', async () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'APPROVED',
       statusMessage: null,
     });

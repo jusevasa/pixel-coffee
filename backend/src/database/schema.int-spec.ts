@@ -61,7 +61,7 @@ describe('schema', () => {
          (reference, idempotency_key, customer_id, product_id, quantity, unit_price_in_cents,
           base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status,
           reservation_expires_at, request_fingerprint)
-       VALUES ('PC-000001', gen_random_uuid(), $1, $2, 1, 100, 10, 10, 120, 'PENDING', now(), repeat('a', 64))
+       VALUES ('PC-000001-3F9A1C', gen_random_uuid(), $1, $2, 1, 100, 10, 10, 120, 'PENDING', now(), repeat('a', 64))
        RETURNING id`,
       [customer.id, product.id],
     );

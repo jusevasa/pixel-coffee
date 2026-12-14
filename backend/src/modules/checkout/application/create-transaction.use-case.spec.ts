@@ -70,7 +70,7 @@ describe('CreateTransactionUseCase', () => {
     build(new FakeCheckoutStore(products));
     gateway.chargeResult = ok({
       id: 'wompi-1',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'PENDING',
       statusMessage: null,
     });
@@ -80,7 +80,7 @@ describe('CreateTransactionUseCase', () => {
     const result = await run();
     expect(result.ok && result.value.transaction).toMatchObject({
       status: 'PENDING',
-      reference: 'PC-000001',
+      reference: 'PC-000001-000001',
       reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
     });
     expect(stock()).toBe(6);
@@ -89,7 +89,7 @@ describe('CreateTransactionUseCase', () => {
   it('create_finalizes_immediately_when_gateway_returns_final_status', async () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'APPROVED',
       statusMessage: null,
     });
@@ -101,7 +101,7 @@ describe('CreateTransactionUseCase', () => {
   it('create with declined releases the stock immediately', async () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'DECLINED',
       statusMessage: 'x',
     });
@@ -166,7 +166,7 @@ describe('CreateTransactionUseCase', () => {
   it('create sends the integrity inputs to the gateway', async () => {
     await run();
     expect(gateway.chargeCalls[0]).toMatchObject({
-      reference: 'PC-000001',
+      reference: 'PC-000001-000001',
       amountInCents: 10100000,
       customerPhone: '3001234567',
     });
@@ -190,7 +190,7 @@ describe('CreateTransactionUseCase', () => {
     build(new RacingStore(products));
     gateway.chargeResult = ok({
       id: 'w',
-      reference: 'PC-000001',
+      reference: 'PC-000001-3F9A1C',
       status: 'PENDING',
       statusMessage: null,
     });
@@ -202,7 +202,7 @@ describe('CreateTransactionUseCase', () => {
       await tx.reserveStock('id-tinto-espacial', 1);
       await tx.insertTransaction({
         id: 'existing',
-        reference: 'PC-000099',
+        reference: 'PC-000099-3F9A1C',
         idempotencyKey: 'key-1',
         requestFingerprint: fingerprint(validInput()),
         customerId: customer.id,

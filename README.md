@@ -212,7 +212,7 @@ Notas del modelo:
 - `products.stock` son las copias disponibles: ni vendidas ni reservadas. La base lo protege con `CHECK (stock >= 0 AND stock <= edition_size)`.
 - `assigned_copies` tiene como llave primaria `(product_id, copy_number)`: la base impide que dos compradores reciban la misma copia.
 - Las ciudades y sus tarifas de envío son una constante del dominio, no una tabla.
-- La referencia (`PC-000001`) sale de una secuencia de Postgres.
+- La referencia (`PC-000001-3F9A1C`) une una secuencia de Postgres con un sufijo aleatorio de 6 caracteres hexadecimales en mayúscula; el sufijo existe porque el comercio compartido de Wompi rechaza referencias reutilizadas y una base nueva reiniciaría la secuencia en `PC-000001`.
 
 ## Flujo de reserva y estados
 

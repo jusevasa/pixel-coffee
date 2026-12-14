@@ -269,7 +269,7 @@
               "pm.test('returns the transaction with its reference and amounts', () => {",
               "  const body = pm.response.json();",
               "  pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/);",
-              "  pm.expect(body.reference).to.match(/^PC-\\d+$/);",
+              "  pm.expect(body.reference).to.match(/^PC-\\d{6,}-[0-9A-F]{6}$/);",
               "  pm.expect(body.status).to.be.oneOf(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);",
               "  pm.expect(body.amounts.currency).to.eql('COP');",
               "  pm.expect(body.amounts.totalInCents).to.be.a('number');",
@@ -385,7 +385,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"event\": \"transaction.updated\",\n  \"data\": {\n    \"transaction\": {\n      \"id\": \"tx-invalid\",\n      \"reference\": \"PC-999999\",\n      \"status\": \"APPROVED\"\n    }\n  },\n  \"sent_at\": \"2026-12-13T10:00:00.000Z\",\n  \"timestamp\": 1797156000,\n  \"signature\": {\n    \"checksum\": \"invalid-checksum\",\n    \"properties\": [\n      \"transaction.id\",\n      \"transaction.status\"\n    ]\n  },\n  \"environment\": \"test\"\n}",
+          "raw": "{\n  \"event\": \"transaction.updated\",\n  \"data\": {\n    \"transaction\": {\n      \"id\": \"tx-invalid\",\n      \"reference\": \"PC-999999-3F9A1C\",\n      \"status\": \"APPROVED\"\n    }\n  },\n  \"sent_at\": \"2026-12-13T10:00:00.000Z\",\n  \"timestamp\": 1797156000,\n  \"signature\": {\n    \"checksum\": \"invalid-checksum\",\n    \"properties\": [\n      \"transaction.id\",\n      \"transaction.status\"\n    ]\n  },\n  \"environment\": \"test\"\n}",
           "options": {
             "raw": {
               "language": "json"

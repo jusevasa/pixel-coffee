@@ -10,7 +10,7 @@ import {
 } from '../../catalog/application/product-repository.port';
 import { ProductRecord } from '../../catalog/domain/product';
 import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
-import { formatReference } from '../domain/masking';
+import { formatReference, referenceSuffix } from '../domain/masking';
 import { OrderAmounts, priceOrder } from '../domain/pricing';
 import {
   CardBrand,
@@ -187,7 +187,10 @@ export class CreateTransactionUseCase {
         { email: valid.email, fullName: valid.fullName, phone: valid.phone },
         now,
       );
-      const reference = formatReference(await tx.nextReferenceNumber());
+      const reference = formatReference(
+        await tx.nextReferenceNumber(),
+        referenceSuffix(this.ids.uuid()),
+      );
       const id = this.ids.uuid();
       await tx.insertTransaction({
         id,

@@ -14,7 +14,7 @@ function body(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
     data: {
       transaction: {
         id: '1234-1610641025-49201',
-        reference: 'PC-000001',
+        reference: 'PC-000001-3F9A1C',
         status: 'APPROVED',
         status_message: null,
         amount_in_cents: 4490000,
@@ -36,7 +36,7 @@ describe('WompiEventVerifier', () => {
     expect(verifier.verify(body(), undefined)).toEqual({
       ok: true,
       value: {
-        reference: 'PC-000001',
+        reference: 'PC-000001-3F9A1C',
         wompiTransactionId: '1234-1610641025-49201',
         status: 'APPROVED',
         statusMessage: null,
