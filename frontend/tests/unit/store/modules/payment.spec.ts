@@ -3,11 +3,12 @@ import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
 import { memoryStorage } from '@tests/support/factories/storage.fakes';
 import { aStore } from '@tests/support/factories/store.factory';
+import { fakeTokenizer } from '@tests/support/factories/tokenizer.fake';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
-import { fakeWompi } from '@tests/support/factories/wompi.fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NetworkError } from '@/services/api/network.error';
-import { WompiError } from '@/services/wompi/wompi.error';
+import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
+import { TokenizationUnavailableError } from '@/services/payments/tokenization-unavailable.error';
 import { bootTarget } from '@/store/resume/boot-target';
 import { resumeTarget } from '@/store/resume/resume-target';
 
@@ -44,10 +45,8 @@ async function prepared(overrides = {}) {
 
 async function atSummary(overrides = {}) {
   const ctx = await prepared({
-    wompi: fakeWompi({
-      tokenizeCard: vi
-        .fn()
-        .mockResolvedValue({ token: 'tok_test_1', brand: 'VISA', lastFour: '4242' }),
+    tokenizer: fakeTokenizer({
+      tokenize: vi.fn().mockResolvedValue({ token: 'tok_test_1', brand: 'VISA', lastFour: '4242' }),
     }),
     ...overrides,
   });
@@ -61,6 +60,7 @@ describe('payment module', () => {
     const { store } = aStore();
     expect(store.state.payment).toEqual({
       acceptance: null,
+      providerName: null,
       cardToken: null,
       idempotencyKey: null,
       transactionId: null,
@@ -99,10 +99,10 @@ describe('payment module', () => {
   });
 
   describe('tokenizeCard', () => {
-    it('tokenizeCard sends the card to Wompi, stores token and card meta, and drops the old idempotency key', async () => {
+    it('tokenizeCard sends the card to the tokenizer, stores token and card meta, and drops the old idempotency key', async () => {
       const { store, deps } = await prepared({
-        wompi: fakeWompi({
-          tokenizeCard: vi
+        tokenizer: fakeTokenizer({
+          tokenize: vi
             .fn()
             .mockResolvedValue({ token: 'tok_test_1', brand: 'VISA', lastFour: '4242' }),
         }),
@@ -110,7 +110,7 @@ describe('payment module', () => {
       store.commit('payment/SET_IDEMPOTENCY_KEY', 'old');
       const result = await store.dispatch('payment/tokenizeCard');
       expect(result).toBe(true);
-      expect(deps.wompi.tokenizeCard).toHaveBeenCalledWith({
+      expect(deps.tokenizer.tokenize).toHaveBeenCalledWith({
         number: '4242424242424242',
         cvc: '123',
         expMonth: 12,
@@ -134,14 +134,14 @@ describe('payment module', () => {
       const { store, deps } = aStore();
       store.commit('payment/SET_CARD_TOKEN', 'tok_kept');
       expect(await store.dispatch('payment/tokenizeCard')).toBe(true);
-      expect(deps.wompi.tokenizeCard).not.toHaveBeenCalled();
+      expect(deps.tokenizer.tokenize).not.toHaveBeenCalled();
       expect(store.state.payment.cardToken).toBe('tok_kept');
     });
 
     it('tokenizeCard reuses the token on a second call in the same session', async () => {
       const { store, deps } = await prepared({
-        wompi: fakeWompi({
-          tokenizeCard: vi
+        tokenizer: fakeTokenizer({
+          tokenize: vi
             .fn()
             .mockResolvedValue({ token: 'tok_test_1', brand: 'VISA', lastFour: '4242' }),
         }),
@@ -150,7 +150,7 @@ describe('payment module', () => {
       await store.dispatch('payment/ensureIdempotencyKey');
       const key = store.state.payment.idempotencyKey;
       expect(await store.dispatch('payment/tokenizeCard')).toBe(true);
-      expect(deps.wompi.tokenizeCard).toHaveBeenCalledTimes(1);
+      expect(deps.tokenizer.tokenize).toHaveBeenCalledTimes(1);
       expect(store.state.payment.cardToken).toBe('tok_test_1');
       expect(store.state.payment.idempotencyKey).toBe(key);
       expect(store.state.checkout.card.holder).toBe(' Laura Gómez ');
@@ -162,37 +162,45 @@ describe('payment module', () => {
       await store.dispatch('ui/setDetailsTab', 'delivery');
       expect(await store.dispatch('payment/tokenizeCard')).toBe(false);
       expect(store.state.ui.detailsTab).toBe('card');
-      expect(deps.wompi.tokenizeCard).not.toHaveBeenCalled();
+      expect(deps.tokenizer.tokenize).not.toHaveBeenCalled();
     });
 
-    it('tokenizeCard shows a Spanish error and stays in details when Wompi rejects', async () => {
-      const wompi = fakeWompi({ tokenizeCard: vi.fn().mockRejectedValue(new WompiError(422)) });
-      const { store } = await prepared({ wompi });
+    it('tokenizeCard shows a Spanish error and stays in details when the gateway rejects', async () => {
+      const tokenizer = fakeTokenizer({
+        tokenize: vi.fn().mockRejectedValue(new TokenizationRejectedError(422)),
+      });
+      const { store } = await prepared({ tokenizer });
       store.commit('checkout/SET_STEP', 'details');
       expect(await store.dispatch('payment/tokenizeCard')).toBe(false);
-      expect(store.state.payment.error).toBe('Wompi no aceptó la tarjeta. Revisa los datos.');
+      expect(store.state.payment.error).toBe(
+        'La pasarela de pago no aceptó la tarjeta. Revisa los datos.',
+      );
       expect(store.state.payment.cardToken).toBeNull();
       expect(store.state.checkout.step).toBe('details');
       expect(store.state.payment.busy).toBeNull();
       expect(store.state.checkout.card.number).toBe('4242 4242 4242 4242');
     });
 
-    it('tokenizeCard reports a connection error when Wompi is unreachable', async () => {
-      const wompi = fakeWompi({ tokenizeCard: vi.fn().mockRejectedValue(new NetworkError()) });
-      const { store } = await prepared({ wompi });
+    it('tokenizeCard reports a connection error when the gateway is unreachable', async () => {
+      const tokenizer = fakeTokenizer({ tokenize: vi.fn().mockRejectedValue(new NetworkError()) });
+      const { store } = await prepared({ tokenizer });
       expect(await store.dispatch('payment/tokenizeCard')).toBe(false);
-      expect(store.state.payment.error).toBe('No pudimos conectar con Wompi. Intenta de nuevo.');
+      expect(store.state.payment.error).toBe(
+        'No pudimos conectar con la pasarela de pago. Intenta de nuevo.',
+      );
     });
   });
 
-  describe('tokenization key', () => {
-    it('payment tokenizeCard shows the Wompi connection message when the key cannot be loaded', async () => {
-      const wompi = fakeWompi({
-        tokenizeCard: vi.fn().mockRejectedValue(anApiError(502, 'GATEWAY_UNAVAILABLE')),
+  describe('tokenizer availability', () => {
+    it('shows the neutral message when the tokenizer is unavailable', async () => {
+      const tokenizer = fakeTokenizer({
+        tokenize: vi.fn().mockRejectedValue(new TokenizationUnavailableError()),
       });
-      const { store } = await prepared({ wompi });
+      const { store } = await prepared({ tokenizer });
       expect(await store.dispatch('payment/tokenizeCard')).toBe(false);
-      expect(store.state.payment.error).toBe('No pudimos conectar con Wompi. Intenta de nuevo.');
+      expect(store.state.payment.error).toBe(
+        'No pudimos conectar con la pasarela de pago. Intenta de nuevo.',
+      );
     });
   });
 
@@ -683,6 +691,20 @@ describe('payment module', () => {
       expect(failing.store.state.payment.error).toBe('No pudimos cargar los términos');
     });
 
+    it('loadAcceptanceLinks stores the provider display name', async () => {
+      const { store } = aStore();
+      await store.dispatch('payment/loadAcceptanceLinks');
+      expect(store.state.payment.providerName).toBe('Wompi');
+    });
+
+    it('loads the terms even when the payment config fails', async () => {
+      const { store } = aStore({ paymentConfig: vi.fn().mockRejectedValue(new NetworkError()) });
+      await store.dispatch('payment/loadAcceptanceLinks');
+      expect(store.state.payment.providerName).toBeNull();
+      expect(store.state.payment.acceptance?.acceptancePermalink).toBe('https://example.com/acc');
+      expect(store.state.payment.error).toBeNull();
+    });
+
     it('loadAcceptanceLinks clears an earlier terms error when it succeeds', async () => {
       const getAcceptanceTokens = vi
         .fn()
@@ -743,7 +765,11 @@ describe('payment module', () => {
         .mockResolvedValueOnce(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }))
         .mockResolvedValueOnce(aTransactionView({ id: 't2', reference: 'PC-0002' }));
       const api = fakeApi({ createTransaction });
-      const { store } = await atSummary({ api, storage, wompi: fakeWompi({ tokenizeCard }) });
+      const { store } = await atSummary({
+        api,
+        storage,
+        tokenizer: fakeTokenizer({ tokenize: tokenizeCard }),
+      });
       expect(await store.dispatch('payment/pay')).toBe('t1');
 
       const reloaded = aStore({ storage });

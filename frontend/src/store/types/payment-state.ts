@@ -7,6 +7,7 @@ export type PaymentBusy = 'tokenizing' | 'paying';
 
 export interface PaymentState {
   acceptance: AcceptanceTokens | null;
+  providerName: string | null;
   cardToken: string | null;
   idempotencyKey: string | null;
   transactionId: string | null;

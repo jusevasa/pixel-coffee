@@ -73,11 +73,9 @@ Si falta una variable obligatoria o tiene un valor inválido, el backend no arra
 
 El front lee el mismo `.env` de la raíz, pero Vite solo expone las variables con prefijo `VITE_`:
 
-| Variable                | Obligatoria | Por defecto                               | Descripción                                                                          |
-| ----------------------- | ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| `VITE_API_BASE_URL`     | no          | `/api/v1`                                 | Base de la API. En local, Vite redirige `/api` y `/media` a `http://localhost:3000`. |
-| `VITE_WOMPI_API_URL`    | no          | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi a la que el navegador envía la tarjeta cifrada.                    |
-| `VITE_WOMPI_PUBLIC_KEY` | sí          |                                           | Llave pública del sandbox (la misma de `WOMPI_PUBLIC_KEY`).                          |
+| Variable            | Obligatoria | Por defecto | Descripción                                                                          |
+| ------------------- | ----------- | ----------- | ------------------------------------------------------------------------------------ |
+| `VITE_API_BASE_URL` | no          | `/api/v1`   | Base de la API. En local, Vite redirige `/api` y `/media` a `http://localhost:3000`. |
 
 Las llaves privadas y los secretos nunca llevan prefijo `VITE_` y no llegan al navegador.
 
@@ -340,7 +338,7 @@ frontend/
 └── src/
     ├── components/      catalog, checkout, layout, order y ui (shadcn-vue)
     ├── domain/          Reglas puras: dinero, tarjeta, entrega, stock, pedido
-    ├── services/        Cliente de la API y cliente de Wompi
+    ├── services/        Cliente de la API y tokenizador de tarjeta por pasarela
     ├── store/           Vuex: módulos, persistencia y recuperación al recargar
     ├── views/           Colección, obra, pedido y 404
     ├── router.ts
@@ -377,7 +375,7 @@ La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de rel
 
 ### Tokenización de la tarjeta
 
-Los datos de la tarjeta nunca pasan por el backend. El navegador pide la llave pública de cifrado de Wompi a nuestra API (`GET /api/v1/payments/config`, que la entrega en `client.encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS), cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a Wompi con `POST /tokens/cards`. Wompi responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API.
+Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS) y la guarda en memoria cuando llega bien. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con Wompi, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
 
 ### Cómo correrlo
 
@@ -385,7 +383,7 @@ Los datos de la tarjeta nunca pasan por el backend. El navegador pide la llave p
 pnpm run dev
 ```
 
-Abre `http://localhost:5173`. Necesita el backend y la base arriba, que `pnpm run dev` levanta junto con el front, y la llave `VITE_WOMPI_PUBLIC_KEY` en el `.env`.
+Abre `http://localhost:5173`. Necesita el backend y la base arriba, que `pnpm run dev` levanta junto con el front.
 
 ### Tests y cobertura del front
 

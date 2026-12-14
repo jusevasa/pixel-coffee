@@ -1,4 +1,5 @@
 import { deliveryOptions } from '@tests/support/factories/delivery-options.factory';
+import { aPaymentConfig } from '@tests/support/factories/payment-config.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
 import { aQuote } from '@tests/support/factories/quote.factory';
 import { vi } from 'vitest';
@@ -15,15 +16,7 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
       personalAuthToken: 'per',
       personalAuthPermalink: 'https://example.com/per',
     }),
-    getPaymentConfig: vi.fn().mockResolvedValue({
-      provider: 'wompi',
-      displayName: 'Wompi',
-      client: {
-        publicKey: 'pub_test_fake',
-        apiUrl: 'https://pasarela.example.com/v1',
-        encryptionKey: '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----',
-      },
-    }),
+    getPaymentConfig: vi.fn().mockResolvedValue(aPaymentConfig()),
     quote: vi.fn().mockResolvedValue(aQuote()),
     createTransaction: vi.fn(),
     getTransaction: vi.fn(),

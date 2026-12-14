@@ -2,12 +2,12 @@ import { fakeApi } from '@tests/support/factories/api.fake';
 import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
-import { fakeWompi } from '@tests/support/factories/wompi.fake';
+import { fakeTokenizer } from '@tests/support/factories/tokenizer.fake';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
-import { WompiError } from '@/services/wompi/wompi.error';
+import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 
 const mounted: { unmount: () => void }[] = [];
 
@@ -65,7 +65,7 @@ describe('PaymentDetailsDialog', () => {
     expect(store.state.ui.detailsTab).toBe('delivery');
     button('Ver resumen')?.click();
     await flushPromises();
-    expect(deps.wompi.tokenizeCard).toHaveBeenCalledTimes(1);
+    expect(deps.tokenizer.tokenize).toHaveBeenCalledTimes(1);
     expect(store.state.payment.cardToken).toBe('tok_1');
     expect(store.state.checkout.step).toBe('summary');
     expect(store.state.checkout.quote).not.toBeNull();
@@ -81,16 +81,20 @@ describe('PaymentDetailsDialog', () => {
     expect(store.state.checkout.step).toBe('summary');
   });
 
-  it('shows the Wompi error and stays on the card tab', async () => {
-    const wompi = fakeWompi({ tokenizeCard: vi.fn().mockRejectedValue(new WompiError(422)) });
-    const { store } = await openDialog({ wompi });
+  it('shows the gateway error and stays on the card tab', async () => {
+    const tokenizer = fakeTokenizer({
+      tokenize: vi.fn().mockRejectedValue(new TokenizationRejectedError(422)),
+    });
+    const { store } = await openDialog({ tokenizer });
     button('Continuar a entrega')?.click();
     await flushPromises();
     button('Ver resumen')?.click();
     await flushPromises();
     expect(store.state.ui.detailsTab).toBe('card');
     expect(store.state.checkout.step).toBe('details');
-    expect(document.body.textContent).toContain('Wompi no aceptó la tarjeta. Revisa los datos.');
+    expect(document.body.textContent).toContain(
+      'La pasarela de pago no aceptó la tarjeta. Revisa los datos.',
+    );
     expect(button('Continuar a entrega')).toBeDefined();
   });
 
@@ -105,7 +109,7 @@ describe('PaymentDetailsDialog', () => {
     expect(store.state.checkout.step).toBe('details');
   });
 
-  it('skips Wompi and continues when a token exists and the form is empty', async () => {
+  it('skips the tokenizer and continues when a token exists and the form is empty', async () => {
     const { store, deps } = await openDialog({}, false);
     store.commit('payment/SET_CARD_TOKEN', 'tok_1');
     store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
@@ -117,11 +121,11 @@ describe('PaymentDetailsDialog', () => {
     await store.dispatch('checkout/updateDelivery', delivery);
     button('Ver resumen')?.click();
     await flushPromises();
-    expect(deps.wompi.tokenizeCard).not.toHaveBeenCalled();
+    expect(deps.tokenizer.tokenize).not.toHaveBeenCalled();
     expect(store.state.checkout.step).toBe('summary');
   });
 
-  it('keeps the Wompi terms links after Usar otra tarjeta', async () => {
+  it('keeps the terms links after Usar otra tarjeta', async () => {
     const { store, deps } = await openDialog({}, false);
     store.commit('payment/SET_CARD_TOKEN', 'tok_1');
     store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
@@ -209,7 +213,7 @@ describe('PaymentDetailsDialog', () => {
         resolve = done;
       }),
     );
-    const { store } = await openDialog({ wompi: fakeWompi({ tokenizeCard }) });
+    const { store } = await openDialog({ tokenizer: fakeTokenizer({ tokenize: tokenizeCard }) });
     await store.dispatch('ui/setDetailsTab', 'delivery');
     await flushPromises();
     button('Ver resumen')?.click();

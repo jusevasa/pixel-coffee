@@ -6,10 +6,10 @@ import { normalizePhone } from '@/domain/delivery/phone';
 import type { FieldErrors } from '@/domain/field-errors.types';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { ApiError } from '@/services/api/api.error';
+import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
 import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { TransactionView } from '@/services/types/transaction-view';
-import { WompiError } from '@/services/wompi/wompi.error';
 import type { CardMeta } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
 import type { RootState } from '@/store/types/root-state';
@@ -19,8 +19,8 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_WINDOW_MS = 60_000;
 const MAX_POLLS = 30;
 
-const WOMPI_REJECTED = 'Wompi no aceptó la tarjeta. Revisa los datos.';
-const WOMPI_UNREACHABLE = 'No pudimos conectar con Wompi. Intenta de nuevo.';
+const TOKENIZATION_REJECTED = 'La pasarela de pago no aceptó la tarjeta. Revisa los datos.';
+const TOKENIZATION_UNAVAILABLE = 'No pudimos conectar con la pasarela de pago. Intenta de nuevo.';
 const PAY_FAILED =
   'No pudimos completar el pago. Puedes intentarlo de nuevo sin riesgo de un doble cobro.';
 const KEY_CONFLICT =
@@ -43,6 +43,7 @@ type Ctx = ActionContext<PaymentState, RootState>;
 function initialPaymentState(): PaymentState {
   return {
     acceptance: null,
+    providerName: null,
     cardToken: null,
     idempotencyKey: null,
     transactionId: null,
@@ -238,7 +239,7 @@ async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
   commit('SET_BUSY', 'tokenizing');
   commit('SET_ERROR', null);
   try {
-    const result = await deps.wompi.tokenizeCard(prepared.input);
+    const result = await deps.tokenizer.tokenize(prepared.input);
     const meta = {
       brand: prepared.brand,
       last4: result.lastFour,
@@ -247,7 +248,10 @@ async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
     await storeToken(ctx, result.token, meta);
     return true;
   } catch (error) {
-    commit('SET_ERROR', error instanceof WompiError ? WOMPI_REJECTED : WOMPI_UNREACHABLE);
+    commit(
+      'SET_ERROR',
+      error instanceof TokenizationRejectedError ? TOKENIZATION_REJECTED : TOKENIZATION_UNAVAILABLE,
+    );
     return false;
   } finally {
     commit('SET_BUSY', null);
@@ -319,6 +323,9 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       SET_ACCEPTANCE(state, value: PaymentState['acceptance']) {
         state.acceptance = value;
       },
+      SET_PROVIDER_NAME(state, value: string | null) {
+        state.providerName = value;
+      },
       SET_CARD_TOKEN(state, value: PaymentState['cardToken']) {
         state.cardToken = value;
       },
@@ -370,11 +377,16 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       },
       async loadAcceptanceLinks({ state, commit }) {
         if (state.error === LOAD_TERMS_ERROR) commit('SET_ERROR', null);
-        try {
-          commit('SET_ACCEPTANCE', await deps.api.getAcceptanceTokens());
-        } catch {
-          commit('SET_ERROR', LOAD_TERMS_ERROR);
-        }
+        const [terms, config] = await Promise.allSettled([
+          deps.api.getAcceptanceTokens(),
+          deps.paymentConfig(),
+        ]);
+        commit(
+          'SET_PROVIDER_NAME',
+          config.status === 'fulfilled' ? config.value.displayName : null,
+        );
+        if (terms.status === 'fulfilled') commit('SET_ACCEPTANCE', terms.value);
+        else commit('SET_ERROR', LOAD_TERMS_ERROR);
       },
       tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
       pay: (ctx) => pay(ctx, deps),
@@ -406,10 +418,11 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
         if (state.polling === 'polling') commit('SET_POLLING', 'idle');
       },
       async retryWithNewCard({ state, commit, dispatch }) {
-        const { acceptance } = state;
+        const { acceptance, providerName } = state;
         await dispatch('stopPolling');
         commit('RESET');
         commit('SET_ACCEPTANCE', acceptance);
+        commit('SET_PROVIDER_NAME', providerName);
         commit('checkout/SET_CARD_META', null, { root: true });
         commit('checkout/SET_QUOTE', null, { root: true });
         commit('checkout/SET_STEP', 'details', { root: true });
