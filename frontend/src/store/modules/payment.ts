@@ -305,11 +305,14 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
       pay: (ctx) => pay(ctx, deps),
       async loadTransaction(ctx, id: string) {
+        const mine = generation;
         try {
           const view = await deps.api.getTransaction(id);
+          if (mine !== generation) return null;
           await applyView(ctx, view);
           return view;
         } catch {
+          if (mine !== generation) return null;
           ctx.commit('SET_POLLING', 'error');
           ctx.commit('SET_ERROR', LOAD_ORDER_ERROR);
           return null;

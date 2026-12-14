@@ -67,6 +67,16 @@ describe('PaymentDetailsDialog', () => {
     expect(store.state.checkout.quote).not.toBeNull();
   });
 
+  it('closes the dialog when the summary opens without going back to the product', async () => {
+    const { store } = await openDialog();
+    button('Continuar a entrega')?.click();
+    await flushPromises();
+    button('Ver resumen')?.click();
+    await flushPromises();
+    expect(store.state.ui.detailsOpen).toBe(false);
+    expect(store.state.checkout.step).toBe('summary');
+  });
+
   it('shows the Wompi error and stays on the card tab', async () => {
     const wompi = fakeWompi({ tokenizeCard: vi.fn().mockRejectedValue(new WompiError(422)) });
     const { store } = await openDialog({ wompi });
