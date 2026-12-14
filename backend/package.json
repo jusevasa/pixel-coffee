@@ -12,7 +12,7 @@
     "test:e2e": "jest --selectProjects e2e --runInBand",
     "test:all": "jest --runInBand",
     "test:cov": "jest --runInBand --coverage",
-    "db:migrate": "tsx ../node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
+    "db:migrate": "tsx ./node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
     "db:seed": "tsx src/database/seed.ts",
     "wompi:check": "tsx scripts/wompi-check.ts"
   },

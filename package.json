@@ -1,6 +1,7 @@
 {
   "name": "pixel-coffee",
   "private": true,
+  "packageManager": "pnpm@12.4.1",
   "engines": {
     "node": ">=24"
   },
@@ -8,12 +9,12 @@
     "check:no-comments": "node scripts/check-no-comments.mjs",
     "db:up": "scripts/compose.sh up -d db",
     "db:down": "scripts/compose.sh down",
-    "test": "node --test scripts/*.test.mjs && tsx --test media/build.test.ts && npm run test:all -w backend",
-    "test:cov": "npm run test:cov -w backend",
-    "build": "npm run build -ws --if-present",
-    "lint": "npm run lint -w backend && tsc -p media/tsconfig.json --noEmit",
-    "db:migrate": "npm run db:migrate -w backend",
-    "db:seed": "npm run db:seed -w backend",
+    "test": "node --test scripts/*.test.mjs && tsx --test media/build.test.ts && pnpm --filter backend test:all",
+    "test:cov": "pnpm --filter backend test:cov",
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm --filter backend lint && tsc -p media/tsconfig.json --noEmit",
+    "db:migrate": "pnpm --filter backend db:migrate",
+    "db:seed": "pnpm --filter backend db:seed",
     "media:build": "tsx media/build.ts"
   },
   "devDependencies": {
@@ -21,8 +22,5 @@
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "~5.9"
-  },
-  "workspaces": [
-    "backend"
-  ]
+  }
 }
