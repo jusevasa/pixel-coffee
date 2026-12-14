@@ -29,6 +29,11 @@ interface Snapshot {
   referenceCounter: number;
 }
 
+function refill<V>(target: Map<string, V>, source: Map<string, V>): void {
+  target.clear();
+  for (const [key, value] of source) target.set(key, value);
+}
+
 export class FakeCheckoutStore implements CheckoutStore {
   products: Map<string, ProductRecord>;
   transactions = new Map<string, TransactionRecord>();
@@ -37,12 +42,21 @@ export class FakeCheckoutStore implements CheckoutStore {
   copies = new Map<string, number[]>();
   private referenceCounter = 0;
   private customerSeq = 0;
+  private lock: Promise<unknown> = Promise.resolve();
 
   constructor(products: ProductRecord[]) {
     this.products = new Map(products.map((p) => [p.id, { ...p }]));
   }
 
-  async inTransaction<T>(
+  inTransaction<T>(
+    work: (tx: CheckoutTx) => Promise<Result<T, AppError>>,
+  ): Promise<Result<T, AppError>> {
+    const run = this.lock.then(() => this.runExclusive(work));
+    this.lock = run.catch(() => undefined);
+    return run;
+  }
+
+  private async runExclusive<T>(
     work: (tx: CheckoutTx) => Promise<Result<T, AppError>>,
   ): Promise<Result<T, AppError>> {
     const snapshot = this.snapshot();
@@ -107,11 +121,11 @@ export class FakeCheckoutStore implements CheckoutStore {
   }
 
   private restore(snapshot: Snapshot): void {
-    this.products = snapshot.products;
-    this.transactions = snapshot.transactions;
-    this.customers = snapshot.customers;
-    this.deliveries = snapshot.deliveries;
-    this.copies = snapshot.copies;
+    refill(this.products, snapshot.products);
+    refill(this.transactions, snapshot.transactions);
+    refill(this.customers, snapshot.customers);
+    refill(this.deliveries, snapshot.deliveries);
+    refill(this.copies, snapshot.copies);
     this.referenceCounter = snapshot.referenceCounter;
   }
 

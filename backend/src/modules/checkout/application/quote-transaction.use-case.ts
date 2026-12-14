@@ -1,0 +1,51 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { AppError, AppErrors } from '../../../shared/app-error';
+import { Result, andThen, andThenAsync, err, ok, validateAll } from '../../../shared/result';
+import {
+  PRODUCT_REPOSITORY,
+  ProductRepository,
+} from '../../catalog/application/product-repository.port';
+import { OrderAmounts, priceOrder } from '../domain/pricing';
+import { City, parseCity, parseQuantity } from '../domain/values';
+
+export interface QuoteInput {
+  productId: string;
+  quantity: number;
+  cityCode: string;
+}
+
+export interface Quote extends OrderAmounts {
+  productId: string;
+  quantity: number;
+  city: City;
+  currency: 'COP';
+  available: number;
+}
+
+@Injectable()
+export class QuoteTransactionUseCase {
+  constructor(@Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository) {}
+
+  async execute(input: QuoteInput): Promise<Result<Quote, AppError>> {
+    const valid = validateAll({
+      quantity: parseQuantity(input.quantity),
+      cityCode: parseCity(input.cityCode),
+    });
+    return andThenAsync(valid, async ({ quantity, cityCode: city }) => {
+      const product = await this.products.findById(input.productId);
+      if (!product) return err(AppErrors.notFound('Product'));
+      return andThen(
+        product.stock < quantity ? err(AppErrors.outOfStock()) : ok(product),
+        (available) =>
+          ok({
+            ...priceOrder({ unitPriceInCents: available.priceInCents, quantity, city }),
+            productId: available.id,
+            quantity,
+            city,
+            currency: 'COP' as const,
+            available: available.stock,
+          }),
+      );
+    });
+  }
+}
