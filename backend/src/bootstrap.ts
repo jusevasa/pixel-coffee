@@ -13,11 +13,11 @@ import helmet from 'helmet';
 import { AppConfig } from '@/config/app-config';
 import { loadConfig } from '@/config/load-config';
 import { AppErrors } from '@/shared/app-errors';
+import { AllExceptionsFilter } from '@/shared/http/all-exceptions.filter';
+import { originVerifyMiddleware } from '@/shared/http/origin-verify.middleware';
+import { requestLoggerMiddleware } from '@/shared/http/request-logger.middleware';
 import { ProviderOverride } from '@/shared/provider-override.interface';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './shared/http/all-exceptions.filter';
-import { originVerifyMiddleware } from './shared/http/origin-verify.middleware';
-import { requestLoggerMiddleware } from './shared/http/request-logger.middleware';
 
 export interface AppOverrides {
   config?: Partial<AppConfig>;

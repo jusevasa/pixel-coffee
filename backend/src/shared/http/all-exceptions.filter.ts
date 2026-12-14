@@ -4,10 +4,7 @@ import { AppErrorException } from '@/shared/http/app-error.exception';
 import { toHttpError } from '@/shared/http/error-presenter';
 import type { HttpError } from '@/shared/http/http-error.interface';
 import { HTTP_STATUS_TRANSLATIONS } from '@/shared/http/http-status-translations.map';
-
-function plain(status: number, code: string, message: string): HttpError {
-  return { status, body: { error: { code, message } } };
-}
+import { plainHttpError } from '@/shared/http/plain-http-error';
 
 function fromStatus(status: number, response: unknown): HttpError | null {
   return HTTP_STATUS_TRANSLATIONS[status]?.(response) ?? null;
@@ -43,6 +40,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     const stack = exception instanceof Error ? exception.stack : String(exception);
     this.logger.error(stack);
-    return plain(500, 'INTERNAL_ERROR', 'Ocurrió un error inesperado');
+    return plainHttpError(500, 'INTERNAL_ERROR', 'Ocurrió un error inesperado');
   }
 }

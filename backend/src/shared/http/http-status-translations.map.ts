@@ -1,10 +1,7 @@
 import { AppErrors } from '@/shared/app-errors';
 import { toHttpError } from '@/shared/http/error-presenter';
 import type { HttpError } from '@/shared/http/http-error.interface';
-
-function plain(status: number, code: string, message: string): HttpError {
-  return { status, body: { error: { code, message } } };
-}
+import { plainHttpError } from '@/shared/http/plain-http-error';
 
 function fieldsOf(response: unknown): Record<string, string> {
   if (typeof response === 'object' && response !== null && 'fields' in response) {
@@ -19,8 +16,9 @@ export const HTTP_STATUS_TRANSLATIONS: Readonly<
 > = {
   400: (response) => toHttpError(AppErrors.validation(fieldsOf(response))),
   401: () => toHttpError(AppErrors.unauthorized()),
-  403: () => plain(403, 'FORBIDDEN', 'Acceso denegado'),
+  403: () => plainHttpError(403, 'FORBIDDEN', 'Acceso denegado'),
   404: () => toHttpError(AppErrors.notFound('Product')),
-  413: () => plain(413, 'PAYLOAD_TOO_LARGE', 'La solicitud es demasiado grande'),
-  429: () => plain(429, 'RATE_LIMITED', 'Demasiadas solicitudes, intenta de nuevo más tarde'),
+  413: () => plainHttpError(413, 'PAYLOAD_TOO_LARGE', 'La solicitud es demasiado grande'),
+  429: () =>
+    plainHttpError(429, 'RATE_LIMITED', 'Demasiadas solicitudes, intenta de nuevo más tarde'),
 };
