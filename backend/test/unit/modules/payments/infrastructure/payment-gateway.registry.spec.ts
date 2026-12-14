@@ -38,6 +38,6 @@ describe('ConfiguredPaymentGatewayRegistry', () => {
   it('refuses to start when the configured provider has no gateway', () => {
     expect(
       () => new ConfiguredPaymentGatewayRegistry(configWith('paypal'), gateway, verifier),
-    ).toThrow('No payment gateway is registered for paypal');
+    ).toThrow('No hay una pasarela de pago registrada para paypal');
   });
 });

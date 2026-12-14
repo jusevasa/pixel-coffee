@@ -54,7 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const paymentProviderValue = raw('PAYMENT_PROVIDER') ?? DEFAULT_PAYMENT_PROVIDER;
   const paymentProvider = PAYMENT_PROVIDERS.find((candidate) => candidate === paymentProviderValue);
   if (paymentProvider === undefined) {
-    problems.push(`PAYMENT_PROVIDER must be one of: ${PAYMENT_PROVIDERS.join(', ')}`);
+    problems.push(`PAYMENT_PROVIDER debe ser uno de: ${PAYMENT_PROVIDERS.join(', ')}`);
   }
 
   const config: AppConfig = {

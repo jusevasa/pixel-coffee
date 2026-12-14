@@ -25,7 +25,7 @@ export class ConfiguredPaymentGatewayRegistry implements PaymentGatewayRegistry 
     this.verifiers.set(verifier.provider, verifier);
     const active = this.gateways.get(config.paymentProvider);
     if (!active) {
-      throw new Error(`No payment gateway is registered for ${config.paymentProvider}`);
+      throw new Error(`No hay una pasarela de pago registrada para ${config.paymentProvider}`);
     }
     this.activeGateway = active;
   }
