@@ -1,5 +1,29 @@
+<script setup lang="ts">
+import { onMounted } from 'vue';
+import ProductCard from '@/components/catalog/ProductCard.vue';
+import { Button } from '@/components/ui/button';
+import { useAppStore } from '@/store';
+
+const store = useAppStore();
+
+function load() {
+  return store.dispatch('catalog/fetchProducts');
+}
+
+onMounted(load);
+</script>
+
 <template>
   <main class="mx-auto max-w-[960px] p-4">
-    <h1 class="font-pixel text-2xl">Ilustraciones curiosas de café</h1>
+    <h1 class="font-pixel text-2xl uppercase">Ilustraciones curiosas de café</h1>
+    <p class="mt-2 text-sm">Láminas numeradas en ediciones limitadas. Envío a toda Colombia.</p>
+    <div v-if="store.state.catalog.status === 'error'" class="mt-6 flex flex-col items-start gap-3">
+      <p>{{ store.state.catalog.error }}</p>
+      <Button type="button" @click="load">Reintentar</Button>
+    </div>
+    <p v-else-if="store.state.catalog.status !== 'ready'" class="mt-6">Cargando obras…</p>
+    <div v-else class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <ProductCard v-for="product in store.state.catalog.products" :key="product.id" :product="product" />
+    </div>
   </main>
 </template>

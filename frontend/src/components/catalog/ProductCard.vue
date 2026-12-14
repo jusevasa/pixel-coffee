@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import { formatCop } from '@/domain/money';
+import { stockIndicator } from '@/domain/stock';
+import type { Product } from '@/services/types';
+
+const props = defineProps<{ product: Product }>();
+
+const soldOut = computed(() => props.product.stock <= 0);
+const indicator = computed(() => stockIndicator(props.product.stock, props.product.editionSize));
+const stockLabel = computed(() =>
+  indicator.value.tone === 'normal' ? `Quedan ${props.product.stock}` : indicator.value.label,
+);
+</script>
+
+<template>
+  <RouterLink
+    :to="`/obras/${product.slug}`"
+    class="block min-w-0 border-2 border-border bg-paper shadow-hard outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+  >
+    <div class="relative">
+      <img
+        :src="product.imageUrl"
+        :alt="product.name"
+        width="512"
+        height="512"
+        loading="lazy"
+        class="pixelated block aspect-square h-auto w-full border-b-2 border-border"
+        :class="soldOut ? 'grayscale' : ''"
+      >
+      <span
+        v-if="soldOut"
+        class="absolute top-2 left-2 border-2 border-border bg-paper px-2 py-0.5 font-pixel text-[10px] uppercase"
+      >Agotada</span>
+    </div>
+    <div class="flex flex-col gap-1 p-3">
+      <span class="truncate text-sm font-semibold">{{ product.name }}</span>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-pixel text-sm">{{ formatCop(product.priceInCents) }}</span>
+        <span
+          class="text-xs"
+          :class="indicator.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee/70'"
+        >{{ stockLabel }}</span>
+      </div>
+    </div>
+  </RouterLink>
+</template>
