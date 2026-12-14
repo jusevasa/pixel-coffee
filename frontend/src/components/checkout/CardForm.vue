@@ -3,6 +3,7 @@ import { computed, useId } from 'vue';
 import type { CardField } from '@/domain/card/card.types';
 import { formatExpiry } from '@/domain/card/card-expiry';
 import { formatCardNumber } from '@/domain/card/card-number';
+import { installmentsLabel } from '@/domain/card/installments-label';
 import { useAppStore } from '@/store';
 import CardPreview from './CardPreview.vue';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
@@ -192,7 +193,7 @@ function useAnother() {
         @blur="touch('installments')"
       >
         <option v-for="count in installmentOptions" :key="count" :value="count">
-          {{ count === 1 ? '1 cuota' : `${count} cuotas` }}
+          {{ installmentsLabel(count) }}
         </option>
       </select>
       <p v-if="errors.installments" :id="errorId('installments')" :class="errorClass">{{ errors.installments }}</p>

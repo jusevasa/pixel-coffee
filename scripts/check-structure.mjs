@@ -17,6 +17,10 @@ const SPECIFIER = /\b(?:from|import)[\s(]*['"]([^'"\n]*)['"]/g;
 const EXPORTED_CLASS = /^export\s+(?:abstract\s+)?class\s/;
 const SWITCH = /\bswitch\s*\(/;
 const STORE_ACCESS = /\bstore\./;
+const TEMPLATE_START = /^<template[\s>]/m;
+const STORE_CALL = /\buse(?:App)?Store\(/;
+const STORE_BINDING = /(?:const|let|var)\s+([\w$]+)\s*=\s*use(?:App)?Store\(/g;
+const STORE_DESTRUCTURING = /(?:const|let|var)\s*\{([^}]*)\}\s*=\s*use(?:App)?Store\(/g;
 const UI_FOLDER = 'frontend/src/components/ui/';
 const USE_CASE_SUFFIX = '.use-case.ts';
 const USE_CASE_FOLDER = '/application/use-cases/';
@@ -54,11 +58,33 @@ function implementsPort(content) {
     .some((token) => token.split('<')[0].endsWith('Port') && token.length > 'Port'.length);
 }
 
+function destructuredNames(list) {
+  return list
+    .split(',')
+    .map((part) => part.split(':').at(-1).split('=')[0].trim())
+    .filter((name) => /^[\w$]+$/.test(name));
+}
+
+function boundStoreNames(content) {
+  const direct = [...content.matchAll(STORE_BINDING)].map((match) => match[1]);
+  const unpacked = [...content.matchAll(STORE_DESTRUCTURING)].flatMap((match) =>
+    destructuredNames(match[1]),
+  );
+  return [...direct, ...unpacked];
+}
+
+function usesName(region, name) {
+  const escaped = name.replaceAll('$', '\\$');
+  return new RegExp(`(?:\\b|(?<=\\$))${escaped}(?:\\.|\\?\\.|\\[|\\()`).test(region);
+}
+
 function storeInTemplate(content) {
-  const start = content.indexOf('<template');
+  const start = content.search(TEMPLATE_START);
   const end = content.lastIndexOf('</template>');
   if (start === -1 || end < start) return false;
-  return STORE_ACCESS.test(content.slice(start, end));
+  const region = content.slice(start, end);
+  if (STORE_ACCESS.test(region) || STORE_CALL.test(region)) return true;
+  return boundStoreNames(content).some((name) => usesName(region, name));
 }
 
 function injectsUseCase(content) {

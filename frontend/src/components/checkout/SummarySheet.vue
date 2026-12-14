@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { Button } from '@/components/ui/button';
+import { installmentsLabel } from '@/domain/card/installments-label';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 
@@ -23,8 +24,7 @@ const payLabel = computed(() => {
 const cardLine = computed(() => {
   const meta = cardMeta.value;
   if (!meta) return '';
-  const installments = meta.installments === 1 ? '1 cuota' : `${meta.installments} cuotas`;
-  return `${meta.brand} •••• ${meta.last4} · ${installments}`;
+  return `${meta.brand} •••• ${meta.last4} · ${installmentsLabel(meta.installments)}`;
 });
 
 const addressLine = computed(() => {

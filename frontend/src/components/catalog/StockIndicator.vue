@@ -9,8 +9,12 @@ const toneClass = computed(() =>
   indicator.value.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee',
 );
 
+function isFilled(index: number): boolean {
+  return index <= indicator.value.filled;
+}
+
 function squareClass(index: number): string {
-  return index <= indicator.value.filled ? 'bg-current' : 'bg-transparent';
+  return isFilled(index) ? 'bg-current' : 'bg-transparent';
 }
 </script>
 
@@ -27,7 +31,7 @@ function squareClass(index: number): string {
         v-for="index in indicator.total"
         :key="index"
         data-square
-        :data-filled="index <= indicator.filled"
+        :data-filled="isFilled(index)"
         class="block size-2 border border-current"
         :class="squareClass(index)"
       />

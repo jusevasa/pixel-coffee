@@ -61,6 +61,18 @@ describe('ShippingDialog', () => {
     wrapper.unmount();
   });
 
+  it('closes with Escape', async () => {
+    const { store, wrapper } = await renderWithStore(ShippingDialog);
+    await store.dispatch('ui/openShipping');
+    await flushPromises();
+    expect(store.state.ui.shippingOpen).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(store.state.ui.shippingOpen).toBe(false);
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    wrapper.unmount();
+  });
+
   it('closes and reopens', async () => {
     const { store, wrapper } = await renderWithStore(ShippingDialog);
     await store.dispatch('ui/openShipping');

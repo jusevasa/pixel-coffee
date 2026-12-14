@@ -86,6 +86,14 @@ describe('ProductView', () => {
     expect(wrapper.get('img').classes()).toContain('grayscale');
   });
 
+  it('keeps the image in color when the product has stock', async () => {
+    const { wrapper } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(aProduct({ stock: 5 })),
+    });
+    expect(wrapper.get('img').classes()).not.toContain('grayscale');
+  });
+
   it('switches the pay button to Agotada when the stock drops to zero', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
