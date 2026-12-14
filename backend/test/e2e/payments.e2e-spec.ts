@@ -1,0 +1,33 @@
+import { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { ok } from '../../src/shared/result';
+import { PAYMENT_GATEWAY } from '../../src/modules/payments/application/payment-gateway.port';
+import { createTestApp } from '../support/test-app';
+
+const tokens = {
+  acceptanceToken: 'acc_tok',
+  acceptancePermalink: 'https://wompi.test/acc.pdf',
+  personalAuthToken: 'per_tok',
+  personalAuthPermalink: 'https://wompi.test/per.pdf',
+};
+
+describe('payments', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    const gateway = { getAcceptanceTokens: () => Promise.resolve(ok(tokens)) };
+    app = (await createTestApp({
+      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+    })) as NestExpressApplication;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/payments/acceptance-tokens returns tokens and permalinks', async () => {
+    const res = await request(app.getHttpServer()).get('/api/payments/acceptance-tokens');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(tokens);
+  });
+});

@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { SharedModule } from './shared/shared.module';
 
 const PRODUCT_IMAGES_ROOT = resolve(__dirname, '..', '..', 'media', 'products');
@@ -34,6 +35,7 @@ export class AppModule {
         HealthModule,
         CatalogModule,
         CheckoutModule,
+        PaymentsModule,
         ...mediaModules(config),
       ],
     };

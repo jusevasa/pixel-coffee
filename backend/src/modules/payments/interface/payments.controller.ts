@@ -1,0 +1,33 @@
+import { Controller, Get } from '@nestjs/common';
+import { ApiOkResponse, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponse } from '../../../shared/http/api-error.dto';
+import { unwrapResult } from '../../../shared/http/result-to-http';
+import { GetAcceptanceTokensUseCase } from '../application/get-acceptance-tokens.use-case';
+
+export class AcceptanceTokensView {
+  @ApiProperty({ example: 'eyJhbGciOi...' }) acceptanceToken!: string;
+  @ApiProperty({ example: 'https://wompi.com/assets/downloadble/reglamento.pdf' })
+  acceptancePermalink!: string;
+  @ApiProperty({ example: 'eyJhbGciOi...' }) personalAuthToken!: string;
+  @ApiProperty({ example: 'https://wompi.com/assets/downloadble/politica.pdf' })
+  personalAuthPermalink!: string;
+}
+
+@ApiTags('payments')
+@Controller('payments')
+export class PaymentsController {
+  constructor(private readonly getAcceptanceTokens: GetAcceptanceTokensUseCase) {}
+
+  @Get('acceptance-tokens')
+  @ApiOkResponse({ type: AcceptanceTokensView })
+  @ApiResponse({ status: 502, type: ApiErrorResponse })
+  async acceptanceTokens(): Promise<AcceptanceTokensView> {
+    const tokens = unwrapResult(await this.getAcceptanceTokens.execute());
+    return {
+      acceptanceToken: tokens.acceptanceToken,
+      acceptancePermalink: tokens.acceptancePermalink,
+      personalAuthToken: tokens.personalAuthToken,
+      personalAuthPermalink: tokens.personalAuthPermalink,
+    };
+  }
+}

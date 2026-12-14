@@ -1,0 +1,71 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
+import { APP_CONFIG, AppConfig } from '../../../config/env';
+import { AppError, AppErrors } from '../../../shared/app-error';
+import { err, ok, Result } from '../../../shared/result';
+import { GatewayStatus } from '../application/payment-gateway.port';
+import {
+  PaymentEvent,
+  PaymentEventVerifier,
+  WompiEventBody,
+} from '../application/payment-event-verifier.port';
+import { eventChecksum, resolveEventValues } from './wompi-signatures';
+
+const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
+const TRANSACTION_UPDATED = 'transaction.updated';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isEventBody(body: unknown): body is WompiEventBody {
+  if (!isRecord(body)) return false;
+  const { event, data, signature, timestamp } = body;
+  if (typeof event !== 'string' || !isRecord(data) || typeof timestamp !== 'number') return false;
+  if (!isRecord(signature) || typeof signature.checksum !== 'string') return false;
+  const { properties } = signature;
+  return Array.isArray(properties) && properties.every((p) => typeof p === 'string');
+}
+
+function sameChecksum(expected: string, received: string): boolean {
+  const a = Buffer.from(expected.toLowerCase());
+  const b = Buffer.from(received.toLowerCase());
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+@Injectable()
+export class WompiEventVerifier implements PaymentEventVerifier {
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+
+  verify(body: unknown, headerChecksum: string | undefined): Result<PaymentEvent | null, AppError> {
+    if (isRecord(body) && typeof body.event === 'string' && body.event !== TRANSACTION_UPDATED) {
+      return ok(null);
+    }
+    if (!isEventBody(body)) return err(AppErrors.unauthorized());
+    const { properties } = body.signature;
+    if (!properties.includes('transaction.id') || !properties.includes('transaction.status')) {
+      return err(AppErrors.unauthorized());
+    }
+    if (resolveEventValues(body) === null) return err(AppErrors.unauthorized());
+    const received = headerChecksum ?? body.signature.checksum;
+    const expected = eventChecksum(body, this.config.wompi.eventsSecret);
+    if (!sameChecksum(expected, received)) return err(AppErrors.unauthorized());
+    const transaction = body.data.transaction;
+    if (!isRecord(transaction)) return err(AppErrors.unauthorized());
+    const { id, reference, status, status_message: statusMessage } = transaction;
+    if (
+      typeof id !== 'string' ||
+      typeof reference !== 'string' ||
+      typeof status !== 'string' ||
+      !KNOWN_STATUSES.includes(status)
+    ) {
+      return err(AppErrors.unauthorized());
+    }
+    return ok({
+      reference,
+      wompiTransactionId: id,
+      status: status as GatewayStatus,
+      statusMessage: typeof statusMessage === 'string' ? statusMessage : null,
+    });
+  }
+}
