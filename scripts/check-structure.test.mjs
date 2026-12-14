@@ -103,6 +103,28 @@ test('excluded folders are never checked', () => {
   assert.deepEqual(checkFile('backend/coverage/src/a.ts', 'switch (x) {}'), []);
 });
 
+const flagged = [
+  ['import type', "import type { X } from '../x';", 'relative-parent-import'],
+  ['multi-line import', "import {\n a,\n b,\n} from '../x';", 'relative-parent-import'],
+  ['export star', "export * from '../x';", 'relative-parent-import'],
+  ['export from subfolder', "export { a } from './sub/b';", 'relative-subfolder-import'],
+  ['side-effect parent import', "import '../x';", 'relative-parent-import'],
+  ['side-effect subfolder import', "import './sub/x';", 'relative-subfolder-import'],
+  ['bare parent', "export { a } from '..';", 'relative-parent-import'],
+  ['parent directory', "export { a } from '../';", 'relative-parent-import'],
+  ['switch without space', 'switch(x) {}', 'no-switch'],
+];
+
+for (const [name, content, rule] of flagged) {
+  test(`flags ${name}`, () => {
+    assert.deepEqual(checkFile('backend/src/a.ts', content), [rule]);
+  });
+}
+
+test('allows a same-directory side-effect import', () => {
+  assert.deepEqual(checkFile('frontend/src/a.ts', "import './styles.css';"), []);
+});
+
 test('the repository passes', () => {
   const result = spawnSync('node', ['scripts/check-structure.mjs'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout);

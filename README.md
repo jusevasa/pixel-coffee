@@ -291,7 +291,7 @@ pnpm --filter backend test -- --testPathPatterns <patrón>
 - `pnpm run lint`: Biome (formato, reglas y orden de imports) en todo el repositorio, y `tsc --noEmit` para los tipos del backend y de `media/`.
 - `pnpm run format`: aplica el formato de Biome y los arreglos seguros.
 - `pnpm run check:structure`: falla si hay tests dentro de `src`, imports relativos con `../` o hacia subcarpetas, más de una clase exportada por archivo o un `switch` en `backend/src` y `frontend/src`.
-- `pnpm run verify`: lint, chequeo de comentarios, tests, cobertura y `pnpm audit --audit-level high`.
+- `pnpm run verify`: lint, chequeo de comentarios, chequeo de estructura, tests, cobertura y `pnpm audit --audit-level high`.
 - Para correr solo algunos archivos: `pnpm --filter backend test -- --testPathPatterns checkout`.
 
 Resultados de la última corrida:

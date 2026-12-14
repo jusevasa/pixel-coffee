@@ -11,11 +11,10 @@ const IMPORT_ROOTS = [
   'frontend/src',
   'frontend/tests',
 ];
-const TEST_SUFFIX = /\.(spec|int-spec|test|e2e)\.ts$/;
-const SOURCE_EXTENSION = /\.(ts|vue)$/;
-const PARENT_IMPORT = /(?:from\s+|import\s*\(\s*)['"]\.\.\//;
-const SUBFOLDER_IMPORT = /(?:from\s+|import\s*\(\s*)['"]\.\/[^'"/]+\//;
-const EXPORTED_CLASS = /^\s*export\s+(?:abstract\s+)?class\s/gm;
+const TEST_SUFFIXES = ['.spec.ts', '.int-spec.ts', '.test.ts', '.e2e.ts'];
+const SOURCE_EXTENSIONS = ['.ts', '.vue'];
+const SPECIFIER = /\b(?:from|import)[\s(]*['"]([^'"\n]*)['"]/g;
+const EXPORTED_CLASS = /^export\s+(?:abstract\s+)?class\s/;
 const SWITCH = /\bswitch\s*\(/;
 const UI_FOLDER = 'frontend/src/components/ui/';
 
@@ -27,18 +26,35 @@ function isExcluded(file) {
   return file.split('/').some((part) => EXCLUDED.has(part));
 }
 
+function hasExtension(file, extensions) {
+  return extensions.some((extension) => file.endsWith(extension));
+}
+
+function specifiers(content) {
+  return [...content.matchAll(SPECIFIER)].map((match) => match[1]);
+}
+
+function exportedClasses(content) {
+  return content.split('\n').filter((line) => EXPORTED_CLASS.test(line.trimStart())).length;
+}
+
 export function checkFile(file, content) {
   if (isExcluded(file)) return [];
   const failures = [];
   const inSrc = inside(file, SRC_ROOTS);
-  const isSource = SOURCE_EXTENSION.test(file);
-  if (inSrc && TEST_SUFFIX.test(file)) failures.push('tests-in-src');
+  const isSource = hasExtension(file, SOURCE_EXTENSIONS);
+  if (inSrc && hasExtension(file, TEST_SUFFIXES)) failures.push('tests-in-src');
   if (inside(file, IMPORT_ROOTS) && isSource) {
-    if (PARENT_IMPORT.test(content)) failures.push('relative-parent-import');
-    if (SUBFOLDER_IMPORT.test(content)) failures.push('relative-subfolder-import');
+    const found = specifiers(content);
+    if (found.some((value) => value === '..' || value.startsWith('../'))) {
+      failures.push('relative-parent-import');
+    }
+    if (found.some((value) => value.startsWith('./') && value.slice(2).includes('/'))) {
+      failures.push('relative-subfolder-import');
+    }
   }
   if (inSrc && file.endsWith('.ts') && !file.startsWith(UI_FOLDER)) {
-    if ((content.match(EXPORTED_CLASS) ?? []).length > 1) failures.push('one-class-per-file');
+    if (exportedClasses(content) > 1) failures.push('one-class-per-file');
   }
   if (inSrc && isSource && SWITCH.test(content)) failures.push('no-switch');
   return failures;
@@ -47,10 +63,10 @@ export function checkFile(file, content) {
 async function collectFiles(root, directory, files) {
   const entries = await readdir(path.join(root, directory), { withFileTypes: true });
   for (const entry of entries) {
-    if (EXCLUDED.has(entry.name)) continue;
+    if (EXCLUDED.has(entry.name) || entry.isSymbolicLink()) continue;
     const relative = `${directory}/${entry.name}`;
     if (entry.isDirectory()) await collectFiles(root, relative, files);
-    else files.push(relative);
+    else if (hasExtension(entry.name, SOURCE_EXTENSIONS)) files.push(relative);
   }
 }
 
@@ -63,7 +79,7 @@ export async function findViolations(root) {
   }
   files.sort((a, b) => a.localeCompare(b));
   const violations = [];
-  for (const file of [...new Set(files)]) {
+  for (const file of files) {
     const content = await readFile(path.join(root, file), 'utf8');
     for (const rule of checkFile(file, content)) violations.push(`${file}: ${rule}`);
   }
