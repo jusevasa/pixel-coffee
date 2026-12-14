@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { AppConfig } from '../../../config/env';
 import { FixedClock } from '../../../../test/fakes/fixed-clock';
+import { AppConfig } from '../../../config/env';
 import { ReconcilePendingUseCase } from '../application/reconcile-pending.use-case';
 import { ReconciliationJob } from './reconciliation.job';
 

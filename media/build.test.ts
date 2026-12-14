@@ -23,7 +23,7 @@ function transparentRows(): string[] {
 
 test('parseGrid accepts a valid grid', () => {
   const rows = transparentRows();
-  rows[0] = 'K' + '.'.repeat(31);
+  rows[0] = `K${'.'.repeat(31)}`;
   const grid = parseGrid({ palette: { K: '#2B1A12' }, rows });
   assert.deepEqual(grid, { palette: { K: '#2B1A12' }, rows });
 });
@@ -45,7 +45,7 @@ test('parseGrid rejects a row with the wrong length', () => {
 
 test('parseGrid rejects a character missing from the palette', () => {
   const rows = transparentRows();
-  rows[5] = 'Z' + '.'.repeat(31);
+  rows[5] = `Z${'.'.repeat(31)}`;
   assert.throws(() => parseGrid({ palette: { K: '#2B1A12' }, rows }), /carácter "Z"/);
 });
 

@@ -28,12 +28,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/health",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "health"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
         }
       },
       "response": []
@@ -71,12 +67,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/products",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "products"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["products"]
         }
       },
       "response": []
@@ -107,13 +99,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/products/{{productSlug}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "products",
-            "{{productSlug}}"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["products", "{{productSlug}}"]
         }
       },
       "response": []
@@ -143,13 +130,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/delivery/cities",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "delivery",
-            "cities"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["delivery", "cities"]
         }
       },
       "response": []
@@ -185,13 +167,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/payments/acceptance-tokens",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "payments",
-            "acceptance-tokens"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["payments", "acceptance-tokens"]
         }
       },
       "response": []
@@ -237,13 +214,8 @@
         },
         "url": {
           "raw": "{{baseUrl}}/transactions/quote",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "transactions",
-            "quote"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["transactions", "quote"]
         }
       },
       "response": []
@@ -255,9 +227,7 @@
           "listen": "prerequest",
           "script": {
             "type": "text/javascript",
-            "exec": [
-              "pm.variables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
-            ]
+            "exec": ["pm.variables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"]
           }
         },
         {
@@ -304,12 +274,8 @@
         },
         "url": {
           "raw": "{{baseUrl}}/transactions",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "transactions"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["transactions"]
         },
         "description": "Requires the cardToken environment variable (a tok_ token tokenized against the Wompi sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because Wompi acceptance tokens are single-use."
       },
@@ -342,13 +308,8 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/transactions/{{transactionId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "transactions",
-            "{{transactionId}}"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["transactions", "{{transactionId}}"]
         }
       },
       "response": []
@@ -394,13 +355,8 @@
         },
         "url": {
           "raw": "{{baseUrl}}/webhooks/wompi",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "webhooks",
-            "wompi"
-          ]
+          "host": ["{{baseUrl}}"],
+          "path": ["webhooks", "wompi"]
         }
       },
       "response": []

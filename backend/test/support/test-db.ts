@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { DataSource, EntitySchema } from 'typeorm';
 import type { MixedList } from 'typeorm';
+import { DataSource, EntitySchema } from 'typeorm';
 import { migrationDataSourceOptions } from '../../src/database/migration-options';
 
 function ownerDataSource(): DataSource {

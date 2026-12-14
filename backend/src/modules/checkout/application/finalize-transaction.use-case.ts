@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError, AppErrors } from '../../../shared/app-error';
 import { CLOCK, Clock } from '../../../shared/clock';
-import { Result, andThenAsync, err, ok } from '../../../shared/result';
+import { andThenAsync, err, ok, Result } from '../../../shared/result';
 import { GatewayTransaction } from '../../payments/application/payment-gateway.port';
 import { assignCopies } from '../domain/copies';
-import { TransactionStatus, sourcesFor } from '../domain/transaction-status';
+import { sourcesFor, TransactionStatus } from '../domain/transaction-status';
 import {
   CHECKOUT_STORE,
   CheckoutStore,

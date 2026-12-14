@@ -1,5 +1,3 @@
-import { AppError, AppErrors } from '../../src/shared/app-error';
-import { Result } from '../../src/shared/result';
 import { ProductRecord } from '../../src/modules/catalog/domain/product';
 import {
   CheckoutStore,
@@ -17,6 +15,8 @@ import {
   DeliveryStatus,
   TransactionStatus,
 } from '../../src/modules/checkout/domain/transaction-status';
+import { AppError, AppErrors } from '../../src/shared/app-error';
+import { Result } from '../../src/shared/result';
 
 class DuplicateIdempotencyKey extends Error {}
 

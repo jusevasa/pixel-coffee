@@ -1,6 +1,4 @@
 import { Logger } from '@nestjs/common';
-import { AppErrors } from '../../../shared/app-error';
-import { err, ok } from '../../../shared/result';
 import { FakeCheckoutStore } from '../../../../test/fakes/fake-checkout-store';
 import { FakePaymentGateway } from '../../../../test/fakes/fake-payment-gateway';
 import { FixedClock } from '../../../../test/fakes/fixed-clock';
@@ -9,6 +7,8 @@ import {
   buildNewTransaction,
   buildProduct,
 } from '../../../../test/support/store-contract';
+import { AppErrors } from '../../../shared/app-error';
+import { err, ok } from '../../../shared/result';
 import { GatewayTransaction } from '../../payments/application/payment-gateway.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from './reconcile-pending.use-case';

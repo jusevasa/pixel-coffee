@@ -6,7 +6,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "lint": "eslint \"{src,test,scripts}/**/*.ts\" jest.config.ts && prettier --check \"{src,test,scripts}/**/*.ts\" jest.config.ts",
+    "lint": "biome check . && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "jest --selectProjects unit",
     "test:int": "jest --selectProjects int --runInBand",
     "test:e2e": "jest --selectProjects e2e --runInBand",
@@ -18,7 +19,6 @@
     "sandbox:e2e": "tsx scripts/sandbox-e2e.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/testing": "^11.2.12",
     "@types/express": "^5.0.6",
@@ -26,18 +26,12 @@
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.15.0",
     "jest": "^30.5.2",
-    "prettier": "^3.10.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.16",
-    "typescript": "~5.9",
-    "typescript-eslint": "^8.75.0"
+    "typescript": "~5.9"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

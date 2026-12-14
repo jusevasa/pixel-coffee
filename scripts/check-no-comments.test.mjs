@@ -1,9 +1,9 @@
-import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { afterEach, beforeEach, test } from 'node:test';
 import { findComments } from './check-no-comments.mjs';
 
 let dir;
@@ -46,7 +46,8 @@ test('detects html comments in vue templates', async () => {
 
 test('detects comments in vue script and style blocks', async () => {
   const found = await scan({
-    'a.vue': '<template><p>hi</p></template>\n<script setup lang="ts">\nconst a = 1\n// c\n</script>\n<style>\n.a { color: red; }\n/* s */\n</style>\n',
+    'a.vue':
+      '<template><p>hi</p></template>\n<script setup lang="ts">\nconst a = 1\n// c\n</script>\n<style>\n.a { color: red; }\n/* s */\n</style>\n',
   });
   assert.deepEqual(found, [
     { file: 'a.vue', line: 4 },
@@ -85,21 +86,24 @@ test('skips excluded folders', async () => {
 
 test('ignores comment markers inside template literals and detects the real one', async () => {
   const found = await scan({
-    'a.ts': 'const a = `x ${ 1 / 2 } // not ${ `y // no` }`\nconst b = `// plain`\nconst c = 1 // real\n',
+    'a.ts':
+      'const a = `x ${ 1 / 2 } // not ${ `y // no` }`\nconst b = `// plain`\nconst c = 1 // real\n',
   });
   assert.deepEqual(found, [{ file: 'a.ts', line: 3 }]);
 });
 
 test('ignores comment markers inside regex literals', async () => {
   const found = await scan({
-    'a.ts': 'const r = /a\\/\\/b/g\nconst s = x.replace(/\\/\\*/, "")\nif (ok) return /\\/\\//.test(y)\n',
+    'a.ts':
+      'const r = /a\\/\\/b/g\nconst s = x.replace(/\\/\\*/, "")\nif (ok) return /\\/\\//.test(y)\n',
   });
   assert.deepEqual(found, []);
 });
 
 test('treats slash after a keyword-named property as division', async () => {
   const found = await scan({
-    'a.ts': 'const a = 1\nconst b = 2\nconst c = 3\nconst t = x.number / 100 // real\nconst u = y?.type / 2 /* real */\n',
+    'a.ts':
+      'const a = 1\nconst b = 2\nconst c = 3\nconst t = x.number / 100 // real\nconst u = y?.type / 2 /* real */\n',
   });
   assert.deepEqual(found, [
     { file: 'a.ts', line: 4 },

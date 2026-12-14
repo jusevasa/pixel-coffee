@@ -12,7 +12,8 @@
     "test": "node --test scripts/*.test.mjs && tsx --test media/build.test.ts && pnpm --filter backend test:all",
     "test:cov": "pnpm --filter backend test:cov",
     "build": "pnpm -r --if-present build",
-    "lint": "pnpm --filter backend lint && tsc -p media/tsconfig.json --noEmit",
+    "lint": "biome check . && pnpm --filter backend typecheck && tsc -p media/tsconfig.json --noEmit",
+    "format": "biome check --write .",
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:seed": "pnpm --filter backend db:seed",
     "media:build": "tsx media/build.ts",
@@ -20,6 +21,7 @@
     "verify": "pnpm run lint && pnpm run check:no-comments && pnpm test && pnpm run test:cov && pnpm audit --audit-level high"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "^24.19.5",
     "concurrently": "^10.1.0",
     "sharp": "^0.35.6",

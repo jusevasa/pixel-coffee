@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Inject, Logger, Module, Post } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { IsEmail, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsEmail, IsString, ValidateNested } from 'class-validator';
 import request from 'supertest';
 import { configureApp } from '../../src/bootstrap';
 import { APP_CONFIG, AppConfig, loadConfig } from '../../src/config/env';

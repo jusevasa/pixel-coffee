@@ -1,5 +1,5 @@
-import { APP_CONFIG, AppConfig, loadDotEnv } from './config/env';
 import { createApp } from './bootstrap';
+import { APP_CONFIG, AppConfig, loadDotEnv } from './config/env';
 
 async function main(): Promise<void> {
   loadDotEnv();

@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppError, AppErrors } from '../../../shared/app-error';
 import { CLOCK, Clock } from '../../../shared/clock';
 import { ID_GENERATOR, IdGenerator } from '../../../shared/id-generator';
-import { Result, andThenAsync, err, ok, validateAll } from '../../../shared/result';
+import { andThenAsync, err, ok, Result, validateAll } from '../../../shared/result';
 import {
   PRODUCT_REPOSITORY,
   ProductRepository,
@@ -15,7 +15,6 @@ import { OrderAmounts, priceOrder } from '../domain/pricing';
 import {
   CardBrand,
   City,
-  RESERVATION_MINUTES,
   parseAddressDetail,
   parseAddressLine,
   parseCardBrand,
@@ -26,6 +25,7 @@ import {
   parseInstallments,
   parseLast4,
   parseQuantity,
+  RESERVATION_MINUTES,
 } from '../domain/values';
 import {
   CHECKOUT_STORE,

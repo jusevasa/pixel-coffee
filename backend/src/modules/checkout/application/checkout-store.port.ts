@@ -1,8 +1,8 @@
 import { AppError } from '../../../shared/app-error';
 import { Result } from '../../../shared/result';
 import { ProductRecord } from '../../catalog/domain/product';
-import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
 import { OrderAmounts } from '../domain/pricing';
+import { DeliveryStatus, TransactionStatus } from '../domain/transaction-status';
 import { CardBrand, CityCode } from '../domain/values';
 
 export interface CustomerInput {

@@ -6,8 +6,8 @@ import {
   NewDelivery,
   NewTransaction,
 } from '../../src/modules/checkout/application/checkout-store.port';
-import { ok, err, Result } from '../../src/shared/result';
 import { AppError, AppErrors } from '../../src/shared/app-error';
+import { err, ok, Result } from '../../src/shared/result';
 
 export interface StoreHandle {
   store: CheckoutStore;

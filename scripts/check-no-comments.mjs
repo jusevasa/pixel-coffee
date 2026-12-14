@@ -61,14 +61,22 @@ function lineAt(text, position) {
 }
 
 function scriptComments(text, lineOffset = 0) {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, text);
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    text,
+  );
   const found = [];
   const stack = [];
   let previous = ts.SyntaxKind.Unknown;
   let previousAfterMember = false;
   let beforePrevious = ts.SyntaxKind.Unknown;
   for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
-    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
+    if (
+      token === ts.SyntaxKind.SingleLineCommentTrivia ||
+      token === ts.SyntaxKind.MultiLineCommentTrivia
+    ) {
       found.push(lineAt(text, scanner.getTokenStart()) + lineOffset);
       continue;
     }
@@ -92,7 +100,8 @@ function scriptComments(text, lineOffset = 0) {
     beforePrevious = previous;
     previous = current;
     previousAfterMember =
-      beforePrevious === ts.SyntaxKind.DotToken || beforePrevious === ts.SyntaxKind.QuestionDotToken;
+      beforePrevious === ts.SyntaxKind.DotToken ||
+      beforePrevious === ts.SyntaxKind.QuestionDotToken;
   }
   return found;
 }
@@ -109,7 +118,10 @@ function vueComments(text) {
     } else {
       lines.push(...cssComments(match[2], offset));
     }
-    template = template.slice(0, match.index) + text.slice(match.index, match.index + match[0].length).replace(/[^\n]/g, ' ') + template.slice(match.index + match[0].length);
+    template =
+      template.slice(0, match.index) +
+      text.slice(match.index, match.index + match[0].length).replace(/[^\n]/g, ' ') +
+      template.slice(match.index + match[0].length);
   }
   for (const match of template.matchAll(/<!--/g)) {
     lines.push(lineAt(template, match.index));

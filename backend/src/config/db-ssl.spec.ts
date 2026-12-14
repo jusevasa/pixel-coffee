@@ -1,9 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from './env';
-import { dbSslOptions } from './db-ssl';
 import { migrationDataSourceOptions } from '../database/migration-options';
+import { dbSslOptions } from './db-ssl';
+import { loadConfig } from './env';
 
 const base = {
   DB_USER: 'u',

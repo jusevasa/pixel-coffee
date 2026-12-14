@@ -1,5 +1,5 @@
-import { NestExpressApplication } from '@nestjs/platform-express';
 import { resolve } from 'node:path';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createTestApp } from '../support/test-app';
 

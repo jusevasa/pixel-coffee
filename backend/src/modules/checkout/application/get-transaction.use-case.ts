@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppError, AppErrors } from '../../../shared/app-error';
-import { Result, err, ok } from '../../../shared/result';
+import { err, ok, Result } from '../../../shared/result';
 import { PAYMENT_GATEWAY, PaymentGateway } from '../../payments/application/payment-gateway.port';
 import { CHECKOUT_STORE, CheckoutStore, TransactionDetails } from './checkout-store.port';
 import { FinalizeTransactionUseCase } from './finalize-transaction.use-case';

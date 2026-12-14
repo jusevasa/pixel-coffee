@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { ok } from '../../src/shared/result';
 import { PAYMENT_GATEWAY } from '../../src/modules/payments/application/payment-gateway.port';
+import { ok } from '../../src/shared/result';
 import { createTestApp } from '../support/test-app';
 
 const tokens = {

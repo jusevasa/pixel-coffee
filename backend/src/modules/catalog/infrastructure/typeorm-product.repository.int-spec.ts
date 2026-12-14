@@ -44,7 +44,7 @@ describe('TypeOrmProductRepository', () => {
   it('finds by slug and by id', async () => {
     const bySlug = await repository.findBySlug('tinto-espacial');
     expect(bySlug).toMatchObject({ stock: 7, imagePath: 'products/tinto-espacial.v1.webp' });
-    const byId = await repository.findById(bySlug!.id);
+    const byId = await repository.findById(bySlug?.id ?? '');
     expect(byId?.slug).toBe('tinto-espacial');
   });
 
