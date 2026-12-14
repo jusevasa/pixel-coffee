@@ -58,6 +58,14 @@ export function formatCardNumber(raw: string): string {
   return groups.join(' ');
 }
 
+export function formatExpiry(raw: string, previous: string): string {
+  const all = raw.replace(/\D/g, '').slice(0, 6);
+  const digits = all.length === 6 ? all.slice(0, 2) + all.slice(4) : all.slice(0, 4);
+  if (digits.length > 2) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 2 && raw.length >= previous.length) return `${digits}/`;
+  return digits;
+}
+
 export function parseExpiry(raw: string): { month: number; year: number } | null {
   const value = raw.trim();
   const match = SLASH_EXPIRY.exec(value) ?? COMPACT_EXPIRY.exec(value);

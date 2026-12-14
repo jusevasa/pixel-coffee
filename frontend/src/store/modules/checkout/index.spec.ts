@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/services/api';
-import { aProduct, aStore, fakeApi } from '@/test/factories';
+import { aProduct, aQuote, aStore, fakeApi } from '@/test/factories';
 
 const validDelivery = {
   fullName: 'Ana Pérez',
@@ -33,6 +33,25 @@ describe('checkout module', () => {
     await store.dispatch('checkout/setQuantity', 0);
     expect(store.state.checkout.quantity).toBe(1);
     expect(store.getters['checkout/maxQuantity']).toBe(2);
+  });
+
+  it('selectProduct with another product resets the step and clears quote and errors, the same product keeps them', async () => {
+    const { store } = aStore();
+    const first = aProduct();
+    store.commit('catalog/UPSERT_PRODUCT', first);
+    await store.dispatch('checkout/selectProduct', first);
+    store.commit('checkout/SET_STEP', 'summary');
+    store.commit('checkout/SET_QUOTE', aQuote());
+    store.commit('checkout/SET_QUOTE_ERROR', 'falló');
+    store.commit('checkout/SET_SERVER_ERRORS', { email: 'mal' });
+    await store.dispatch('checkout/selectProduct', first);
+    expect(store.state.checkout.step).toBe('summary');
+    expect(store.state.checkout.quote).not.toBeNull();
+    await store.dispatch('checkout/selectProduct', aProduct({ id: 'p2', slug: 'otra' }));
+    expect(store.state.checkout.step).toBe('product');
+    expect(store.state.checkout.quote).toBeNull();
+    expect(store.state.checkout.quoteError).toBeNull();
+    expect(store.state.checkout.serverErrors).toEqual({});
   });
 
   it('maxQuantity caps at 5 and the product getter falls back to current', async () => {

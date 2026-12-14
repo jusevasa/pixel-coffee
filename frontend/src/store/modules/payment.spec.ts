@@ -520,6 +520,24 @@ describe('payment module', () => {
       await failing.store.dispatch('payment/loadAcceptanceLinks');
       expect(failing.store.state.payment.error).toBe('No pudimos cargar los términos');
     });
+
+    it('loadAcceptanceLinks clears an earlier terms error when it succeeds', async () => {
+      const getAcceptanceTokens = vi
+        .fn()
+        .mockRejectedValueOnce(new NetworkError())
+        .mockResolvedValue({
+          acceptanceToken: 'a',
+          acceptancePermalink: 'https://example.com/acc',
+          personalAuthToken: 'p',
+          personalAuthPermalink: 'https://example.com/per',
+        });
+      const { store } = aStore({ api: fakeApi({ getAcceptanceTokens }) });
+      await store.dispatch('payment/loadAcceptanceLinks');
+      expect(store.state.payment.error).toBe('No pudimos cargar los términos');
+      await store.dispatch('payment/loadAcceptanceLinks');
+      expect(store.state.payment.error).toBeNull();
+      expect(store.state.payment.acceptance).not.toBeNull();
+    });
   });
 
   describe('retry and reset', () => {

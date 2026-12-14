@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   detectBrand,
   formatCardNumber,
+  formatExpiry,
   isExpired,
   luhnValid,
   normalizeCardNumber,
@@ -115,4 +116,15 @@ it('validateCard rejects a short number of a known brand', () => {
     now,
   );
   expect(errors.number).toBe('Número de tarjeta inválido');
+});
+
+it('formatExpiry inserts the slash after the month and lets the user delete it', () => {
+  expect(formatExpiry('0', '')).toBe('0');
+  expect(formatExpiry('08', '0')).toBe('08/');
+  expect(formatExpiry('08', '08/')).toBe('08');
+  expect(formatExpiry('0825', '08/2')).toBe('08/25');
+  expect(formatExpiry('08/2a5x9', '08/')).toBe('08/25');
+  expect(formatExpiry('', '0')).toBe('');
+  expect(formatExpiry('08/2027', '')).toBe('08/27');
+  expect(formatExpiry('082027', '')).toBe('08/27');
 });

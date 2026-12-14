@@ -162,7 +162,13 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
     },
     mutations: {
       SET_PRODUCT(state, payload: { id: string; slug: string }) {
-        if (state.productId !== payload.id) state.quantity = 1;
+        if (state.productId !== payload.id) {
+          state.quantity = 1;
+          state.step = 'product';
+          state.quote = null;
+          state.quoteError = null;
+          state.serverErrors = {};
+        }
         state.productId = payload.id;
         state.slug = payload.slug;
       },
