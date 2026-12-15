@@ -18,6 +18,8 @@ describe('BusyButton', () => {
     expect(button.text()).toBe('Procesando…');
     expect(button.find('[aria-hidden="true"]').exists()).toBe(true);
     expect(button.classes()).toContain('disabled:bg-primary');
+    expect(button.classes()).toContain('disabled:shadow-hard');
+    expect(button.classes()).not.toContain('disabled:shadow-none');
   });
 
   it('emits no click while busy', async () => {
