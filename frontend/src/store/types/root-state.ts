@@ -1,4 +1,5 @@
 import type { CardState } from '@/store/types/card-state';
+import type { CartState } from '@/store/types/cart-state';
 import type { CatalogState } from '@/store/types/catalog-state';
 import type { CheckoutState } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
@@ -9,4 +10,5 @@ export interface RootState {
   ui: UiState;
   checkout: CheckoutState & { card: CardState };
   payment: PaymentState;
+  cart: CartState;
 }

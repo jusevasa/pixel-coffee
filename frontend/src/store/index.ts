@@ -1,9 +1,12 @@
 import type { InjectionKey } from 'vue';
 import { createStore, type Store, useStore } from 'vuex';
+import { createCartModule } from '@/store/modules/cart';
 import { createCatalogModule } from '@/store/modules/catalog';
 import { createCheckoutModule } from '@/store/modules/checkout';
 import { createPaymentModule } from '@/store/modules/payment';
 import { createUiModule } from '@/store/modules/ui';
+import { CART_STORAGE_KEY, readPersistedCart } from '@/store/persistence/cart-persistence';
+import { createCartPersistencePlugin } from '@/store/persistence/cart-persistence.plugin';
 import { createPersistencePlugin } from '@/store/persistence/persistence.plugin';
 import { readPersisted } from '@/store/persistence/read-persisted';
 import { safeGetItem } from '@/store/persistence/safe-storage';
@@ -22,8 +25,12 @@ export function createAppStore(deps: StoreDeps): Store<RootState> {
       ui: createUiModule(deps),
       checkout: createCheckoutModule(deps),
       payment: createPaymentModule(deps),
+      cart: createCartModule(deps),
     },
-    plugins: [createPersistencePlugin(deps.storage, deps.now)],
+    plugins: [
+      createPersistencePlugin(deps.storage, deps.now),
+      createCartPersistencePlugin(deps.storage),
+    ],
   });
   const restored = readPersisted(safeGetItem(deps.storage), deps.now());
   if (restored) {
@@ -32,6 +39,10 @@ export function createAppStore(deps: StoreDeps): Store<RootState> {
       checkout: { ...store.state.checkout, ...restored.checkout },
       payment: { ...store.state.payment, ...restored.payment },
     });
+  }
+  const cartItems = readPersistedCart(safeGetItem(deps.storage, CART_STORAGE_KEY), deps.now());
+  if (cartItems) {
+    store.replaceState({ ...store.state, cart: { ...store.state.cart, items: cartItems } });
   }
   return store;
 }
