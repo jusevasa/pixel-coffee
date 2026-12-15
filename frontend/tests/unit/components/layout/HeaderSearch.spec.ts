@@ -82,10 +82,34 @@ describe('HeaderSearch', () => {
   it('keeps typing while the URL update is in flight', async () => {
     const { wrapper, router } = await render();
     await desktopInput(wrapper).setValue('gato');
-    await vi.advanceTimersByTimeAsync(300);
+    vi.advanceTimersByTime(300);
+    expect(router.currentRoute.value.query).toEqual({});
     await desktopInput(wrapper).setValue('gato negro');
     await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ q: 'gato' });
     expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('gato negro');
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ q: 'gato negro' });
+  });
+
+  it('keeps the typed text when a filter changes the URL while typing', async () => {
+    const { wrapper, router } = await render();
+    await desktopInput(wrapper).setValue('gato');
+    await router.replace({ query: { availability: 'low' } });
+    await flushPromises();
+    expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('gato');
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ q: 'gato', availability: 'low' });
+  });
+
+  it('searches the text typed while going to the home', async () => {
+    const { wrapper, router } = await render('/obras/tinto-espacial');
+    await desktopInput(wrapper).setValue('gato');
+    vi.advanceTimersByTime(300);
+    await desktopInput(wrapper).setValue('gato negro');
+    await flushPromises();
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
     expect(router.currentRoute.value.query).toEqual({ q: 'gato negro' });

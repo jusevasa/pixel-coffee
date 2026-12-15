@@ -18,7 +18,6 @@ const bar = useTemplateRef<HTMLElement>('bar');
 const toggle = useTemplateRef<HTMLButtonElement>('toggle');
 
 let timer: ReturnType<typeof setTimeout> | null = null;
-let lastSent: string | null = null;
 
 function clearTimer() {
   if (timer === null) return;
@@ -29,10 +28,7 @@ function clearTimer() {
 async function send() {
   const location = searchLocation(route.name, route.query, text.value);
   if (!location) return;
-  const sent = parseHomeQuery({ q: text.value }).q;
-  lastSent = sent;
   await (location.replace ? router.replace(location.to) : router.push(location.to));
-  if (lastSent === sent) lastSent = null;
 }
 
 function onInput(value: string) {
@@ -65,21 +61,19 @@ async function closeBar() {
 }
 
 watch(
-  () => route.fullPath,
+  () => route.path,
   () => {
-    if (lastSent !== null && routeQuery.value === lastSent) {
-      lastSent = null;
-      return;
-    }
-    if (text.value.trim() !== routeQuery.value) text.value = routeQuery.value;
+    if (route.name === 'collection') return;
+    clearTimer();
+    open.value = false;
   },
 );
 
 watch(
-  () => route.path,
+  () => route.fullPath,
   () => {
-    clearTimer();
-    if (route.name !== 'collection') open.value = false;
+    if (timer !== null) return;
+    if (text.value.trim() !== routeQuery.value) text.value = routeQuery.value;
   },
 );
 
@@ -106,7 +100,7 @@ onBeforeUnmount(clearTimer);
       v-if="open"
       ref="bar"
       data-testid="mobile-search"
-      class="absolute inset-0 flex items-center gap-2 bg-cream px-4 md:hidden"
+      class="absolute inset-0 z-10 flex items-center gap-2 bg-cream px-4 md:hidden"
       @keydown.esc="closeBar"
     >
       <div class="flex-1">
