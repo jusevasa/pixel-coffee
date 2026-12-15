@@ -16,6 +16,7 @@
   --font-pixel: "Silkscreen", monospace;
   --font-sans: "Inter Variable", sans-serif;
   --shadow-hard: 4px 4px 0 var(--color-coffee);
+  --shadow-hard-lift: 7px 7px 0 var(--color-coffee);
 }
 
 :root {
