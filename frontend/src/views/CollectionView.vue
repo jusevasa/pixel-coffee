@@ -69,8 +69,10 @@ const countLabel = computed(() => {
   return filtered.value && count > 0 && !showError.value ? resultsCountLabel(count) : '';
 });
 const emptyMessage = computed(() => emptyResultsMessage(searchedText.value));
+const statusText = computed(() => (showEmpty.value ? emptyMessage.value : countLabel.value));
 
 const showcase = computed(() => query.value.q === '');
+const headingTag = computed(() => (showcase.value ? 'h2' : 'h1'));
 const heroWorks = computed(() => (listed.value ? shelfWorks(products.value) : []));
 const heroCountLine = computed(() => (listed.value ? worksCountLine(products.value.length) : null));
 const stripProducts = computed(() => (listed.value ? lastCopies(products.value) : []));
@@ -112,7 +114,7 @@ function clearSearch() {
 function browse() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   section.value?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  heading.value?.focus();
+  heading.value?.focus({ preventScroll: true });
 }
 
 async function showNotice() {
@@ -127,6 +129,7 @@ watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 onBeforeUnmount(() => {
   controller?.abort();
   searchController?.abort();
+  void store.dispatch('search/reset');
 });
 </script>
 
@@ -137,9 +140,9 @@ onBeforeUnmount(() => {
       <LastCopiesStrip v-if="showStrip" :products="stripProducts" />
     </template>
     <section id="coleccion" ref="section" class="mx-auto flex max-w-240 flex-col gap-3 p-4">
-      <h2 ref="heading" tabindex="-1" class="sr-only">Colección</h2>
+      <component :is="headingTag" ref="heading" tabindex="-1" class="sr-only">Colección</component>
       <FilterChips :query="query" @change="changeFilters" />
-      <p v-if="countLabel" role="status" class="sr-only">{{ countLabel }}</p>
+      <p role="status" data-testid="results-status" class="sr-only">{{ statusText }}</p>
       <div v-if="showError" class="flex flex-col items-start gap-3">
         <p>{{ errorText }}</p>
         <Button type="button" @click="retry">Reintentar</Button>

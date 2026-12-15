@@ -28,6 +28,11 @@ describe('searchLocation', () => {
     expect(result?.to).toEqual({ name: 'collection', query: { q: 'a'.repeat(60) } });
   });
 
+  it('drops half an emoji left by the cut', () => {
+    const result = searchLocation('collection', {}, `${'a'.repeat(59)}😀`);
+    expect(result?.to).toEqual({ name: 'collection', query: { q: 'a'.repeat(59) } });
+  });
+
   it('goes to the collection without filters from another page', () => {
     expect(searchLocation('product', { availability: 'low' }, 'gato')).toEqual({
       to: { name: 'collection', query: { q: 'gato' } },

@@ -30,6 +30,14 @@ describe('parseHomeQuery', () => {
     expect(parseHomeQuery({ q: 'a'.repeat(80) }).q).toHaveLength(60);
   });
 
+  it('drops half an emoji left by the cut', () => {
+    expect(parseHomeQuery({ q: `${'a'.repeat(59)}😀` }).q).toBe('a'.repeat(59));
+  });
+
+  it('trims a space left at the cut', () => {
+    expect(parseHomeQuery({ q: `${'a'.repeat(59)} b` }).q).toBe('a'.repeat(59));
+  });
+
   it('answers the empty query for an empty location query', () => {
     expect(parseHomeQuery({})).toEqual(EMPTY_HOME_QUERY);
   });

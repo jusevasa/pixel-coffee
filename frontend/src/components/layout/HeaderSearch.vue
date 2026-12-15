@@ -8,12 +8,14 @@ import { searchLocation } from '@/domain/search/search-location';
 import PixelSearch from './PixelSearch.vue';
 import SearchField from './SearchField.vue';
 
+const COLLECTION_ROUTE = 'collection';
+
 const route = useRoute();
 const router = useRouter();
 
 const routeQuery = computed(() => parseHomeQuery(route.query).q);
 const text = ref(routeQuery.value);
-const open = ref(route.name === 'collection' && routeQuery.value !== '');
+const open = ref(route.name === COLLECTION_ROUTE && routeQuery.value !== '');
 const bar = useTemplateRef<HTMLElement>('bar');
 const toggle = useTemplateRef<HTMLButtonElement>('toggle');
 
@@ -36,7 +38,7 @@ function onInput(value: string) {
   clearTimer();
   timer = setTimeout(() => {
     timer = null;
-    void send();
+    send().catch(() => undefined);
   }, SEARCH_DEBOUNCE_MS);
 }
 
@@ -55,17 +57,23 @@ async function closeBar() {
   clearTimer();
   open.value = false;
   text.value = '';
-  await send();
   await nextTick();
   toggle.value?.focus();
+  await send();
 }
+
+const stopGuard = router.beforeEach((to, from) => {
+  if (to.path !== from.path && to.name !== COLLECTION_ROUTE) clearTimer();
+});
 
 watch(
   () => route.path,
   () => {
-    if (route.name === 'collection') return;
-    clearTimer();
-    open.value = false;
+    if (route.name !== COLLECTION_ROUTE) {
+      open.value = false;
+      return;
+    }
+    if (routeQuery.value !== '') open.value = true;
   },
 );
 
@@ -77,7 +85,10 @@ watch(
   },
 );
 
-onBeforeUnmount(clearTimer);
+onBeforeUnmount(() => {
+  clearTimer();
+  stopGuard();
+});
 </script>
 
 <template>

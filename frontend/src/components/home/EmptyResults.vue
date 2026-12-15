@@ -6,8 +6,8 @@ const emit = defineEmits<{ clear: [] }>();
 </script>
 
 <template>
-  <div class="flex flex-col items-start gap-3 py-6">
-    <p class="text-sm">{{ message }}</p>
+  <div data-testid="empty-results" class="flex flex-col items-start gap-3 py-6">
+    <p class="text-sm wrap-anywhere">{{ message }}</p>
     <Button type="button" @click="emit('clear')">Limpiar búsqueda</Button>
   </div>
 </template>

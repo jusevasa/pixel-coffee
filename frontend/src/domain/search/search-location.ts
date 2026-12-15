@@ -1,6 +1,6 @@
 import type { LocationQuery, RouteLocationRaw, RouteRecordNameGeneric } from 'vue-router';
 import { EMPTY_HOME_QUERY, parseHomeQuery, toLocationQuery } from '@/domain/search/home-query';
-import { MAX_QUERY_LENGTH } from '@/domain/search/search.constants';
+import { normalizeQueryText } from '@/domain/search/normalize-query-text';
 
 interface SearchLocation {
   to: RouteLocationRaw;
@@ -14,7 +14,7 @@ export function searchLocation(
   current: LocationQuery,
   text: string,
 ): SearchLocation | null {
-  const q = text.trim().slice(0, MAX_QUERY_LENGTH).trim();
+  const q = normalizeQueryText(text);
   if (routeName === COLLECTION_ROUTE) {
     const query = toLocationQuery({ ...parseHomeQuery(current), q });
     return { to: { name: COLLECTION_ROUTE, query }, replace: true };

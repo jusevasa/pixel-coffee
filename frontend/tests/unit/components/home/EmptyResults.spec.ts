@@ -8,6 +8,14 @@ describe('EmptyResults', () => {
     expect(wrapper.text()).toContain('No hay obras con estos filtros');
   });
 
+  it('lets a long unbroken search wrap inside the column', () => {
+    const message = `No encontramos obras con «${'a'.repeat(60)}»`;
+    const wrapper = mount(EmptyResults, { props: { message } });
+    const paragraph = wrapper.get('[data-testid="empty-results"] p');
+    expect(paragraph.text()).toBe(message);
+    expect(paragraph.classes()).toContain('wrap-anywhere');
+  });
+
   it('emits clear from the button', async () => {
     const wrapper = mount(EmptyResults, { props: { message: 'x' } });
     const button = wrapper.get('button');

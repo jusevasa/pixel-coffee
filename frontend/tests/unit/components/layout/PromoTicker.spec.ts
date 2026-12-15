@@ -6,11 +6,13 @@ const MESSAGE =
   'Copias numeradas ✦ Envío a toda Colombia ✦ Pago seguro con tarjeta ✦ Ediciones limitadas';
 
 describe('PromoTicker', () => {
-  it('shows the message once visible and once in an aria-hidden copy', () => {
+  it('shows the message once visible and five times in aria-hidden copies', () => {
     const wrapper = mount(PromoTicker);
     const copies = wrapper.findAll('span').filter((span) => span.text() === MESSAGE);
-    expect(copies).toHaveLength(2);
-    expect(copies.filter((copy) => copy.attributes('aria-hidden') === 'true')).toHaveLength(1);
+    expect(copies).toHaveLength(6);
+    expect(copies[0]?.attributes('aria-hidden')).toBeUndefined();
+    expect(copies.filter((copy) => copy.attributes('aria-hidden') === undefined)).toHaveLength(1);
+    expect(copies.filter((copy) => copy.attributes('aria-hidden') === 'true')).toHaveLength(5);
   });
 
   it('moves with the marquee and stops under reduced motion', () => {

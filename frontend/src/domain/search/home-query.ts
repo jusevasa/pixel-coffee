@@ -1,10 +1,10 @@
 import type { LocationQuery } from 'vue-router';
 import type { HomeQuery } from '@/domain/search/home-query.types';
+import { normalizeQueryText } from '@/domain/search/normalize-query-text';
 import {
   PRODUCT_AVAILABILITIES,
   type ProductAvailability,
 } from '@/domain/search/product-availability';
-import { MAX_QUERY_LENGTH } from '@/domain/search/search.constants';
 import type { ProductFilters } from '@/services/types/product-filters';
 
 export const EMPTY_HOME_QUERY: HomeQuery = { q: '', availability: null, maxPriceInCents: null };
@@ -28,7 +28,7 @@ function parsePrice(raw: string): number | null {
 
 export function parseHomeQuery(query: LocationQuery): HomeQuery {
   return {
-    q: firstValue(query.q).trim().slice(0, MAX_QUERY_LENGTH).trim(),
+    q: normalizeQueryText(firstValue(query.q)),
     availability: parseAvailability(firstValue(query.availability)),
     maxPriceInCents: parsePrice(firstValue(query.maxPriceInCents)),
   };

@@ -22,7 +22,7 @@
   --shadow-hard-ink: 3px 3px 0 #000;
   --animate-opacity-in: opacity-in 150ms ease-out;
   --animate-opacity-out: opacity-out 150ms ease-in;
-  --animate-marquee: marquee 16s linear infinite;
+  --animate-marquee: marquee 48s linear infinite;
   --animate-bob: bob 2.4s steps(4) infinite;
 
   @keyframes bob {

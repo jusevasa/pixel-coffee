@@ -1,11 +1,39 @@
 import { renderWithStore } from '@tests/support/render';
-import { flushPromises } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Component, defineComponent } from 'vue';
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router';
 import HeaderSearch from '@/components/layout/HeaderSearch.vue';
+import { routes } from '@/router';
+
+const SLOW_PAGE_MS = 400;
 
 async function render(route = '/') {
   const result = await renderWithStore(HeaderSearch, { route, attach: true });
   return result;
+}
+
+function slowPage() {
+  return new Promise<Component>((resolve) => {
+    setTimeout(() => resolve(defineComponent({ render: () => null })), SLOW_PAGE_MS);
+  });
+}
+
+function withSlowProductPage(record: RouteRecordRaw): RouteRecordRaw {
+  if (record.name !== 'product') return record;
+  return { path: record.path, name: record.name, component: slowPage };
+}
+
+async function renderWithSlowProductPage() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: routes.map(withSlowProductPage),
+  });
+  await router.push('/');
+  await router.isReady();
+  const wrapper = mount(HeaderSearch, { attachTo: document.body, global: { plugins: [router] } });
+  await flushPromises();
+  return { wrapper, router };
 }
 
 function desktopInput(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
@@ -68,6 +96,28 @@ describe('HeaderSearch', () => {
     await vi.runAllTimersAsync();
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/obras/tinto-espacial');
+  });
+
+  it('keeps the click on a work when its page loads slowly', async () => {
+    const { wrapper, router } = await renderWithSlowProductPage();
+    await desktopInput(wrapper).setValue('gato');
+    const navigation = router.push('/obras/tinto-espacial');
+    await vi.advanceTimersByTimeAsync(301);
+    await vi.advanceTimersByTimeAsync(SLOW_PAGE_MS);
+    await navigation;
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/obras/tinto-espacial');
+  });
+
+  it('does not surface a failed search from the typing pause', async () => {
+    const { wrapper, router } = await render();
+    const replace = vi.spyOn(router, 'replace').mockRejectedValue(new Error('chunk failed'));
+    await desktopInput(wrapper).setValue('gato');
+    await vi.advanceTimersByTimeAsync(300);
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe('/');
   });
 
   it('keeps a trailing space in the input after the URL updates', async () => {
@@ -168,6 +218,19 @@ describe('HeaderSearch', () => {
       );
     });
 
+    it('returns focus to the toggle before the cleared search navigates', async () => {
+      const { wrapper, router } = await render('/?q=gato');
+      const replace = vi.spyOn(router, 'replace').mockReturnValue(new Promise(() => {}));
+      await wrapper
+        .get('[data-testid="mobile-search"] button[aria-label="Cerrar búsqueda"]')
+        .trigger('click');
+      await flushPromises();
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(
+        wrapper.get('[data-testid="mobile-search-toggle"]').element,
+      );
+    });
+
     it('closes with Escape, clears q and returns focus to the toggle', async () => {
       const { wrapper, router } = await render('/?q=gato');
       await wrapper
@@ -192,6 +255,19 @@ describe('HeaderSearch', () => {
       await router.push('/obras/tinto-espacial');
       await flushPromises();
       expect(wrapper.find('[data-testid="mobile-search"]').exists()).toBe(false);
+    });
+
+    it('reopens the phone search when going back to a search', async () => {
+      const { wrapper, router } = await render('/?q=gato');
+      await router.push('/obras/tinto-espacial');
+      await flushPromises();
+      router.back();
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe('/?q=gato');
+      const input = wrapper.get('[data-testid="mobile-search"] input');
+      expect((input.element as HTMLInputElement).value).toBe('gato');
+      const toggle = wrapper.get('[data-testid="mobile-search-toggle"]');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
     });
   });
 });

@@ -19,6 +19,10 @@ function gridCards(wrapper: VueWrapper) {
   return wrapper.findAll('[data-testid="collection-grid"] a[href^="/obras/"]');
 }
 
+function resultsStatus(wrapper: VueWrapper) {
+  return wrapper.get('[data-testid="results-status"]');
+}
+
 function buttonNamed(wrapper: VueWrapper, name: string) {
   const found = wrapper.findAll('button').find((button) => button.text() === name);
   if (!found) throw new Error(`No button named ${name}`);
@@ -158,7 +162,8 @@ describe('CollectionView', () => {
       store.commit('catalog/SET_PRODUCTS', [aProduct()]);
       const { wrapper } = await renderWithStore(CollectionView, { store });
       expect(gridCards(wrapper)).toHaveLength(1);
-      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false);
+      expect(resultsStatus(wrapper).text()).toBe('');
     });
 
     it('keeps the grid when a refresh fails with cached products', async () => {
@@ -192,7 +197,7 @@ describe('CollectionView', () => {
       const store = seeded(() => new Promise<Product[]>(() => {}));
       await store.dispatch('catalog/fetchProduct', { slug: 'aurora' });
       const { wrapper } = await renderWithStore(CollectionView, { store });
-      expect(wrapper.find('[role="status"]').exists()).toBe(true);
+      expect(wrapper.find('[role="status"][aria-busy="true"]').exists()).toBe(true);
       expect(gridCards(wrapper)).toHaveLength(0);
     });
 
@@ -206,11 +211,12 @@ describe('CollectionView', () => {
     });
   });
 
-  it('renders an empty grid and no status when the list resolves empty', async () => {
+  it('renders an empty grid and an empty status when the list resolves empty', async () => {
     const { wrapper } = await renderWithStore(CollectionView, {
       store: aStore({ api: fakeApi({ listProducts: vi.fn().mockResolvedValue([]) }) }).store,
     });
-    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false);
+    expect(resultsStatus(wrapper).text()).toBe('');
     expect(gridCards(wrapper)).toHaveLength(0);
   });
 
@@ -290,7 +296,8 @@ describe('CollectionView', () => {
       ]);
       expect(wrapper.find('[data-testid="home-hero"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="last-copies"]').exists()).toBe(false);
-      expect(wrapper.get('[role="status"]').text()).toBe('1 obra encontrada');
+      expect(resultsStatus(wrapper).attributes('role')).toBe('status');
+      expect(resultsStatus(wrapper).text()).toBe('1 obra encontrada');
     });
 
     it('keeps the hero when only a chip filter is on', async () => {
@@ -327,10 +334,20 @@ describe('CollectionView', () => {
         route: '/?q=zzz',
       });
       expect(wrapper.text()).toContain('No encontramos obras con «zzz»');
+      expect(resultsStatus(wrapper).text()).toBe('No encontramos obras con «zzz»');
       await buttonNamed(wrapper, 'Limpiar búsqueda').trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.fullPath).toBe('/');
       expect(gridCards(wrapper)).toHaveLength(8);
+      expect(resultsStatus(wrapper).text()).toBe('');
+    });
+
+    it('announces an empty chip filter in the status', async () => {
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api: searchApi([]) }).store,
+        route: '/?availability=low',
+      });
+      expect(resultsStatus(wrapper).text()).toBe('No hay obras con estos filtros');
     });
 
     it('shows no message for an empty unfiltered catalog', async () => {
@@ -350,6 +367,39 @@ describe('CollectionView', () => {
       expect(api.searchProducts).not.toHaveBeenCalled();
       expect(gridCards(wrapper)).toHaveLength(8);
       expect(wrapper.text()).not.toContain('No pudimos');
+    });
+
+    it('opens a working filtered home from a hand-edited link with a long q', async () => {
+      const api = searchApi([aProduct({ id: 'a', slug: 'a', name: 'Aurora' })]);
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api }).store,
+        route: `/?availability=pronto&maxPriceInCents=abc&q=${'a'.repeat(80)}`,
+      });
+      expect(api.searchProducts).toHaveBeenCalledTimes(1);
+      expect(api.searchProducts).toHaveBeenCalledWith(
+        { q: 'a'.repeat(60) },
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+      expect(gridCards(wrapper)).toHaveLength(1);
+      expect(wrapper.text()).not.toContain('No pudimos');
+    });
+
+    it('keeps the chips working when the cut splits an emoji', async () => {
+      const api = searchApi([aProduct({ id: 'a', slug: 'a', name: 'Aurora' })]);
+      const { wrapper, router } = await renderWithStore(CollectionView, {
+        store: aStore({ api }).store,
+        route: `/?q=${'a'.repeat(59)}😀${'b'.repeat(20)}`,
+      });
+      await buttonNamed(wrapper, 'Disponibles').trigger('click');
+      await flushPromises();
+      expect(router.currentRoute.value.query).toEqual({
+        q: 'a'.repeat(59),
+        availability: 'available',
+      });
+      expect(api.searchProducts).toHaveBeenLastCalledWith(
+        { q: 'a'.repeat(59), availability: 'available' },
+        expect.anything(),
+      );
     });
 
     it('shows the results of the latest query when an earlier answer arrives late', async () => {
@@ -450,6 +500,24 @@ describe('CollectionView', () => {
       expect(gridCards(wrapper)).toHaveLength(1);
     });
 
+    it('shows the skeleton, not old results, when remounted on another search', async () => {
+      const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });
+      const searchProducts = vi
+        .fn()
+        .mockResolvedValueOnce([gato])
+        .mockReturnValueOnce(new Promise(() => {}));
+      const { store } = aStore({
+        api: fakeApi({ listProducts: vi.fn().mockResolvedValue(catalogOfEight()), searchProducts }),
+      });
+      const first = await renderWithStore(CollectionView, { store, route: '/?q=gato' });
+      expect(gridCards(first.wrapper)).toHaveLength(1);
+      first.wrapper.unmount();
+      const second = await renderWithStore(CollectionView, { store, route: '/?q=moka' });
+      expect(second.wrapper.text()).toContain('Cargando obras');
+      expect(gridCards(second.wrapper)).toHaveLength(0);
+      expect(resultsStatus(second.wrapper).text()).toBe('');
+    });
+
     it('unmounting aborts the in-flight search', async () => {
       const { searchProducts, signals } = abortableSearch();
       const api = fakeApi({
@@ -466,6 +534,25 @@ describe('CollectionView', () => {
     });
   });
 
+  describe('collection heading', () => {
+    it('is an h2 under the hero', async () => {
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api: searchApi() }).store,
+      });
+      expect(wrapper.get('#coleccion h2').text()).toBe('Colección');
+      expect(wrapper.find('#coleccion h1').exists()).toBe(false);
+    });
+
+    it('is the only h1 while a text search hides the hero', async () => {
+      const { wrapper } = await renderWithStore(CollectionView, {
+        store: aStore({ api: searchApi([aProduct()]) }).store,
+        route: '/?q=aurora',
+      });
+      expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Colección']);
+      expect(wrapper.find('#coleccion h2').exists()).toBe(false);
+    });
+  });
+
   describe('browse button', () => {
     const originalScroll = Element.prototype.scrollIntoView;
     const originalMatchMedia = window.matchMedia;
@@ -473,6 +560,7 @@ describe('CollectionView', () => {
     afterEach(() => {
       Element.prototype.scrollIntoView = originalScroll;
       window.matchMedia = originalMatchMedia;
+      vi.restoreAllMocks();
     });
 
     function stubScroll(reduced: boolean) {
@@ -482,16 +570,20 @@ describe('CollectionView', () => {
       return scrollIntoView;
     }
 
-    it('scrolls smoothly to the collection and focuses its heading', async () => {
+    it('scrolls smoothly to the collection and focuses its heading in place', async () => {
       const scrollIntoView = stubScroll(false);
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
       const { wrapper } = await renderWithStore(CollectionView, {
         store: aStore({ api: searchApi() }).store,
         attach: true,
       });
       await buttonNamed(wrapper, 'Ver colección').trigger('click');
+      const heading = wrapper.get('#coleccion h2').element;
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
       expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('coleccion'));
-      expect(document.activeElement).toBe(wrapper.get('#coleccion h2').element);
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(focus.mock.contexts.at(-1)).toBe(heading);
+      expect(document.activeElement).toBe(heading);
       wrapper.unmount();
     });
 
