@@ -1,0 +1,23 @@
+import { describe, expectTypeOf, it } from 'vitest';
+import type { CartLine } from '@/domain/cart/cart-line';
+import type { RequestOptions } from '@/services/api/request-options.types';
+import type { OrderItemInput } from '@/services/types/order-item';
+import type { AddResult } from '@/store/modules/cart/add-result';
+import type { CartItem } from '@/store/modules/cart/state';
+import type { AppActions, AppGetters, AppMutations } from '@/store/types/app-store';
+import type { DispatchResult } from '@/store/types/store-helpers';
+
+describe('app store contracts', () => {
+  it('types getters, actions and mutations by their namespaced names', () => {
+    expectTypeOf<AppGetters['cart/lines']>().toEqualTypeOf<CartLine[]>();
+    expectTypeOf<AppGetters['cart/capFor']>().toEqualTypeOf<(productId: string) => number>();
+    expectTypeOf<Parameters<AppActions['cart/add']>>().toEqualTypeOf<[payload: OrderItemInput]>();
+    expectTypeOf<DispatchResult<AppActions['cart/add']>>().toEqualTypeOf<Promise<AddResult>>();
+    expectTypeOf<'ui/openCrat'>().not.toMatchTypeOf<keyof AppActions>();
+    expectTypeOf<'cart/nope'>().not.toMatchTypeOf<keyof AppGetters>();
+    expectTypeOf<Parameters<AppMutations['HYDRATE_CART']>>().toEqualTypeOf<[items: CartItem[]]>();
+    expectTypeOf<Parameters<AppActions['catalog/fetchProducts']>>().toEqualTypeOf<
+      [options?: RequestOptions]
+    >();
+  });
+});
