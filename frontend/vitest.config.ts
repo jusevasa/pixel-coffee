@@ -7,6 +7,7 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
+      css: { include: [/src\/styles\.css/] },
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,vue}'],

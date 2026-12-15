@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import PayStepItem from '@/components/pay/PayStepItem.vue';
 import { Accordion } from '@/components/ui/accordion';
+import css from '@/styles.css?raw';
 
 type Props = {
   value: 'delivery' | 'card' | 'review';
@@ -69,7 +70,7 @@ describe('PayStepItem', () => {
     wrapper.unmount();
   });
 
-  it('fades the content in and out with the height, within 200 ms', () => {
+  it('fades the content in and out with the height, within 200 ms, by opacity alone', () => {
     const wrapper = render({
       value: 'card',
       number: 2,
@@ -79,17 +80,31 @@ describe('PayStepItem', () => {
     });
     const content = wrapper.get('#inside').element.parentElement;
     expect(content?.parentElement?.getAttribute('data-slot')).toBe('accordion-content');
-    expect([...(content?.classList ?? [])]).toEqual(
+    const classes = [...(content?.classList ?? [])];
+    expect(classes).toEqual(
       expect.arrayContaining([
-        'in-data-[state=open]:animate-in',
-        'in-data-[state=open]:fade-in-0',
-        'in-data-[state=closed]:animate-out',
-        'in-data-[state=closed]:fade-out-0',
-        'duration-150',
+        'in-data-[state=open]:animate-opacity-in',
+        'in-data-[state=closed]:animate-opacity-out',
         'motion-reduce:animate-none!',
       ]),
     );
+    expect(
+      classes.filter((name) => /animate-(in|out)$|fade-|zoom-|slide-|blur/.test(name)),
+    ).toEqual([]);
     wrapper.unmount();
+  });
+
+  it('animates nothing but opacity, so the fixed action bar is never clipped', () => {
+    for (const name of ['opacity-in', 'opacity-out']) {
+      const token = new RegExp(`--animate-${name}:\\s*${name}\\s+(\\d+)ms`).exec(css);
+      expect(Number(token?.[1]), name).toBeLessThanOrEqual(200);
+      const frames = new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?\\})\\s*\\}`).exec(css);
+      const properties = [...(frames?.[1] ?? '').matchAll(/([a-z-]+)\s*:/g)].map(
+        (match) => match[1],
+      );
+      expect(properties.length, name).toBeGreaterThan(0);
+      expect(new Set(properties), name).toEqual(new Set(['opacity']));
+    }
   });
 
   it('does not move when the user prefers reduced motion', () => {

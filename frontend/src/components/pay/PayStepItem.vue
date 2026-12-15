@@ -21,7 +21,7 @@ const locked = computed(() => props.state === 'locked');
 const done = computed(() => props.state === 'done');
 const closed = computed(() => props.state !== 'open');
 const contentClass =
-  'px-4 duration-150 in-data-[state=open]:animate-in in-data-[state=open]:fade-in-0 in-data-[state=closed]:animate-out in-data-[state=closed]:fade-out-0 motion-reduce:animate-none!';
+  'px-4 in-data-[state=open]:animate-opacity-in in-data-[state=closed]:animate-opacity-out motion-reduce:animate-none!';
 const heading = useTemplateRef<HTMLElement>('heading');
 
 async function focusTrigger() {
