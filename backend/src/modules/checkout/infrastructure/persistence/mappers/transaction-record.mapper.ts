@@ -1,7 +1,9 @@
 import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
 import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
+import { TransactionItemOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction-item.orm-entity';
 
 export function toTransactionRecord(row: TransactionOrmEntity): TransactionRecord {
   return {
@@ -10,11 +12,8 @@ export function toTransactionRecord(row: TransactionOrmEntity): TransactionRecor
     idempotencyKey: row.idempotencyKey,
     requestFingerprint: row.requestFingerprint,
     customerId: row.customerId,
-    productId: row.productId,
-    quantity: row.quantity,
     amounts: {
-      unitPriceInCents: row.unitPriceInCents,
-      subtotalInCents: row.unitPriceInCents * row.quantity,
+      subtotalInCents: row.subtotalInCents,
       baseFeeInCents: row.baseFeeInCents,
       deliveryFeeInCents: row.deliveryFeeInCents,
       totalInCents: row.totalInCents,
@@ -31,5 +30,16 @@ export function toTransactionRecord(row: TransactionOrmEntity): TransactionRecor
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     finalizedAt: row.finalizedAt,
+  };
+}
+
+export function toTransactionItemRecord(row: TransactionItemOrmEntity): TransactionItemRecord {
+  return {
+    id: row.id,
+    transactionId: row.transactionId,
+    productId: row.productId,
+    quantity: row.quantity,
+    unitPriceInCents: row.unitPriceInCents,
+    subtotalInCents: row.subtotalInCents,
   };
 }

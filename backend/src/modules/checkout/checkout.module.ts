@@ -24,6 +24,7 @@ import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persist
 import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
 import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
+import { TransactionItemOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction-item.orm-entity';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
 import { DeliveryController } from '@/modules/checkout/presentation/controllers/delivery.controller';
@@ -38,6 +39,7 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
     TypeOrmModule.forFeature([
       CustomerOrmEntity,
       TransactionOrmEntity,
+      TransactionItemOrmEntity,
       DeliveryOrmEntity,
       AssignedCopyOrmEntity,
       ProductOrmEntity,

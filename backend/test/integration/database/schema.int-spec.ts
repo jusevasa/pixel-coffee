@@ -28,6 +28,7 @@ describe('schema', () => {
         'products',
         'customers',
         'transactions',
+        'transaction_items',
         'deliveries',
         'assigned_copies',
       ]),
@@ -53,16 +54,24 @@ describe('schema', () => {
     const [transaction] = await selectRows<{ id: string }>(
       owner,
       `INSERT INTO transactions
-         (reference, idempotency_key, customer_id, product_id, quantity, unit_price_in_cents,
+         (reference, idempotency_key, customer_id, subtotal_in_cents,
           base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status,
           reservation_expires_at, request_fingerprint, payment_provider)
-       VALUES ('PC-000001-3F9A1C', gen_random_uuid(), $1, $2, 1, 100, 10, 10, 120, 'PENDING', now(), repeat('a', 64), 'wompi')
+       VALUES ('PC-000001-3F9A1C', gen_random_uuid(), $1, 100, 10, 10, 120, 'PENDING', now(), repeat('a', 64), 'wompi')
        RETURNING id`,
-      [customer.id, product.id],
+      [customer.id],
     );
-    const insert = `INSERT INTO assigned_copies (transaction_id, product_id, copy_number) VALUES ($1, $2, 1)`;
-    await owner.query(insert, [transaction.id, product.id]);
-    await expect(owner.query(insert, [transaction.id, product.id])).rejects.toThrow(
+    const [item] = await selectRows<{ id: string }>(
+      owner,
+      `INSERT INTO transaction_items
+         (id, transaction_id, product_id, quantity, unit_price_in_cents, subtotal_in_cents, created_at)
+       VALUES (gen_random_uuid(), $1, $2, 1, 100, 100, now())
+       RETURNING id`,
+      [transaction.id, product.id],
+    );
+    const insert = `INSERT INTO assigned_copies (transaction_item_id, product_id, copy_number) VALUES ($1, $2, 1)`;
+    await owner.query(insert, [item.id, product.id]);
+    await expect(owner.query(insert, [item.id, product.id])).rejects.toThrow(
       /assigned_copies_pkey/,
     );
   });

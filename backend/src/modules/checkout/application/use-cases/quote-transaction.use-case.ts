@@ -8,7 +8,7 @@ import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input'
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { parseQuantity } from '@/modules/checkout/domain/parsers/order.parsers';
-import { priceOrder } from '@/modules/checkout/domain/pricing';
+import { priceItems } from '@/modules/checkout/domain/pricing';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
 import { andThen, andThenAsync, err, ok, validateAll } from '@/shared/result';
@@ -28,15 +28,21 @@ export class QuoteTransactionUseCase implements QuoteTransactionPort {
       if (!product) return err(AppErrors.notFound('Product'));
       return andThen(
         product.stock < quantity ? err(AppErrors.outOfStock()) : ok(product),
-        (available) =>
-          ok({
-            ...priceOrder({ unitPriceInCents: available.priceInCents, quantity, city }),
-            productId: available.id,
-            quantity,
+        (available) => {
+          const priced = priceItems({
+            items: [
+              { productId: available.id, quantity, unitPriceInCents: available.priceInCents },
+            ],
+            city,
+          });
+          return ok({
+            ...priced.amounts,
+            items: priced.items,
             city,
             currency: 'COP' as const,
             available: available.stock,
-          }),
+          });
+        },
       );
     });
   }

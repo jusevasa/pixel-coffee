@@ -105,7 +105,7 @@ describe('CreateTransactionUseCase', () => {
     });
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
-    expect(result.ok && result.value.assignedCopies).toEqual([4]);
+    expect(result.ok && result.value.items[0].assignedCopies).toEqual([4]);
   });
 
   it('create with declined releases the stock immediately', async () => {
@@ -245,10 +245,16 @@ describe('CreateTransactionUseCase', () => {
         idempotencyKey: 'key-1',
         requestFingerprint: fingerprint(validInput()),
         customerId: customer.id,
-        productId: 'id-tinto-espacial',
-        quantity: 1,
+        items: [
+          {
+            id: 'existing-item',
+            productId: 'id-tinto-espacial',
+            quantity: 1,
+            unitPriceInCents: 9000000,
+            subtotalInCents: 9000000,
+          },
+        ],
         amounts: {
-          unitPriceInCents: 9000000,
           subtotalInCents: 9000000,
           baseFeeInCents: 300000,
           deliveryFeeInCents: 800000,

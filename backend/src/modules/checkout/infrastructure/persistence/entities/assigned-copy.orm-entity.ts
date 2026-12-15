@@ -8,6 +8,6 @@ export class AssignedCopyOrmEntity {
   @PrimaryColumn('integer', { name: 'copy_number' })
   copyNumber!: number;
 
-  @Column('uuid', { name: 'transaction_id' })
-  transactionId!: string;
+  @Column('uuid', { name: 'transaction_item_id' })
+  transactionItemId!: string;
 }

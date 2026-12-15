@@ -5,12 +5,13 @@ import { QuoteResponseDto } from '@/modules/checkout/presentation/dto/quote.resp
 @Injectable()
 export class QuoteMapper {
   toResponse(quote: Quote): QuoteResponseDto {
+    const [item] = quote.items;
     return {
-      productId: quote.productId,
-      quantity: quote.quantity,
+      productId: item.productId,
+      quantity: item.quantity,
       cityCode: quote.city.code,
       cityName: quote.city.name,
-      unitPriceInCents: quote.unitPriceInCents,
+      unitPriceInCents: item.unitPriceInCents,
       subtotalInCents: quote.subtotalInCents,
       baseFeeInCents: quote.baseFeeInCents,
       deliveryFeeInCents: quote.deliveryFeeInCents,

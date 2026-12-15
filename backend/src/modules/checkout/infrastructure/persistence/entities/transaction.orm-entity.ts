@@ -15,14 +15,8 @@ export class TransactionOrmEntity {
   @Column('uuid', { name: 'customer_id' })
   customerId!: string;
 
-  @Column('uuid', { name: 'product_id' })
-  productId!: string;
-
-  @Column('integer')
-  quantity!: number;
-
-  @Column('bigint', { name: 'unit_price_in_cents', transformer: bigintToNumber })
-  unitPriceInCents!: number;
+  @Column('bigint', { name: 'subtotal_in_cents', transformer: bigintToNumber })
+  subtotalInCents!: number;
 
   @Column('bigint', { name: 'base_fee_in_cents', transformer: bigintToNumber })
   baseFeeInCents!: number;

@@ -80,7 +80,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.value.transaction.statusMessage).toBe('Aprobada');
     expect(result.value.transaction.gatewayTransactionId).toBe('wompi-1');
     expect(result.value.transaction.finalizedAt).toEqual(new Date(CLOCK_START));
-    expect(result.value.assignedCopies).toEqual([4]);
+    expect(result.value.items[0].assignedCopies).toEqual([4]);
     expect(result.value.delivery.status).toBe('ASSIGNED');
     expect(nextCopy()).toBe(5);
     expect(stock()).toBe(6);
@@ -92,7 +92,7 @@ describe('FinalizeTransactionUseCase', () => {
 
     expect(second.ok).toBe(true);
     if (!second.ok) return;
-    expect(second.value.assignedCopies).toEqual([4]);
+    expect(second.value.items[0].assignedCopies).toEqual([4]);
     expect(nextCopy()).toBe(5);
   });
 
@@ -134,7 +134,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.transaction.status).toBe('APPROVED');
-    expect(result.value.assignedCopies).toEqual([4]);
+    expect(result.value.items[0].assignedCopies).toEqual([4]);
     expect(result.value.delivery.status).toBe('ASSIGNED');
     expect(stock()).toBe(6);
   });
@@ -152,7 +152,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.value.transaction.statusMessage).toBe('OUT_OF_STOCK_AFTER_PAYMENT');
     expect(result.value.delivery.status).toBe('CANCELLED');
     expect(result.value.delivery.cancelReason).toBe('OUT_OF_STOCK_AFTER_PAYMENT');
-    expect(result.value.assignedCopies).toEqual([]);
+    expect(result.value.items[0].assignedCopies).toEqual([]);
     expect(nextCopy()).toBe(4);
     expect(stock()).toBe(0);
   });
@@ -165,7 +165,17 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result).toEqual(err(AppErrors.conflict('EDITION_EXHAUSTED')));
     expect(status()).toBe('PENDING');
     expect(nextCopy()).toBe(10);
-    expect(db.copies.get(transactionId)).toBeUndefined();
+    expect(db.copies.size).toBe(0);
+  });
+
+  it('approved for a work that no longer exists returns NotFound and stays PENDING', async () => {
+    db.products.delete(product.id);
+
+    const result = await run(gateway('APPROVED'));
+
+    expect(result).toEqual(err(AppErrors.notFound('Product')));
+    expect(status()).toBe('PENDING');
+    expect(db.copies.size).toBe(0);
   });
 
   it('pending outcome only stores the gateway id', async () => {

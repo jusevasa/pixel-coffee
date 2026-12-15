@@ -11,7 +11,8 @@ export class TransactionMapper {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   toResponse(details: TransactionDetails): TransactionResponseDto {
-    const { transaction: t, product, customer, delivery } = details;
+    const { transaction: t, customer, delivery } = details;
+    const [{ item, product, assignedCopies }] = details.items;
     const city = CITIES.find((c) => c.code === delivery.cityCode);
     return {
       id: t.id,
@@ -27,8 +28,15 @@ export class TransactionMapper {
         stock: product.stock,
         editionSize: product.editionSize,
       },
-      quantity: t.quantity,
-      amounts: { ...t.amounts, currency: 'COP' },
+      quantity: item.quantity,
+      amounts: {
+        unitPriceInCents: item.unitPriceInCents,
+        subtotalInCents: t.amounts.subtotalInCents,
+        baseFeeInCents: t.amounts.baseFeeInCents,
+        deliveryFeeInCents: t.amounts.deliveryFeeInCents,
+        totalInCents: t.amounts.totalInCents,
+        currency: 'COP',
+      },
       card: { brand: t.cardBrand, last4: t.cardLast4, installments: t.installments },
       customer: { maskedEmail: maskEmail(customer.email), fullName: customer.fullName },
       delivery: {
@@ -38,7 +46,7 @@ export class TransactionMapper {
         addressDetail: delivery.addressDetail,
         status: delivery.status,
       },
-      assignedCopies: details.assignedCopies,
+      assignedCopies,
       gatewayTransactionId: t.gatewayTransactionId,
       reservationExpiresAt: t.reservationExpiresAt.toISOString(),
       createdAt: t.createdAt.toISOString(),

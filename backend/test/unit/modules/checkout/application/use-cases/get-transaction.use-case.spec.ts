@@ -72,7 +72,7 @@ describe('GetTransactionUseCase', () => {
     gateway.lookups.set('wompi-1', ok(approved));
     const result = await useCase.execute(transactionId);
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
-    expect(result.ok && result.value.assignedCopies).toEqual([4]);
+    expect(result.ok && result.value.items[0].assignedCopies).toEqual([4]);
   });
 
   it('get falls back to reference when there is no gateway id', async () => {

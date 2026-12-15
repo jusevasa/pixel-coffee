@@ -9,7 +9,7 @@ export const NOW = new Date('2026-12-13T10:00:00.000Z');
 export async function seedTransaction(
   unitOfWork: UnitOfWork,
   productId: string,
-  overrides: Partial<NewTransaction> = {},
+  overrides: Parameters<typeof buildNewTransaction>[2] = {},
 ): Promise<NewTransaction> {
   let created!: NewTransaction;
   const result = await unitOfWork.run(async (repos) => {
@@ -32,7 +32,7 @@ export async function seedTransaction(
 
 export async function readStock(unitOfWork: UnitOfWork, productId: string): Promise<number> {
   const result = await unitOfWork.run(async (repos) => {
-    const product = await repos.inventory.lockProduct(productId);
+    const [product] = await repos.inventory.lockProducts([productId]);
     return ok(product?.stock ?? -1);
   });
   if (!result.ok) throw new Error('readStock failed');

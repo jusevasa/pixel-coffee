@@ -21,7 +21,14 @@ describe('QuoteTransactionUseCase', () => {
       cityCode: 'BOG',
     });
     expect(result.ok && result.value).toMatchObject({
-      quantity: 2,
+      items: [
+        {
+          productId: idOf('tinto-espacial'),
+          quantity: 2,
+          unitPriceInCents: 9000000,
+          subtotalInCents: 18000000,
+        },
+      ],
       currency: 'COP',
       subtotalInCents: 18000000,
       baseFeeInCents: 300000,

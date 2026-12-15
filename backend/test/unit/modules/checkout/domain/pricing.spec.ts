@@ -1,16 +1,47 @@
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
-import { priceOrder } from '@/modules/checkout/domain/pricing';
+import { priceItems } from '@/modules/checkout/domain/pricing';
 
-describe('priceOrder', () => {
-  it('prices 2 copies to Medellín', () => {
-    const city = parseCity('MDE');
-    if (!city.ok) throw new Error('city');
-    expect(priceOrder({ unitPriceInCents: 9000000, quantity: 2, city: city.value })).toEqual({
-      unitPriceInCents: 9000000,
-      subtotalInCents: 18000000,
+function medellin() {
+  const city = parseCity('MDE');
+  if (!city.ok) throw new Error('city');
+  return city.value;
+}
+
+describe('priceItems', () => {
+  it('prices 2 copies of one work to Medellín', () => {
+    expect(
+      priceItems({
+        items: [{ productId: 'tinto', quantity: 2, unitPriceInCents: 9000000 }],
+        city: medellin(),
+      }),
+    ).toEqual({
+      items: [
+        { productId: 'tinto', quantity: 2, unitPriceInCents: 9000000, subtotalInCents: 18000000 },
+      ],
+      amounts: {
+        subtotalInCents: 18000000,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 1400000,
+        totalInCents: 19700000,
+      },
+    });
+  });
+
+  it('sums the subtotals of two works and charges base fee and delivery once', () => {
+    const priced = priceItems({
+      items: [
+        { productId: 'tinto', quantity: 2, unitPriceInCents: 9000000 },
+        { productId: 'grano', quantity: 1, unitPriceInCents: 7500000 },
+      ],
+      city: medellin(),
+    });
+
+    expect(priced.items.map((item) => item.subtotalInCents)).toEqual([18000000, 7500000]);
+    expect(priced.amounts).toEqual({
+      subtotalInCents: 25500000,
       baseFeeInCents: 300000,
       deliveryFeeInCents: 1400000,
-      totalInCents: 19700000,
+      totalInCents: 27200000,
     });
   });
 });

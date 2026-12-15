@@ -1,19 +1,51 @@
-import { EntityManager } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
 import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
 import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
+import { TransactionItemDetails } from '@/modules/checkout/domain/records/transaction-item-details';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
 import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
 import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
 import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
+import { TransactionItemOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction-item.orm-entity';
 import { toCustomerRecord } from '@/modules/checkout/infrastructure/persistence/mappers/customer-record.mapper';
 import { toDeliveryRecord } from '@/modules/checkout/infrastructure/persistence/mappers/delivery-record.mapper';
-import { toTransactionRecord } from '@/modules/checkout/infrastructure/persistence/mappers/transaction-record.mapper';
+import {
+  toTransactionItemRecord,
+  toTransactionRecord,
+} from '@/modules/checkout/infrastructure/persistence/mappers/transaction-record.mapper';
+
+async function findItemDetails(
+  manager: EntityManager,
+  transactionId: string,
+): Promise<TransactionItemDetails[]> {
+  const items = await manager.find(TransactionItemOrmEntity, { where: { transactionId } });
+  const products = await manager.find(ProductOrmEntity, {
+    where: { id: In(items.map((item) => item.productId)) },
+    order: { name: 'ASC', id: 'ASC' },
+  });
+  const copies = await manager.find(AssignedCopyOrmEntity, {
+    where: { transactionItemId: In(items.map((item) => item.id)) },
+    order: { copyNumber: 'ASC' },
+  });
+  return products.flatMap((product) =>
+    items
+      .filter((item) => item.productId === product.id)
+      .map((item) => ({
+        item: toTransactionItemRecord(item),
+        product: toProductRecord(product),
+        assignedCopies: copies
+          .filter((copy) => copy.transactionItemId === item.id)
+          .map((copy) => copy.copyNumber),
+      })),
+  );
+}
 
 export class TypeOrmTransactionRepository implements TransactionRepository {
   constructor(private readonly manager: EntityManager) {}
@@ -22,25 +54,25 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
     return this.manager.transaction('REPEATABLE READ', async (manager) => {
       const transaction = await manager.findOne(TransactionOrmEntity, { where: { id } });
       if (!transaction) return null;
-      const product = await manager.findOneByOrFail(ProductOrmEntity, {
-        id: transaction.productId,
-      });
       const customer = await manager.findOneByOrFail(CustomerOrmEntity, {
         id: transaction.customerId,
       });
       const delivery = await manager.findOneByOrFail(DeliveryOrmEntity, { transactionId: id });
-      const copies = await manager.find(AssignedCopyOrmEntity, {
-        where: { transactionId: id },
-        order: { copyNumber: 'ASC' },
-      });
       return {
         transaction: toTransactionRecord(transaction),
-        product: toProductRecord(product),
         customer: toCustomerRecord(customer),
         delivery: toDeliveryRecord(delivery),
-        assignedCopies: copies.map((c) => c.copyNumber),
+        items: await findItemDetails(manager, id),
       };
     });
+  }
+
+  async findItems(transactionId: string): Promise<TransactionItemRecord[]> {
+    const rows = await this.manager.find(TransactionItemOrmEntity, {
+      where: { transactionId },
+      order: { productId: 'ASC' },
+    });
+    return rows.map(toTransactionItemRecord);
   }
 
   async findByIdempotencyKey(key: string): Promise<TransactionRecord | null> {
@@ -89,9 +121,7 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
       idempotencyKey: transaction.idempotencyKey,
       requestFingerprint: transaction.requestFingerprint,
       customerId: transaction.customerId,
-      productId: transaction.productId,
-      quantity: transaction.quantity,
-      unitPriceInCents: transaction.amounts.unitPriceInCents,
+      subtotalInCents: transaction.amounts.subtotalInCents,
       baseFeeInCents: transaction.amounts.baseFeeInCents,
       deliveryFeeInCents: transaction.amounts.deliveryFeeInCents,
       totalInCents: transaction.amounts.totalInCents,
@@ -106,6 +136,18 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
       createdAt: transaction.createdAt,
       updatedAt: transaction.createdAt,
     });
+    await this.manager.insert(
+      TransactionItemOrmEntity,
+      transaction.items.map((item) => ({
+        id: item.id,
+        transactionId: transaction.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPriceInCents: item.unitPriceInCents,
+        subtotalInCents: item.subtotalInCents,
+        createdAt: transaction.createdAt,
+      })),
+    );
   }
 
   async update(

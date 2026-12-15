@@ -16,7 +16,7 @@ export async function resetTestDb(): Promise<void> {
   try {
     await ds.runMigrations();
     await ds.query(
-      'TRUNCATE assigned_copies, deliveries, transactions, customers, products RESTART IDENTITY CASCADE',
+      'TRUNCATE assigned_copies, transaction_items, deliveries, transactions, customers, products RESTART IDENTITY CASCADE',
     );
     await ds.query('ALTER SEQUENCE transaction_reference_seq RESTART WITH 1');
   } finally {

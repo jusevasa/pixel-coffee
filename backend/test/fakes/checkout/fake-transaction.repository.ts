@@ -2,6 +2,8 @@ import { TransactionRepository } from '@/modules/checkout/application/ports/out/
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
+import { TransactionItemDetails } from '@/modules/checkout/domain/records/transaction-item-details';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
 import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { DuplicateIdempotencyKey } from './duplicate-idempotency-key.error';
@@ -13,18 +15,43 @@ export class FakeTransactionRepository implements TransactionRepository {
   findDetails(id: string): Promise<TransactionDetails | null> {
     const transaction = this.db.transactions.get(id);
     if (!transaction) return Promise.resolve(null);
-    const product = this.db.products.get(transaction.productId);
     const customer = this.db.customers.get(transaction.customerId);
     const delivery = [...this.db.deliveries.values()].find((d) => d.transactionId === id);
-    if (!product || !customer || !delivery) return Promise.resolve(null);
-    const assigned = [...(this.db.copies.get(id) ?? [])].sort((a, b) => a - b);
+    if (!customer || !delivery) return Promise.resolve(null);
     return Promise.resolve({
       transaction: { ...transaction },
-      product: { ...product },
       customer: { ...customer },
       delivery: { ...delivery },
-      assignedCopies: assigned,
+      items: this.itemDetails(id),
     });
+  }
+
+  findItems(transactionId: string): Promise<TransactionItemRecord[]> {
+    return Promise.resolve(
+      this.itemsOf(transactionId).sort((a, b) => a.productId.localeCompare(b.productId)),
+    );
+  }
+
+  private itemsOf(transactionId: string): TransactionItemRecord[] {
+    return [...this.db.items.values()]
+      .filter((item) => item.transactionId === transactionId)
+      .map((item) => ({ ...item }));
+  }
+
+  private itemDetails(transactionId: string): TransactionItemDetails[] {
+    const items = this.itemsOf(transactionId);
+    return [...this.db.products.values()]
+      .filter((product) => items.some((item) => item.productId === product.id))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      .flatMap((product) =>
+        items
+          .filter((item) => item.productId === product.id)
+          .map((item) => ({
+            item,
+            product: { ...product },
+            assignedCopies: [...(this.db.copies.get(item.id) ?? [])].sort((a, b) => a - b),
+          })),
+      );
   }
 
   findByIdempotencyKey(key: string): Promise<TransactionRecord | null> {
@@ -61,7 +88,7 @@ export class FakeTransactionRepository implements TransactionRepository {
       (t) => t.idempotencyKey === transaction.idempotencyKey,
     );
     if (duplicate) return Promise.reject(new DuplicateIdempotencyKey());
-    const { createdAt, ...rest } = transaction;
+    const { createdAt, items, ...rest } = transaction;
     this.db.transactions.set(transaction.id, {
       ...rest,
       status: 'PENDING',
@@ -72,6 +99,9 @@ export class FakeTransactionRepository implements TransactionRepository {
       updatedAt: createdAt,
       finalizedAt: null,
     });
+    for (const item of items) {
+      this.db.items.set(item.id, { ...item, transactionId: transaction.id });
+    }
     return Promise.resolve();
   }
 

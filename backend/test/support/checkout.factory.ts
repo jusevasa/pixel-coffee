@@ -1,22 +1,40 @@
 import { randomUUID } from 'node:crypto';
 import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
+import { NewTransactionItem } from '@/modules/checkout/domain/records/new-transaction-item';
+
+type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: number };
+
+export function buildNewTransactionItem(
+  productId: string,
+  overrides: Partial<NewTransactionItem> = {},
+): NewTransactionItem {
+  const quantity = overrides.quantity ?? 2;
+  const unitPriceInCents = overrides.unitPriceInCents ?? 9000000;
+  return {
+    id: randomUUID(),
+    productId,
+    quantity,
+    unitPriceInCents,
+    subtotalInCents: quantity * unitPriceInCents,
+    ...overrides,
+  };
+}
 
 export function buildNewTransaction(
   customerId: string,
   productId: string,
-  overrides: Partial<NewTransaction> = {},
+  overrides: NewTransactionOverrides = {},
 ): NewTransaction {
+  const { quantity = 2, ...rest } = overrides;
   return {
     id: randomUUID(),
     reference: `PXL-${randomUUID().slice(0, 8)}`,
     idempotencyKey: randomUUID(),
     requestFingerprint: 'a'.repeat(64),
     customerId,
-    productId,
-    quantity: 2,
+    items: [buildNewTransactionItem(productId, { quantity })],
     amounts: {
-      unitPriceInCents: 9000000,
       subtotalInCents: 18000000,
       baseFeeInCents: 300000,
       deliveryFeeInCents: 800000,
@@ -28,7 +46,7 @@ export function buildNewTransaction(
     paymentProvider: 'wompi',
     reservationExpiresAt: new Date('2026-12-13T10:15:00.000Z'),
     createdAt: new Date('2026-12-13T10:00:00.000Z'),
-    ...overrides,
+    ...rest,
   };
 }
 
