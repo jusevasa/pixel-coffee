@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import PixelProgress from '@/components/checkout/PixelProgress.vue';
 import { Button } from '@/components/ui/button';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
@@ -31,12 +31,6 @@ onMounted(() => {
   heading.value?.focus();
   return replay();
 });
-watch(
-  () => store.state.payment.payAttempted,
-  (attempted) => {
-    if (!attempted && stalled.value) emit('released');
-  },
-);
 </script>
 
 <template>

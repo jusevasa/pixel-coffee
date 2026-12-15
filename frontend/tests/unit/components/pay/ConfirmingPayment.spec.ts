@@ -73,16 +73,6 @@ describe('ConfirmingPayment', () => {
     expect(wrapper.emitted('settled')).toBeUndefined();
   });
 
-  it('tells the view it can leave once another tab answers the attempt while it waits', async () => {
-    const store = await replaying([null])();
-    const { wrapper } = await renderWithStore(ConfirmingPayment, { store });
-    expect(wrapper.find('[data-testid="replay-retry"]').exists()).toBe(true);
-    expect(wrapper.emitted('released')).toBeUndefined();
-    store.commit('payment/SET_PAY_ATTEMPTED', false);
-    await flushPromises();
-    expect(wrapper.emitted('released')).toHaveLength(1);
-  });
-
   it('shows the idempotency conflict copy above the retry button', async () => {
     const store = await replaying([null])();
     store.commit('payment/SET_ERROR', FAILURE_COPY.pay.byCode.IDEMPOTENCY_CONFLICT);
