@@ -18,9 +18,7 @@ const termsFailed = computed(
 );
 const failedCopy = `${FAILURE_COPY.loadTerms.fallback}.`;
 const error = computed(() =>
-  store.state.checkout.termsTouched
-    ? (store.getters['checkout/termsError'] as string | undefined)
-    : undefined,
+  store.state.checkout.termsTouched ? store.getters['checkout/termsError'] : undefined,
 );
 const invalid = computed(() => (error.value ? true : undefined));
 const describedBy = computed(() => (error.value ? errorId : undefined));

@@ -9,7 +9,7 @@ import PromoTicker from './PromoTicker.vue';
 import { PAGE_WIDTH_CLASS } from './page-width.constants';
 
 const store = useAppStore();
-const copies = computed(() => store.getters['cart/totalCopies'] as number);
+const copies = computed(() => store.getters['cart/totalCopies']);
 
 function openCart() {
   return store.dispatch('ui/openCart');

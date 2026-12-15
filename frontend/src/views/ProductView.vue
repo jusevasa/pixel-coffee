@@ -19,9 +19,7 @@ const route = useRoute();
 const slug = computed(() => String(route.params.slug));
 const product = computed(() => store.getters['catalog/productBySlug'](slug.value));
 const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
-const cap = computed(() =>
-  product.value ? (store.getters['cart/capFor'](product.value.id) as number) : 0,
-);
+const cap = computed(() => (product.value ? store.getters['cart/capFor'](product.value.id) : 0));
 const chosen = ref(1);
 const quantity = computed(() => Math.max(1, Math.min(chosen.value, cap.value)));
 const notFound = computed(() => store.state.catalog.notFound);
@@ -32,7 +30,7 @@ const addDisabled = computed(() => soldOut.value || frozen.value);
 const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
 
 const deliveryLine = computed(() => {
-  const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
+  const cities = store.getters['catalog/cities'];
   const bogota = cities.find((city) => city.code === 'BOG');
   if (!bogota) return null;
   const others = cities

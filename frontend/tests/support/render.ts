@@ -2,12 +2,11 @@ import { aStore } from '@tests/support/factories/store.factory';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { createMemoryHistory } from 'vue-router';
-import type { Store } from 'vuex';
 import { createAppRouter } from '@/router';
-import { type RootState, storeKey } from '@/store';
+import { type AppStore, storeKey } from '@/store';
 
 interface RenderOptions {
-  store?: Store<RootState>;
+  store?: AppStore;
   route?: string;
   props?: Record<string, unknown>;
   attach?: boolean;

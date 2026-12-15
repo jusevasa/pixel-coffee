@@ -1,13 +1,12 @@
 import { createApp } from 'vue';
 import type { Router, RouterHistory } from 'vue-router';
-import type { Store } from 'vuex';
 import App from '@/App.vue';
 import { loadConfig } from '@/config';
 import { createAppRouter } from '@/router';
 import { createApiClient } from '@/services/api/create-api-client';
 import { createCardTokenizer } from '@/services/payments/create-card-tokenizer';
 import { createPaymentConfigLoader } from '@/services/payments/payment-config.loader';
-import { createAppStore, type RootState, storeKey } from '@/store';
+import { type AppStore, createAppStore, storeKey } from '@/store';
 import { LEGACY_STORAGE_KEY } from '@/store/persistence/persistence.constants';
 import { safeRemoveItem } from '@/store/persistence/safe-storage';
 import { bootTarget } from '@/store/resume/boot-target';
@@ -23,7 +22,7 @@ export interface BootOptions {
 
 export interface BootResult {
   router: Router;
-  store: Store<RootState>;
+  store: AppStore;
 }
 
 export async function boot(options: BootOptions): Promise<BootResult> {

@@ -1,10 +1,12 @@
+import { aStore } from '@tests/support/factories/store.factory';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { CartLine } from '@/domain/cart/cart-line';
 import type { RequestOptions } from '@/services/api/request-options.types';
 import type { OrderItemInput } from '@/services/types/order-item';
+import { useAppStore } from '@/store';
 import type { AddResult } from '@/store/modules/cart/add-result';
 import type { CartItem } from '@/store/modules/cart/state';
-import type { AppActions, AppGetters, AppMutations } from '@/store/types/app-store';
+import type { AppActions, AppGetters, AppMutations, AppStore } from '@/store/types/app-store';
 import type { PayStep } from '@/store/types/pay-step';
 import type { DispatchResult } from '@/store/types/store-helpers';
 
@@ -28,5 +30,11 @@ describe('app store contracts', () => {
     expectTypeOf<Parameters<AppActions['payment/reset']>>().toEqualTypeOf<[]>();
     expectTypeOf<Parameters<AppActions['checkout/editStep']>>().toEqualTypeOf<[payload: PayStep]>();
     expectTypeOf<'checkout/hasSecrets'>().not.toMatchTypeOf<keyof AppGetters>();
+  });
+
+  it('types the store the app creates and injects', () => {
+    expectTypeOf(useAppStore).returns.toEqualTypeOf<AppStore>();
+    expectTypeOf(aStore().store.getters['cart/totalCopies']).toEqualTypeOf<number>();
+    expectTypeOf(aStore().store).toEqualTypeOf<AppStore>();
   });
 });

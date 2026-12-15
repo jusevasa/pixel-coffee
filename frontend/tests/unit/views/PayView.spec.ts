@@ -7,10 +7,9 @@ import { cartRaw, rawWithPayment } from '@tests/support/persistence.fixtures';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Store } from 'vuex';
-import type { RootState } from '@/store';
 import { CART_STORAGE_KEY } from '@/store/persistence/cart-persistence';
 import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
+import type { AppActions, AppStore } from '@/store/types/app-store';
 import PayView from '@/views/PayView.vue';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -19,14 +18,17 @@ vi.mock('vue-sonner', async (importOriginal) => ({
   toast,
 }));
 
-function stubDispatch(store: Store<RootState>, overrides: Record<string, unknown>) {
+function stubDispatch(store: AppStore, overrides: Record<string, unknown>) {
   const real = store.dispatch.bind(store);
   const spy = vi
     .spyOn(store, 'dispatch')
-    .mockImplementation(((type: string, payload?: unknown) =>
+    .mockImplementation((<K extends keyof AppActions>(
+      type: K,
+      ...args: Parameters<AppActions[K]>
+    ) =>
       type in overrides
         ? Promise.resolve(overrides[type])
-        : real(type, payload)) as typeof store.dispatch);
+        : real(type, ...args)) as typeof store.dispatch);
   return spy;
 }
 
@@ -34,7 +36,7 @@ function step(wrapper: VueWrapper, name: string) {
   return wrapper.get(`[data-testid="step-${name}"]`);
 }
 
-async function render(store: Store<RootState>) {
+async function render(store: AppStore) {
   return renderWithStore(PayView, { store, route: '/pago' });
 }
 
@@ -101,8 +103,11 @@ describe('PayView', () => {
       const { store } = await atReview();
       store.commit('payment/SET_PAY_ATTEMPTED', true);
       const real = store.dispatch.bind(store);
-      vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) => {
-        if (type !== 'payment/replayUntilSettled') return real(type, payload);
+      vi.spyOn(store, 'dispatch').mockImplementation((<K extends keyof AppActions>(
+        type: K,
+        ...args: Parameters<AppActions[K]>
+      ) => {
+        if (type !== 'payment/replayUntilSettled') return real(type, ...args);
         store.commit('payment/SET_PAY_ATTEMPTED', false);
         return Promise.resolve(null);
       }) as typeof store.dispatch);
