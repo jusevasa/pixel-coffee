@@ -35,4 +35,41 @@ describe('ProductCard', () => {
     expect(label.classes()).toContain('text-coffee/70');
     expect(label.classes()).not.toContain('text-terracotta');
   });
+
+  it('lifts the card on hover with the lifted hard shadow', async () => {
+    const wrapper = await render(aProduct());
+    const link = wrapper.get('a').classes();
+    expect(link).toContain('group');
+    expect(link).toContain('motion-safe:hover:-translate-x-0.75');
+    expect(link).toContain('motion-safe:hover:-translate-y-0.75');
+    expect(link).toContain('hover:shadow-hard-lift');
+  });
+
+  it('lifts the card on keyboard focus with the lifted hard shadow', async () => {
+    const wrapper = await render(aProduct());
+    const link = wrapper.get('a').classes();
+    expect(link).toContain('motion-safe:focus-visible:-translate-x-0.75');
+    expect(link).toContain('motion-safe:focus-visible:-translate-y-0.75');
+    expect(link).toContain('focus-visible:shadow-hard-lift');
+  });
+
+  it('animates the card in three steps', async () => {
+    const wrapper = await render(aProduct());
+    const link = wrapper.get('a').classes();
+    expect(link).toContain('ease-[steps(3)]');
+    expect(link).toContain('transition-[translate,box-shadow]');
+    expect(link).toContain('duration-150');
+  });
+
+  it('zooms the illustration inside a frame that clips it on hover and focus', async () => {
+    const wrapper = await render(aProduct());
+    const frame = wrapper.get('img').element.parentElement;
+    expect(frame?.classList).toContain('overflow-hidden');
+    const img = wrapper.get('img').classes();
+    expect(img).toContain('motion-safe:group-hover:scale-108');
+    expect(img).toContain('motion-safe:group-focus-visible:scale-108');
+    expect(img).toContain('transition-transform');
+    expect(img).toContain('duration-150');
+    expect(img).toContain('ease-[steps(3)]');
+  });
 });
