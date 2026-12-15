@@ -1,7 +1,10 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aStore } from '@tests/support/factories/store.factory';
-import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import {
+  aTransactionItemView,
+  aTransactionView,
+} from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +45,12 @@ describe('OrderView', () => {
       .fn()
       .mockResolvedValueOnce(aTransactionView({ status: 'PENDING' }))
       .mockResolvedValueOnce(aTransactionView({ status: 'PENDING' }))
-      .mockResolvedValue(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }));
+      .mockResolvedValue(
+        aTransactionView({
+          status: 'APPROVED',
+          items: [aTransactionItemView({ assignedCopies: [4] })],
+        }),
+      );
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
     const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
     expect(wrapper.text()).toContain('Procesando tu pago');
@@ -137,8 +145,12 @@ describe('OrderView', () => {
     const getTransaction = vi.fn().mockResolvedValue(
       aTransactionView({
         status: 'APPROVED',
-        assignedCopies: [4],
-        product: { ...aTransactionView().product, stock: 6 },
+        items: [
+          aTransactionItemView({
+            assignedCopies: [4],
+            product: { ...aTransactionItemView().product, stock: 6 },
+          }),
+        ],
       }),
     );
     const { store } = aStore({ api: fakeApi({ getTransaction }) });

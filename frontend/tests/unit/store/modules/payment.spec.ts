@@ -4,7 +4,10 @@ import { aProduct } from '@tests/support/factories/product.factory';
 import { memoryStorage } from '@tests/support/factories/storage.fakes';
 import { aStore } from '@tests/support/factories/store.factory';
 import { fakeTokenizer } from '@tests/support/factories/tokenizer.fake';
-import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import {
+  aTransactionItemView,
+  aTransactionView,
+} from '@tests/support/factories/transaction-view.factory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NetworkError } from '@/services/api/network.error';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
@@ -230,8 +233,7 @@ describe('payment module', () => {
       const [input, key] = vi.mocked(api.createTransaction).mock.calls[0];
       expect(key).toBe('id-1');
       expect(input).toEqual({
-        productId: 'p1',
-        quantity: 1,
+        items: [{ productId: 'p1', quantity: 1 }],
         customer: { email: 'laura@example.com', fullName: 'Laura Gómez', phone: '3001234567' },
         delivery: { cityCode: 'BOG', addressLine: 'Calle 1 # 2-3' },
         payment: {
@@ -492,7 +494,9 @@ describe('payment module', () => {
         .mockResolvedValueOnce(
           aTransactionView({
             status: 'APPROVED',
-            product: { ...aTransactionView().product, stock: 2 },
+            items: [
+              aTransactionItemView({ product: { ...aTransactionItemView().product, stock: 2 } }),
+            ],
           }),
         );
       const { store } = aStore({ api: fakeApi({ getTransaction }) });
@@ -512,6 +516,26 @@ describe('payment module', () => {
       expect(store.state.payment.status).toBe('APPROVED');
       expect(store.getters['payment/isFinal']).toBe(true);
       expect(store.state.catalog.current?.stock).toBe(2);
+    });
+
+    it('a polled view applies the stock of every item', async () => {
+      const first = aTransactionItemView({
+        product: { ...aTransactionItemView().product, id: 'p1', stock: 2 },
+      });
+      const second = aTransactionItemView({
+        product: { ...aTransactionItemView().product, id: 'p2', slug: 'bruma', stock: 7 },
+      });
+      const getTransaction = vi
+        .fn()
+        .mockResolvedValue(aTransactionView({ status: 'APPROVED', items: [first, second] }));
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      store.commit('catalog/UPSERT_PRODUCT', aProduct({ id: 'p1', stock: 5 }));
+      store.commit('catalog/UPSERT_PRODUCT', aProduct({ id: 'p2', slug: 'bruma', stock: 9 }));
+      await store.dispatch('payment/pollTransaction', 't1');
+      const stocks = Object.fromEntries(
+        store.state.catalog.products.map((item) => [item.id, item.stock]),
+      );
+      expect(stocks).toEqual({ p1: 2, p2: 7 });
     });
 
     it('pollTransaction stops after 60 s with timeout', async () => {
@@ -831,7 +855,12 @@ describe('payment module', () => {
         .mockResolvedValueOnce({ token: 'tok_test_2', brand: 'VISA', lastFour: '4242' });
       const createTransaction = vi
         .fn()
-        .mockResolvedValueOnce(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }))
+        .mockResolvedValueOnce(
+          aTransactionView({
+            status: 'APPROVED',
+            items: [aTransactionItemView({ assignedCopies: [4] })],
+          }),
+        )
         .mockResolvedValueOnce(aTransactionView({ id: 't2', reference: 'PC-0002' }));
       const api = fakeApi({ createTransaction });
       const { store } = await atSummary({

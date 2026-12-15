@@ -26,18 +26,24 @@ const view = computed(() =>
 );
 const copy = computed(() => ORDER_VIEW_COPY[view.value]);
 
-const copies = computed(() => transaction.value?.assignedCopies ?? []);
+const items = computed(() => transaction.value?.items ?? []);
+const firstItem = computed(() => items.value[0] ?? null);
 
 const awaitingReview = computed(
-  () => Boolean(transaction.value?.needsReview) && copies.value.length === 0,
+  () =>
+    Boolean(transaction.value?.needsReview) &&
+    items.value.every((item) => item.assignedCopies.length === 0),
 );
 
-const workLine = computed(() => {
-  const current = transaction.value;
-  if (!current) return '';
-  if (copies.value.length === 0) return current.product.name;
-  return `${current.product.name} · ${copiesLabel(copies.value, current.product.editionSize)}`;
-});
+const workLines = computed(() =>
+  items.value.map((item) => ({
+    key: item.product.id,
+    text:
+      item.assignedCopies.length === 0
+        ? item.product.name
+        : `${item.product.name} · ${copiesLabel(item.assignedCopies, item.product.editionSize)}`,
+  })),
+);
 
 const deliveryLine = computed(() => {
   const current = transaction.value;
@@ -72,15 +78,16 @@ function recheck() {
 
 async function backToStore() {
   const current = transaction.value;
-  if (!current) return;
-  if (current.status === 'APPROVED' && current.assignedCopies.length > 0) {
+  const first = firstItem.value;
+  if (!current || !first) return;
+  if (current.status === 'APPROVED' && first.assignedCopies.length > 0) {
     await store.dispatch(
       'ui/queueNotice',
-      approvalNotice(current.assignedCopies, current.product.stock),
+      approvalNotice(first.assignedCopies, first.product.stock),
     );
   }
   await store.dispatch('checkout/endFlow');
-  await router.push({ name: 'product', params: { slug: current.product.slug } });
+  await router.push({ name: 'product', params: { slug: first.product.slug } });
 }
 
 function goHome() {
@@ -88,10 +95,10 @@ function goHome() {
 }
 
 async function retryWithNewCard() {
-  const current = transaction.value;
-  if (!current) return;
+  const first = firstItem.value;
+  if (!first) return;
   await store.dispatch('payment/retryWithNewCard');
-  await router.push({ name: 'product', params: { slug: current.product.slug } });
+  await router.push({ name: 'product', params: { slug: first.product.slug } });
 }
 </script>
 
@@ -141,7 +148,9 @@ async function retryWithNewCard() {
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Obra</dt>
-          <dd class="min-w-0 text-right font-semibold break-words">{{ workLine }}</dd>
+          <dd class="min-w-0 text-right font-semibold break-words">
+            <p v-for="line in workLines" :key="line.key" data-testid="order-item">{{ line.text }}</p>
+          </dd>
         </div>
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Total pagado</dt>

@@ -92,8 +92,7 @@ describe('app store restore', () => {
     const [input, key] = createTransaction.mock.calls[0];
     expect(key).toBe('k1');
     expect(input).toMatchObject({
-      productId: 'p1',
-      quantity: 2,
+      items: [{ productId: 'p1', quantity: 2 }],
       customer: { phone: '3001234567' },
       payment: { cardToken: 'tok_1', installments: 3, acceptanceToken: 'acc' },
     });

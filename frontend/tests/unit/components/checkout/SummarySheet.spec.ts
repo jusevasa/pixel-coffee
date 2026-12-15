@@ -1,7 +1,7 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
-import { aQuote } from '@tests/support/factories/quote.factory';
+import { aQuote, aQuoteItem } from '@tests/support/factories/quote.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
@@ -23,7 +23,6 @@ const delivery = {
 
 const backendQuote = (): Quote =>
   aQuote({
-    unitPriceInCents: 9000000,
     subtotalInCents: 9000000,
     baseFeeInCents: 300000,
     deliveryFeeInCents: 800000,
@@ -78,6 +77,31 @@ describe('SummarySheet', () => {
     expect(wrapper.get('[data-testid="summary-pay"]').text()).toBe('Pagar $101.000');
     expect(text).not.toContain('Wompi');
     expect(text).not.toContain('sandbox');
+  });
+
+  it('shows one line per quoted item matched by product id', async () => {
+    const quote = aQuote({
+      items: [
+        aQuoteItem({
+          productId: 'p2',
+          quantity: 2,
+          unitPriceInCents: 8500000,
+          subtotalInCents: 17000000,
+        }),
+        aQuoteItem({ productId: 'p1', quantity: 1 }),
+      ],
+      subtotalInCents: 26000000,
+      totalInCents: 27100000,
+    });
+    const { store } = await summaryStore({ quote });
+    store.commit('catalog/UPSERT_PRODUCT', aProduct({ id: 'p2', slug: 'bruma', name: 'Bruma' }));
+    const { wrapper } = await renderWithStore(SummarySheet, { store });
+    const lines = wrapper.findAll('[data-testid="summary-item"]');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.text()).toContain('Bruma × 2');
+    expect(lines[0]?.text()).toContain('$85.000 c/u');
+    expect(lines[0]?.text()).toContain('$170.000');
+    expect(lines[1]?.text()).toContain('Aurora × 1');
   });
 
   it('shows the quote total even when it does not match the sum of its parts', async () => {

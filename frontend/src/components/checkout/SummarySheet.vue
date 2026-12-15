@@ -12,9 +12,25 @@ const router = useRouter();
 const quote = computed(() => store.state.checkout.quote);
 const cardMeta = computed(() => store.state.checkout.cardMeta);
 const delivery = computed(() => store.state.checkout.delivery);
-const product = computed(() => store.getters['checkout/product']);
+const catalog = computed(() => store.state.catalog);
 const paying = computed(() => store.state.payment.busy === 'paying');
 const error = computed(() => store.state.payment.error);
+
+const lines = computed(() => {
+  const { products, current } = catalog.value;
+  return (quote.value?.items ?? []).map((item) => {
+    const product =
+      products.find((candidate) => candidate.id === item.productId) ??
+      (current?.id === item.productId ? current : null);
+    return {
+      item,
+      product,
+      title: `${product?.name ?? ''} × ${item.quantity}`,
+      unitPrice: `${formatCop(item.unitPriceInCents)} c/u`,
+      subtotal: formatCop(item.subtotalInCents),
+    };
+  });
+});
 
 const payAmountLabel = computed(() =>
   quote.value ? `Pagar ${formatCop(quote.value.totalInCents)}` : '',
@@ -65,20 +81,25 @@ function editDetails() {
       <p class="text-xs opacity-80">Revisa antes de pagar. Aún no se ha cobrado nada.</p>
     </div>
     <div class="mx-auto min-h-[calc(100%-7rem)] max-w-120 border-2 border-border bg-paper p-4 pb-40 text-coffee shadow-hard md:mb-8 md:min-h-0 md:pb-4">
-      <div class="flex items-center gap-3">
+      <div
+        v-for="line in lines"
+        :key="line.item.productId"
+        class="flex items-center gap-3 not-first:mt-3"
+        data-testid="summary-item"
+      >
         <img
-          v-if="product"
-          :src="product.imageUrl"
-          :alt="product.name"
+          v-if="line.product"
+          :src="line.product.imageUrl"
+          :alt="line.product.name"
           width="56"
           height="56"
           class="pixelated size-14 shrink-0 border-2 border-border"
         >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-semibold">{{ product?.name }} × {{ quote.quantity }}</p>
-          <p class="text-xs">{{ formatCop(quote.unitPriceInCents) }} c/u</p>
+          <p class="truncate text-sm font-semibold">{{ line.title }}</p>
+          <p class="text-xs">{{ line.unitPrice }}</p>
         </div>
-        <p class="font-pixel text-sm">{{ formatCop(quote.subtotalInCents) }}</p>
+        <p class="font-pixel text-sm">{{ line.subtotal }}</p>
       </div>
       <dl class="mt-4 flex flex-col gap-2 text-sm">
         <div class="flex justify-between gap-3">

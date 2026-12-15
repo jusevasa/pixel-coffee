@@ -1,19 +1,25 @@
+import type { OrderItemInput } from '@/services/types/order-item';
+
 export interface QuoteRequest {
-  productId: string;
-  quantity: number;
+  items: OrderItemInput[];
   cityCode: string;
 }
 
-export interface Quote {
+export interface QuoteItem {
   productId: string;
   quantity: number;
+  unitPriceInCents: number;
+  subtotalInCents: number;
+  available: number;
+}
+
+export interface Quote {
+  items: QuoteItem[];
   cityCode: string;
   cityName: string;
-  unitPriceInCents: number;
   subtotalInCents: number;
   baseFeeInCents: number;
   deliveryFeeInCents: number;
   totalInCents: number;
   currency: 'COP';
-  available: number;
 }

@@ -76,6 +76,7 @@ describe('api client', () => {
       code: 'OUT_OF_STOCK',
       message: 'Sin stock',
       fields: {},
+      shortages: [],
     });
 
     const invalid = fakeFetch(() =>
@@ -88,9 +89,44 @@ describe('api client', () => {
       }),
     );
     const fieldsError = await createApiClient(config, invalid.fetchFn)
-      .quote({ productId: 'p', quantity: 1, cityCode: 'c' })
+      .quote({ items: [{ productId: 'p', quantity: 1 }], cityCode: 'c' })
       .catch((e: unknown) => e);
     expect((fieldsError as ApiError).fields).toEqual({ 'customer.email': 'Correo inválido' });
+  });
+
+  it('parses shortages and keeps only the well-formed entries', async () => {
+    const { fetchFn } = fakeFetch(() =>
+      json(409, {
+        error: {
+          code: 'OUT_OF_STOCK',
+          message: 'Sin stock',
+          shortages: [
+            { productId: 'p1', requested: 3, available: 2 },
+            { productId: 'p2', requested: '3', available: 0 },
+            { requested: 1, available: 0 },
+            null,
+            { productId: 'p3', requested: 2, available: 0 },
+          ],
+        },
+      }),
+    );
+    const error = await createApiClient(config, fetchFn)
+      .quote({ items: [{ productId: 'p1', quantity: 3 }], cityCode: 'c' })
+      .catch((e: unknown) => e);
+    expect((error as ApiError).shortages).toEqual([
+      { productId: 'p1', requested: 3, available: 2 },
+      { productId: 'p3', requested: 2, available: 0 },
+    ]);
+  });
+
+  it('a malformed shortages value becomes an empty list', async () => {
+    const { fetchFn } = fakeFetch(() =>
+      json(409, { error: { code: 'OUT_OF_STOCK', message: 'x', shortages: 'nope' } }),
+    );
+    const error = await createApiClient(config, fetchFn)
+      .getTransaction('x')
+      .catch((e: unknown) => e);
+    expect((error as ApiError).shortages).toEqual([]);
   });
 
   it('a non-JSON error becomes ApiError with code HTTP_<status>', async () => {
@@ -135,7 +171,7 @@ describe('api client', () => {
     const client = createApiClient(config, fetchFn);
     await client.getDeliveryOptions();
     await client.getAcceptanceTokens();
-    await client.quote({ productId: 'p', quantity: 2, cityCode: 'c' });
+    await client.quote({ items: [{ productId: 'p', quantity: 2 }], cityCode: 'c' });
     await client.getTransaction('t 1');
     expect(calls.map((c) => c.url)).toEqual([
       '/api/v1/delivery/cities',
@@ -170,7 +206,7 @@ describe('api client', () => {
     const client = createApiClient(config, fetchFn);
     await client.listProducts();
     await client.getTransaction('t1');
-    await client.quote({ productId: 'p', quantity: 1, cityCode: 'c' });
+    await client.quote({ items: [{ productId: 'p', quantity: 1 }], cityCode: 'c' });
     await client.createTransaction({} as never, 'k1');
     await client.getPaymentConfig();
     expect(REQUEST_TIMEOUT_MS).toBe(15_000);
@@ -309,7 +345,7 @@ describe('api client', () => {
       [
         'quote',
         (c: ApiClient, o: RequestOptions) =>
-          c.quote({ productId: 'p', quantity: 1, cityCode: 'c' }, o),
+          c.quote({ items: [{ productId: 'p', quantity: 1 }], cityCode: 'c' }, o),
       ],
       [
         'createTransaction',

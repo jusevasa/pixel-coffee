@@ -12,8 +12,7 @@ const JWT = 'aaaa.bbbb.cccc';
 
 function body(productId: string, overrides: Record<string, unknown> = {}) {
   return {
-    productId,
-    quantity: 1,
+    items: [{ productId, quantity: 1 }],
     customer: { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '300 123 4567' },
     delivery: { cityCode: 'BOG', addressLine: 'Calle 1 # 2-3', addressDetail: 'Apto 401' },
     payment: {
@@ -124,7 +123,7 @@ describe('transactions', () => {
   it('POST with the same key and another body returns 422 IDEMPOTENCY_CONFLICT', async () => {
     const key = randomUUID();
     await post(key, body(tintoId));
-    const res = await post(key, body(tintoId, { quantity: 2 }));
+    const res = await post(key, body(tintoId, { items: [{ productId: tintoId, quantity: 2 }] }));
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('IDEMPOTENCY_CONFLICT');
   });
@@ -141,6 +140,86 @@ describe('transactions', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('OUT_OF_STOCK');
     expect(res.body.error.shortages).toEqual([{ productId: sold.id, requested: 1, available: 0 }]);
+  });
+
+  it('POST with two works approved returns two items with their copies', async () => {
+    gateway.chargeResult = ok({
+      id: 'wompi-2',
+      reference: 'PC-000001-3F9A1C',
+      status: 'APPROVED',
+      statusMessage: null,
+    });
+    const moka = await productOf(app, 'moka-cohete');
+    const res = await post(
+      randomUUID(),
+      body(tintoId, {
+        items: [
+          { productId: tintoId, quantity: 2 },
+          { productId: moka.id, quantity: 1 },
+        ],
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('APPROVED');
+    expect(res.body.items).toHaveLength(2);
+    const bySlug = new Map(
+      (res.body.items as { product: { slug: string }; assignedCopies: number[] }[]).map((i) => [
+        i.product.slug,
+        i,
+      ]),
+    );
+    expect(bySlug.get('tinto-espacial')?.assignedCopies).toHaveLength(2);
+    expect(bySlug.get('moka-cohete')?.assignedCopies).toHaveLength(1);
+    expect(res.body.amounts.subtotalInCents).toBe(2 * 9000000 + 8500000);
+  });
+
+  it('POST with two short works returns 409 with both shortages', async () => {
+    const sold = await productOf(app, 'grano-dormilon');
+    const first = await post(
+      randomUUID(),
+      body(tintoId, { items: [{ productId: tintoId, quantity: 5 }] }),
+    );
+    expect(first.status).toBe(201);
+    const res = await post(
+      randomUUID(),
+      body(tintoId, {
+        items: [
+          { productId: tintoId, quantity: 3 },
+          { productId: sold.id, quantity: 2 },
+        ],
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('OUT_OF_STOCK');
+    expect(res.body.error.shortages).toHaveLength(2);
+    expect(res.body.error.shortages).toEqual(
+      expect.arrayContaining([
+        { productId: sold.id, requested: 2, available: 0 },
+        { productId: tintoId, requested: 3, available: 2 },
+      ]),
+    );
+  });
+
+  it.each([
+    ['empty items', () => []],
+    [
+      'eleven items',
+      (ids: string[]) => ids.slice(0, 11).map((productId) => ({ productId, quantity: 1 })),
+    ],
+    [
+      'a repeated product',
+      (ids: string[]) => [
+        { productId: ids[0], quantity: 1 },
+        { productId: ids[0], quantity: 1 },
+      ],
+    ],
+  ])('POST with %s returns 400 VALIDATION_ERROR and never charges', async (_label, build) => {
+    const ids: string[] = Array.from({ length: 11 }, () => randomUUID());
+    ids[0] = tintoId;
+    const res = await post(randomUUID(), body(tintoId, { items: build(ids) }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(gateway.chargeCalls).toHaveLength(0);
   });
 
   it('POST with an invalid phone returns 400 with fields', async () => {
@@ -201,8 +280,11 @@ describe('transactions', () => {
     const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('APPROVED');
-    expect(res.body.assignedCopies).toEqual([4]);
-    expect(res.body.product.stock).toBe(6);
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0].assignedCopies).toEqual([4]);
+    expect(res.body.items[0].product.stock).toBe(6);
+    expect(res.body).not.toHaveProperty('statusMessage');
+    expect(res.body.amounts).not.toHaveProperty('unitPriceInCents');
     expect(res.body.delivery.status).toBe('ASSIGNED');
   });
 
@@ -222,30 +304,68 @@ describe('transactions', () => {
     expect(res.body).not.toHaveProperty('paymentProvider');
   });
 
-  it('quote returns 19100000 for 2 Tinto espacial to BOG', async () => {
+  it('quote returns the items and 19100000 for 2 Tinto espacial to BOG', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/transactions/quote')
-      .send({ productId: tintoId, quantity: 2, cityCode: 'BOG' });
+      .send({ items: [{ productId: tintoId, quantity: 2 }], cityCode: 'BOG' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      productId: tintoId,
-      quantity: 2,
+      items: [
+        {
+          productId: tintoId,
+          quantity: 2,
+          unitPriceInCents: 9000000,
+          subtotalInCents: 18000000,
+          available: 7,
+        },
+      ],
       cityCode: 'BOG',
       cityName: 'Bogotá',
-      unitPriceInCents: 9000000,
       subtotalInCents: 18000000,
       baseFeeInCents: 300000,
       deliveryFeeInCents: 800000,
       totalInCents: 19100000,
       currency: 'COP',
-      available: 7,
     });
+  });
+
+  it('quote with two works charges the fees once', async () => {
+    const moka = await productOf(app, 'moka-cohete');
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transactions/quote')
+      .send({
+        items: [
+          { productId: tintoId, quantity: 1 },
+          { productId: moka.id, quantity: 2 },
+        ],
+        cityCode: 'BOG',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(2);
+    expect(res.body.subtotalInCents).toBe(9000000 + 2 * 8500000);
+    expect(res.body.totalInCents).toBe(9000000 + 2 * 8500000 + 300000 + 800000);
+  });
+
+  it('quote with short works returns 409 with every shortage', async () => {
+    const sold = await productOf(app, 'grano-dormilon');
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transactions/quote')
+      .send({
+        items: [
+          { productId: tintoId, quantity: 5 },
+          { productId: sold.id, quantity: 1 },
+        ],
+        cityCode: 'BOG',
+      });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('OUT_OF_STOCK');
+    expect(res.body.error.shortages).toEqual([{ productId: sold.id, requested: 1, available: 0 }]);
   });
 
   it('quote with an unknown city returns 400', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/transactions/quote')
-      .send({ productId: tintoId, quantity: 2, cityCode: 'XXX' });
+      .send({ items: [{ productId: tintoId, quantity: 2 }], cityCode: 'XXX' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });

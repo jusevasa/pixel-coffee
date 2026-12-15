@@ -18,8 +18,7 @@ const WOMPI_ID = 'wompi-webhook-1';
 
 function purchase(productId: string) {
   return {
-    productId,
-    quantity: 1,
+    items: [{ productId, quantity: 1 }],
     customer: { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '300 123 4567' },
     delivery: { cityCode: 'BOG', addressLine: 'Calle 1 # 2-3', addressDetail: 'Apto 401' },
     payment: {
@@ -47,8 +46,7 @@ function signedEvent(reference: string, status: string, id = WOMPI_ID): WompiEve
 
 interface TransactionBody {
   status: string;
-  assignedCopies: number[];
-  product: { stock: number };
+  items: { assignedCopies: number[]; product: { stock: number } }[];
 }
 
 describe('wompi webhook', () => {
@@ -114,7 +112,7 @@ describe('wompi webhook', () => {
     expect(res.body).toEqual({ received: true });
     const after = await detail();
     expect(after.status).toBe('APPROVED');
-    expect(after.assignedCopies).toEqual([4]);
+    expect(after.items[0].assignedCopies).toEqual([4]);
   });
 
   it('webhook with a bad signature returns 401', async () => {
@@ -139,8 +137,8 @@ describe('wompi webhook', () => {
     expect((await send(event)).status).toBe(200);
     expect((await send(event)).status).toBe(200);
     const after = await detail();
-    expect(after.assignedCopies).toEqual([4]);
-    expect(after.product.stock).toBe(6);
+    expect(after.items[0].assignedCopies).toEqual([4]);
+    expect(after.items[0].product.stock).toBe(6);
   });
 
   it('webhook returns 502 when the gateway lookup fails', async () => {

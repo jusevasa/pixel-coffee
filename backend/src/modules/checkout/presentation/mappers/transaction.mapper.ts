@@ -12,25 +12,27 @@ export class TransactionMapper {
 
   toResponse(details: TransactionDetails): TransactionResponseDto {
     const { transaction: t, customer, delivery } = details;
-    const [{ item, product, assignedCopies }] = details.items;
     const city = CITIES.find((c) => c.code === delivery.cityCode);
     return {
       id: t.id,
       reference: t.reference,
       status: t.status,
-      statusMessage: t.statusMessage,
       needsReview: t.needsReview,
-      product: {
-        id: product.id,
-        slug: product.slug,
-        name: product.name,
-        imageUrl: joinUrl(this.config.mediaBaseUrl, product.imagePath),
-        stock: product.stock,
-        editionSize: product.editionSize,
-      },
-      quantity: item.quantity,
-      amounts: {
+      items: details.items.map(({ item, product, assignedCopies }) => ({
+        product: {
+          id: product.id,
+          slug: product.slug,
+          name: product.name,
+          imageUrl: joinUrl(this.config.mediaBaseUrl, product.imagePath),
+          stock: product.stock,
+          editionSize: product.editionSize,
+        },
+        quantity: item.quantity,
         unitPriceInCents: item.unitPriceInCents,
+        subtotalInCents: item.subtotalInCents,
+        assignedCopies,
+      })),
+      amounts: {
         subtotalInCents: t.amounts.subtotalInCents,
         baseFeeInCents: t.amounts.baseFeeInCents,
         deliveryFeeInCents: t.amounts.deliveryFeeInCents,
@@ -46,7 +48,6 @@ export class TransactionMapper {
         addressDetail: delivery.addressDetail,
         status: delivery.status,
       },
-      assignedCopies,
       gatewayTransactionId: t.gatewayTransactionId,
       reservationExpiresAt: t.reservationExpiresAt.toISOString(),
       createdAt: t.createdAt.toISOString(),

@@ -63,14 +63,13 @@ export class TransactionsController {
   @ApiOkResponse({ description: 'Cotización del pedido', type: QuoteResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
   @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'NOT_FOUND' })
-  @ApiConflictResponse({ type: ApiErrorResponse, description: 'OUT_OF_STOCK' })
+  @ApiConflictResponse({
+    type: ApiErrorResponse,
+    description: 'OUT_OF_STOCK; incluye error.shortages con cada obra sin existencias suficientes',
+  })
   @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   async quote(@Body() dto: QuoteRequestDto): Promise<QuoteResponseDto> {
-    const { productId, quantity, cityCode } = dto;
-    const quote = await this.quoteTransaction.execute({
-      items: [{ productId, quantity }],
-      cityCode,
-    });
+    const quote = await this.quoteTransaction.execute(dto);
     return this.quoteMapper.toResponse(unwrapResult(quote));
   }
 
@@ -89,7 +88,10 @@ export class TransactionsController {
   })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
   @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'NOT_FOUND' })
-  @ApiConflictResponse({ type: ApiErrorResponse, description: 'OUT_OF_STOCK o CONFLICT' })
+  @ApiConflictResponse({
+    type: ApiErrorResponse,
+    description: 'OUT_OF_STOCK (incluye error.shortages) o CONFLICT',
+  })
   @ApiUnprocessableEntityResponse({
     type: ApiErrorResponse,
     description: 'IDEMPOTENCY_CONFLICT',
@@ -99,10 +101,8 @@ export class TransactionsController {
     @Body() dto: CreateTransactionRequestDto,
     @IdempotencyKey() key: string,
   ): Promise<TransactionResponseDto> {
-    const { productId, quantity, customer, delivery, payment } = dto;
-    const input = { items: [{ productId, quantity }], customer, delivery, payment };
     const details = unwrapResult(
-      await this.createTransaction.execute({ input, idempotencyKey: key }),
+      await this.createTransaction.execute({ input: dto, idempotencyKey: key }),
     );
     return this.transactionMapper.toResponse(details);
   }

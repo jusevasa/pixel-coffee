@@ -56,8 +56,7 @@ function buildInput(root: RootState, tokens: AcceptanceTokens): CreateTransactio
   const { delivery, cardMeta } = checkout;
   const detail = delivery.addressDetail.trim();
   return {
-    productId: checkout.productId ?? '',
-    quantity: checkout.quantity,
+    items: [{ productId: checkout.productId ?? '', quantity: checkout.quantity }],
     customer: {
       email: delivery.email.trim().toLowerCase(),
       fullName: delivery.fullName.trim(),
@@ -79,7 +78,7 @@ function buildInput(root: RootState, tokens: AcceptanceTokens): CreateTransactio
   };
 }
 
-function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<void> {
+async function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<void> {
   commit('SET_TRANSACTION_ID', view.id);
   commit('SET_REFERENCE', view.reference);
   commit('SET_STATUS', view.status);
@@ -88,10 +87,14 @@ function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<vo
     commit('SETTLE');
     commit('checkout/SETTLE', undefined, { root: true });
   }
-  return dispatch(
-    'catalog/applyStock',
-    { productId: view.product.id, stock: view.product.stock },
-    { root: true },
+  await Promise.all(
+    view.items.map(({ product }) =>
+      dispatch(
+        'catalog/applyStock',
+        { productId: product.id, stock: product.stock },
+        { root: true },
+      ),
+    ),
   );
 }
 

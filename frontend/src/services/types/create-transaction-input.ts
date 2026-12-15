@@ -1,8 +1,8 @@
 import type { CardBrand } from '@/domain/card/card.types';
+import type { OrderItemInput } from '@/services/types/order-item';
 
 export interface CreateTransactionInput {
-  productId: string;
-  quantity: number;
+  items: OrderItemInput[];
   customer: { email: string; fullName: string; phone: string };
   delivery: { cityCode: string; addressLine: string; addressDetail?: string };
   payment: {
