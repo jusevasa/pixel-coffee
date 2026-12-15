@@ -16,6 +16,7 @@ import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
+const CITY_AUTOCOMPLETE = 'address-level2';
 const store = useAppStore();
 const ids = {
   fullName: useId(),
@@ -154,7 +155,7 @@ function retryTerms() {
       <label :for="ids.cityCode" :class="labelClass">Ciudad</label>
       <SelectRoot
         name="cityCode"
-        autocomplete="address-level2"
+        :autocomplete="CITY_AUTOCOMPLETE"
         :model-value="selectedCity"
         @update:model-value="onCity"
         @update:open="onCityOpen"
