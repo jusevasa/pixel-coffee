@@ -12,9 +12,9 @@ import {
   FinalizeTransactionPort,
 } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import {
-  TRANSACTION_REPOSITORY,
-  TransactionRepository,
-} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+  TRANSACTION_READER,
+  TransactionReader,
+} from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import {
   UNIT_OF_WORK,
   UnitOfWork,
@@ -80,7 +80,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   constructor(
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
-    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
     @Inject(CLOCK) private readonly clock: Clock,
