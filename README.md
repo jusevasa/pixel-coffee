@@ -146,9 +146,10 @@ El código está en `backend/src/modules/` (`catalog`, `checkout`, `payments`), 
 ```mermaid
 erDiagram
   customers ||--o{ transactions : realiza
-  products ||--o{ transactions : "se compra en"
+  transactions ||--|{ transaction_items : incluye
+  products ||--o{ transaction_items : "se compra en"
   transactions ||--|| deliveries : tiene
-  transactions ||--o{ assigned_copies : asigna
+  transaction_items ||--o{ assigned_copies : asigna
   products ||--o{ assigned_copies : numera
 
   products {
@@ -177,9 +178,7 @@ erDiagram
     text reference UK
     uuid idempotency_key UK
     uuid customer_id FK
-    uuid product_id FK
-    integer quantity
-    bigint unit_price_in_cents
+    bigint subtotal_in_cents
     bigint base_fee_in_cents
     bigint delivery_fee_in_cents
     bigint total_in_cents
@@ -198,6 +197,15 @@ erDiagram
     timestamptz updated_at
     timestamptz finalized_at
   }
+  transaction_items {
+    uuid id PK
+    uuid transaction_id FK
+    uuid product_id FK
+    integer quantity
+    bigint unit_price_in_cents
+    bigint subtotal_in_cents
+    timestamptz created_at
+  }
   deliveries {
     uuid id PK
     uuid transaction_id FK
@@ -213,7 +221,7 @@ erDiagram
     timestamptz updated_at
   }
   assigned_copies {
-    uuid transaction_id FK
+    uuid transaction_item_id FK
     uuid product_id PK, FK
     integer copy_number PK
   }
@@ -223,13 +231,14 @@ Notas del modelo:
 
 - Los montos son enteros en centavos (`bigint` en Postgres, `number` en TypeScript). Moneda `COP`.
 - `products.stock` son las copias disponibles: ni vendidas ni reservadas. La base lo protege con `CHECK (stock >= 0 AND stock <= edition_size)`.
-- `assigned_copies` tiene como llave primaria `(product_id, copy_number)`: la base impide que dos compradores reciban la misma copia.
+- Una transacción tiene de 1 a 10 obras en `transaction_items`, una fila por obra (única por `(transaction_id, product_id)`), con 1 a 5 copias cada una. `transactions.subtotal_in_cents` es la suma de los ítems; la tarifa base y el envío se cobran una vez por pedido.
+- `assigned_copies` se liga al ítem con `transaction_item_id` y tiene como llave primaria `(product_id, copy_number)`: la base impide que dos compradores reciban la misma copia.
 - Las ciudades y sus tarifas de envío son una constante del dominio, no una tabla.
 - La referencia (`PC-000001-3F9A1C`) une una secuencia de Postgres con un sufijo aleatorio de 6 caracteres hexadecimales en mayúscula; el sufijo existe porque el comercio compartido de Wompi rechaza referencias reutilizadas y una base nueva reiniciaría la secuencia en `PC-000001`.
 
 ## Flujo de reserva y estados
 
-Al crear una transacción se reserva el stock durante 15 minutos con un `UPDATE ... WHERE stock >= :cantidad`. Si no afecta ninguna fila, la respuesta es 409 y no se cobra nada. Después se cobra en Wompi, fuera de la transacción de base de datos.
+Al crear una transacción se bloquean las obras en orden de `id` y se reserva el stock de todas durante 15 minutos, todo o nada: si una obra no alcanza, no se reserva ninguna, no se cobra nada y la respuesta es 409 `OUT_OF_STOCK` con cada obra que no alcanza (`productId`, `requested` y `available`). Si la que se queda sin stock es una repetición con la misma `Idempotency-Key` que llegó mientras la original apartaba las copias, recibe la transacción de la original (o 422 `IDEMPOTENCY_CONFLICT` si la compra es otra), no el 409. Después se cobra en Wompi, fuera de la transacción de base de datos.
 
 ```mermaid
 stateDiagram-v2
@@ -267,7 +276,7 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 | GET    | `/api/v1/transactions/:id`           | Estado, entrega, copias asignadas, cliente enmascarado y `gatewayTransactionId`.  |
 | POST   | `/api/v1/webhooks/:provider`         | Eventos de la pasarela, con firma verificada. Una pasarela desconocida da 404.    |
 
-Reglas de negocio: cantidad de 1 a 5, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
+Reglas de negocio: de 1 a 10 obras distintas por compra (`items: [{ productId, quantity }]`, sin repetir obra), de 1 a 5 copias por obra, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 
 Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
 
@@ -328,7 +337,7 @@ El script tokeniza la tarjeta `4242424242424242` en Wompi, elige en el catálogo
 
 El front vive en `frontend/` y es el segundo paquete del monorepo. Es una SPA con Vue 3 y Vite, Vuex por módulos, Vue Router, Tailwind 4 y componentes de shadcn-vue (reka-ui). Las fuentes (Silkscreen para títulos, precios y botones; Inter para el texto) las sirve el propio sitio con `@fontsource`. Está pensado primero para el celular (mínimo 375×667 sin desbordes) y pasa a dos columnas desde 768 px.
 
-El flujo de compra tiene cinco pasos: elegir la obra, tarjeta y entrega (en un diálogo con dos pestañas), resumen con el total que calcula el backend, estado final del pago y vuelta a la tienda con el stock actualizado. El front nunca calcula totales: muestra lo que devuelve `POST /transactions/quote`.
+El flujo de compra va del carrito a la página de pago. En cada obra se agregan copias al carrito, un panel lateral con cada obra, su cantidad, el subtotal y "Continuar". `/pago` reúne la compra en un acordeón de tres pasos: Entrega, Tarjeta y Revisar y pagar, con el resumen del pedido y el total que calcula el backend. Al pagar se abre la pantalla del pedido con su estado final, y "Volver a la tienda" regresa con el stock actualizado. El front nunca calcula totales: muestra lo que devuelve `POST /transactions/quote`.
 
 ### Estructura
 
@@ -340,11 +349,11 @@ frontend/
 │   └── e2e/             Prueba de punta a punta con Playwright
 ├── playwright.config.ts
 └── src/
-    ├── components/      catalog, checkout, layout, order y ui (shadcn-vue)
+    ├── components/      cart, catalog, checkout, layout, order, pay y ui (shadcn-vue)
     ├── domain/          Reglas puras: dinero, tarjeta, entrega, stock, pedido
     ├── services/        Cliente de la API y tokenizador de tarjeta por pasarela
     ├── store/           Vuex: módulos, persistencia y recuperación al recargar
-    ├── views/           Colección, obra, pedido y 404
+    ├── views/           Colección, obra, pago, pedido y 404
     ├── router.ts
     ├── boot.ts          Arma el cliente, el store y el router y monta la app
     └── main.ts          Solo importa los estilos y llama a boot
@@ -355,26 +364,29 @@ frontend/
 Los componentes solo leen getters y despachan acciones; las mutaciones son la única forma de cambiar el estado. Los módulos son:
 
 - `catalog`: obras, detalle de una obra y opciones de entrega (ciudades y tarifas).
-- `checkout`: el paso actual, la obra y la cantidad, los datos de entrega, la cotización y el borrador de la compra.
+- `cart`: las obras del carrito y sus cantidades. Solo guarda `productId` y cantidad; precio, nombre, imagen y stock salen del catálogo.
+- `checkout`: el paso abierto de `/pago`, los pasos completados, los datos de entrega, la casilla de términos, la marca, los últimos cuatro dígitos y las cuotas de la tarjeta, y la cotización.
 - `checkout/card`: número, titular, vencimiento y CVC. Solo vive en memoria y es un submódulo aparte para poder excluirlo de la persistencia.
 - `payment`: tokenización de la tarjeta, tokens de aceptación, `Idempotency-Key`, creación de la transacción y consulta de estado.
-- `ui`: diálogo y pestaña abiertos, y el aviso pendiente que se muestra al volver a la tienda.
+- `ui`: si el carrito lateral está abierto y el aviso pendiente que se muestra al volver a la tienda.
 
 ### Persistencia
 
-El progreso de la compra se guarda en `localStorage` con la clave `pixel-coffee:v1`, junto con `version` y `savedAt`.
+El carrito y el pago se guardan en `localStorage` con claves separadas, cada una con su `version`.
 
-- Se guarda: obra y cantidad, paso, datos de entrega, la marca y los últimos cuatro dígitos de la tarjeta, el token de la tarjeta, la `Idempotency-Key`, si el pago ya se envió (`payAttempted`), el id y la referencia de la transacción y su estado. Un guardado anterior sin `payAttempted` sigue siendo válido y lo toma como `false`.
+- Carrito, en `pixel-coffee:cart:v1`: solo `productId` y cantidad de cada obra. Vence a los 7 días sin cambios.
+- Pago, en `pixel-coffee:flow:v2` con `savedAt`: el paso abierto, los pasos completados, los datos de entrega, la casilla de términos, la marca, los últimos cuatro dígitos y las cuotas de la tarjeta, la cotización, el token de la tarjeta, la `Idempotency-Key`, si el pago ya se envió (`payAttempted`) y el id, la referencia y el estado de la transacción. Se escribe solo cuando cambia el flujo de pago (los módulos `checkout` y `payment`), no al navegar el catálogo ni al abrir el carrito.
 - Nunca se guarda: número, CVC, vencimiento ni titular de la tarjeta, ni los tokens de aceptación. Lo guardado se arma con una lista blanca de campos.
-- Dura 30 minutos. Si está vencido, está corrupto o su forma no es válida, se descarta entero. Si `localStorage` no se puede usar (por ejemplo en Safari privado), la app funciona igual, solo que sin recuperación.
-- Cuando la transacción llega a un estado final (`APPROVED`, `DECLINED`, `VOIDED`, `ERROR` o `EXPIRED`), se borran el token de la tarjeta, la `Idempotency-Key`, la marca y los últimos cuatro dígitos de la tarjeta y la cotización, y la casilla de términos queda desmarcada, porque cada compra pide aceptar de nuevo. Se conservan el id, el estado y el detalle de la transacción, para que la página del pedido, el aviso de "Volver a la tienda" y "Intentar con otra tarjeta" sigan funcionando, y también la obra y la cantidad elegidas. Así, si el comprador sale del pedido por el logo, por "‹ Colección" o con el botón Atrás, la siguiente compra pide una tarjeta nueva y una llave nueva.
-- "Volver a la tienda" borra todo lo demás: la obra, la cantidad, el paso, la transacción y el formulario de la tarjeta. Solo queda el borrador de entrega, con la casilla de términos desmarcada.
+- El pago dura 30 minutos. Vencido, solo se conserva lo que resuelve un pago sin respuesta: el id y el estado de una transacción que todavía no llegó a un estado final y, si hay un `payAttempted`, la `Idempotency-Key`, el token, los datos visibles de la tarjeta y la entrega, para reenviar la misma compra. Lo demás se descarta y `/pago` empieza otra vez en Entrega. Si está corrupto o su forma no es válida, se descarta entero. La clave vieja `pixel-coffee:v1` se borra al arrancar. Si `localStorage` no se puede usar (por ejemplo en Safari privado), la app funciona igual, solo que sin recuperación.
+- Las pestañas abiertas comparten el carrito y el pago en curso. Con el evento `storage`, cada pestaña toma el carrito que otra guardó (salvo mientras tiene un pago sin respuesta) y adopta el pago sin respuesta o el pedido en curso de la otra (`payAttempted`, `Idempotency-Key`, id y estado de la transacción), sin volver a escribirlos.
+- Cuando la transacción llega a un estado final (`APPROVED`, `DECLINED`, `VOIDED`, `ERROR` o `EXPIRED`), se borran el token de la tarjeta, la `Idempotency-Key`, la marca y los últimos cuatro dígitos de la tarjeta y la cotización, y la casilla de términos queda desmarcada, porque cada compra pide aceptar de nuevo. Se conservan el id, el estado y el detalle de la transacción, para que la página del pedido, el aviso de "Volver a la tienda" y "Intentar con otra tarjeta" sigan funcionando, y también la entrega. Con una aprobada el carrito se vacía; con un rechazo, una anulación, un error o un vencimiento queda igual para reintentar. Así, si el comprador sale del pedido por el logo o con el botón Atrás, la siguiente compra pide una tarjeta nueva y una llave nueva. Esto solo pasa con la transacción en curso: abrir un pedido viejo no toca la compra que va en `/pago`.
+- "Volver a la tienda" en el pedido en curso borra todo lo demás: el paso, los pasos completados, la transacción y el formulario de la tarjeta. Solo queda el borrador de entrega, con la casilla de términos desmarcada.
 
 ### Recuperación al recargar
 
-Antes del primer render, `main.ts` calcula el destino con `bootTarget` (`store/resume.ts`) y solo lo aplica cuando la app arranca en la colección (`/`). Una recarga ya cae en la URL correcta (la obra restaura su flujo y `/pedidos/:id` consulta el pedido), y un enlace escrito a mano o una pestaña nueva en otra URL no se desvían. Desde `/`, si hay una transacción que todavía no llegó a un estado final, vuelve a `/pedidos/:id` y retoma la consulta de estado; nunca vuelve a un pedido final. Si el comprador iba en la tarjeta o en el resumen de una obra, vuelve a esa obra con el flujo restaurado.
+Antes del primer render, `boot.ts` calcula el destino con `bootTarget` (`store/resume/`) y solo lo aplica cuando la app arranca en la colección (`/`). Una recarga ya cae en la URL correcta (`/pago` restaura sus pasos y `/pedidos/:id` consulta el pedido), y un enlace escrito a mano o una pestaña nueva en otra URL no se desvían. Desde `/`, si hay una transacción que todavía no llegó a un estado final, vuelve a `/pedidos/:id` y retoma la consulta de estado; nunca vuelve a un pedido final. Si hay un pago sin respuesta (`payAttempted`), vuelve a `/pago`. Mientras haya un pedido en curso, `/pago` lleva a ese pedido.
 
-Justo antes de `POST /transactions` se guarda `payAttempted`. Se borra con cualquier respuesta conocida: la transacción, o un error de negocio con código 4xx (`OUT_OF_STOCK`, `VALIDATION_ERROR`, `IDEMPOTENCY_CONFLICT` y cualquier otro 4xx). Se mantiene ante un error de red o un 5xx, porque no se sabe si el cobro llegó. Si la página se recarga en el resumen con `payAttempted`, el token y la llave, la obra no vuelve a cotizar: reenvía la compra con la misma `Idempotency-Key`, tokens de aceptación nuevos y los datos guardados, y el backend devuelve la misma transacción sin cobrar dos veces. Con la respuesta, la página pasa a `/pedidos/:id`. Así el comprador ve su pedido aunque el pago en curso haya apartado las últimas copias y una cotización nueva ya no alcance. Un error conocido se maneja igual que al pagar, y si no hay respuesta, el resumen se cotiza de nuevo y muestra el error para reintentar con la misma llave. Si la cotización falla al restaurar, el diálogo se abre en la pestaña de entrega, donde se ve el error.
+Justo antes de `POST /transactions` se guarda `payAttempted`. Se borra con la transacción o con un error que la API decide antes de que pueda existir una transacción con esa llave: `VALIDATION_ERROR`, `NOT_FOUND` y `OUT_OF_STOCK`. Se mantiene ante cualquier otra respuesta, porque no prueba si el cobro llegó: un error de red, un 5xx, `IDEMPOTENCY_CONFLICT` (ya hay una transacción con esa llave), `RATE_LIMITED` (el límite de peticiones responde antes de llegar a la compra) o un 4xx sin el formato de error de la API, como el de un proxy. Mientras se mantiene, no se puede cambiar de tarjeta, editar la entrega o el carrito ni generar una llave nueva, y `/pago` muestra solo "Estamos confirmando tu pago anterior": reenvía la compra con la misma `Idempotency-Key`, tokens de aceptación nuevos y los datos guardados, sin volver a cotizar, cada 3 s y hasta 10 veces (un `RATE_LIMITED` cuenta como sin respuesta y se reintenta igual), y el backend devuelve la misma transacción sin cobrar dos veces. Con la respuesta, la página pasa a `/pedidos/:id`. Así el comprador ve su pedido aunque el pago en curso haya apartado las últimas copias y una cotización nueva ya no alcance. Un error que borra `payAttempted` se maneja igual que al pagar y vuelve a los pasos; si tras los intentos no hay respuesta, se conservan `payAttempted` y la llave, y aparece "Volver a intentar".
 
 La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de reloj (con un tope de 30 intentos como respaldo) con "Seguimos confirmando". Cada petición a la API se corta a los 15 s y cuenta como error de red. Un pedido que la API no encuentra (404) muestra "No encontramos ese pedido" con un solo botón para volver a la colección, sin reintentos, y si era el pedido guardado, lo olvida para que `/` no vuelva a llevar a él.
 

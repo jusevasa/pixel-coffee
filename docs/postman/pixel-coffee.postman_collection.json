@@ -213,13 +213,17 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('status is 200', () => pm.response.to.have.status(200));",
-              "pm.test('returns the priced summary', () => {",
+              "pm.test('returns each priced work and the order totals', () => {",
               "  const body = pm.response.json();",
-              "  pm.expect(body.productId).to.eql(pm.collectionVariables.get('productId'));",
+              "  pm.expect(body.items).to.have.lengthOf(1);",
+              "  const [item] = body.items;",
+              "  pm.expect(item.productId).to.eql(pm.collectionVariables.get('productId'));",
+              "  pm.expect(item.quantity).to.eql(1);",
+              "  pm.expect(item.available).to.be.a('number');",
+              "  pm.expect(item.subtotalInCents).to.eql(item.unitPriceInCents * item.quantity);",
               "  pm.expect(body.cityCode).to.eql('BOG');",
               "  pm.expect(body.currency).to.eql('COP');",
-              "  pm.expect(body.available).to.be.a('number');",
-              "  pm.expect(body.subtotalInCents).to.eql(body.unitPriceInCents * body.quantity);",
+              "  pm.expect(body.subtotalInCents).to.eql(body.items.reduce((sum, line) => sum + line.subtotalInCents, 0));",
               "  pm.expect(body.totalInCents).to.eql(body.subtotalInCents + body.baseFeeInCents + body.deliveryFeeInCents);",
               "});"
             ]
@@ -236,7 +240,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"cityCode\": \"BOG\"\n}",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"cityCode\": \"BOG\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -274,7 +278,8 @@
               "  pm.expect(body.status).to.be.oneOf(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);",
               "  pm.expect(body.amounts.currency).to.eql('COP');",
               "  pm.expect(body.amounts.totalInCents).to.be.a('number');",
-              "  pm.expect(body.assignedCopies).to.be.an('array');",
+              "  pm.expect(body.items).to.be.an('array').that.is.not.empty;",
+              "  body.items.forEach((item) => pm.expect(item.assignedCopies).to.be.an('array'));",
               "  pm.expect(body.customer.maskedEmail).to.include('***');",
               "  pm.collectionVariables.set('transactionId', body.id);",
               "});"
@@ -296,7 +301,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"customer\": {\n    \"email\": \"comprador@example.com\",\n    \"fullName\": \"Comprador de Prueba\",\n    \"phone\": \"300 123 4567\"\n  },\n  \"delivery\": {\n    \"cityCode\": \"BOG\",\n    \"addressLine\": \"Calle 1 # 2-3\",\n    \"addressDetail\": \"Apto 401\"\n  },\n  \"payment\": {\n    \"cardToken\": \"{{cardToken}}\",\n    \"installments\": 1,\n    \"brand\": \"VISA\",\n    \"last4\": \"4242\",\n    \"acceptanceToken\": \"{{acceptanceToken}}\",\n    \"personalAuthToken\": \"{{personalAuthToken}}\"\n  }\n}",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"customer\": {\n    \"email\": \"comprador@example.com\",\n    \"fullName\": \"Comprador de Prueba\",\n    \"phone\": \"300 123 4567\"\n  },\n  \"delivery\": {\n    \"cityCode\": \"BOG\",\n    \"addressLine\": \"Calle 1 # 2-3\",\n    \"addressDetail\": \"Apto 401\"\n  },\n  \"payment\": {\n    \"cardToken\": \"{{cardToken}}\",\n    \"installments\": 1,\n    \"brand\": \"VISA\",\n    \"last4\": \"4242\",\n    \"acceptanceToken\": \"{{acceptanceToken}}\",\n    \"personalAuthToken\": \"{{personalAuthToken}}\"\n  }\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -326,9 +331,12 @@
               "  pm.expect(body.id).to.eql(pm.collectionVariables.get('transactionId'));",
               "  pm.expect(body.status).to.be.oneOf(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']);",
               "  pm.expect(body.needsReview).to.be.a('boolean');",
-              "  pm.expect(body.product).to.have.property('stock');",
+              "  pm.expect(body.items).to.be.an('array').that.is.not.empty;",
+              "  body.items.forEach((item) => {",
+              "    pm.expect(item.product).to.have.property('stock');",
+              "    pm.expect(item.assignedCopies).to.be.an('array');",
+              "  });",
               "  pm.expect(body.delivery.cityCode).to.eql('BOG');",
-              "  pm.expect(body.assignedCopies).to.be.an('array');",
               "  pm.expect(body).to.have.property('gatewayTransactionId');",
               "  pm.expect(body).to.not.have.property('wompiTransactionId');",
               "});"
