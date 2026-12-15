@@ -10,6 +10,7 @@ import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
 import type { DeliveryOptions } from '@/services/types/delivery';
 import type { PaymentConfig } from '@/services/types/payment-config';
 import type { Product } from '@/services/types/product';
+import type { ProductFilters } from '@/services/types/product-filters';
 import type { Quote } from '@/services/types/quote';
 import type { StockShortage } from '@/services/types/stock-shortage';
 import type { TransactionView } from '@/services/types/transaction-view';
@@ -50,6 +51,17 @@ function toApiError(status: number, body: unknown): ApiError {
     return new ApiError(status, error.code, message, fields, parseShortages(error.shortages));
   }
   return new ApiError(status, `HTTP_${status}`, GENERIC_MESSAGE);
+}
+
+function toSearchPath(filters: ProductFilters): string {
+  const params = new URLSearchParams();
+  if (filters.q !== undefined) params.set('q', filters.q);
+  if (filters.availability !== undefined) params.set('availability', filters.availability);
+  if (filters.maxPriceInCents !== undefined) {
+    params.set('maxPriceInCents', String(filters.maxPriceInCents));
+  }
+  const queryString = params.toString();
+  return queryString ? `/products?${queryString}` : '/products';
 }
 
 export function createApiClient(
@@ -93,6 +105,7 @@ export function createApiClient(
 
   return {
     listProducts: (options) => get<Product[]>('/products', options),
+    searchProducts: (filters, options) => get<Product[]>(toSearchPath(filters), options),
     getProduct: (slug, options) => get<Product>(`/products/${encodeURIComponent(slug)}`, options),
     getDeliveryOptions: (options) => get<DeliveryOptions>('/delivery/cities', options),
     getAcceptanceTokens: (options) => get<AcceptanceTokens>('/payments/acceptance-tokens', options),

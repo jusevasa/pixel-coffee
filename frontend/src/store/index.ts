@@ -4,6 +4,7 @@ import { createCartModule } from '@/store/modules/cart';
 import { createCatalogModule } from '@/store/modules/catalog';
 import { createCheckoutModule } from '@/store/modules/checkout';
 import { createPaymentModule } from '@/store/modules/payment';
+import { createSearchModule } from '@/store/modules/search';
 import { createUiModule } from '@/store/modules/ui';
 import { CART_STORAGE_KEY, readPersistedCart } from '@/store/persistence/cart-persistence';
 import { createCartPersistencePlugin } from '@/store/persistence/cart-persistence.plugin';
@@ -28,6 +29,7 @@ export function createAppStore(deps: StoreDeps): Store<RootState> {
       checkout: createCheckoutModule(deps),
       payment: createPaymentModule(deps),
       cart: createCartModule(deps),
+      search: createSearchModule(deps),
     },
     mutations: CROSS_TAB_MUTATIONS,
     plugins: [

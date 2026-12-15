@@ -47,6 +47,33 @@ describe('api client', () => {
     expect(calls[0].init?.method ?? 'GET').toBe('GET');
   });
 
+  it('searchProducts sends the filters as a query string in order', async () => {
+    const { calls, fetchFn } = fakeFetch(() => json(200, []));
+    await createApiClient(config, fetchFn).searchProducts({
+      q: 'colibrí',
+      availability: 'low',
+      maxPriceInCents: 7000000,
+    });
+    expect(calls[0].url).toBe(
+      '/api/v1/products?q=colibr%C3%AD&availability=low&maxPriceInCents=7000000',
+    );
+  });
+
+  it('searchProducts without filters calls /products', async () => {
+    const { calls, fetchFn } = fakeFetch(() => json(200, []));
+    await createApiClient(config, fetchFn).searchProducts({});
+    expect(calls[0].url).toBe('/api/v1/products');
+  });
+
+  it('searchProducts rejects with RequestAbortedError when the caller aborts', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { fetchFn } = fakeFetch(() => json(200, []));
+    await expect(
+      createApiClient(config, fetchFn).searchProducts({}, { signal: controller.signal }),
+    ).rejects.toBeInstanceOf(RequestAbortedError);
+  });
+
   it('createTransaction sends the Idempotency-Key header and JSON body', async () => {
     const { calls, fetchFn } = fakeFetch(() => json(201, { id: 't1' }));
     const input = { productId: 'p1', quantity: 1 } as never;
