@@ -23,13 +23,13 @@ describe('App', () => {
   it('renders the header and the collection view', async () => {
     const { wrapper } = await renderWithStore(App, { route: '/' });
     expect(wrapper.text()).toContain('Pixel Coffee');
-    expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
+    expect(wrapper.find('h1').text()).toBe('Café en píxeles, para tu pared');
   });
 
   it('renders the catalog when the payment config fails', async () => {
     const { store } = aStore({ paymentConfig: vi.fn().mockRejectedValue(new Error('down')) });
     const { wrapper } = await renderWithStore(App, { route: '/', store });
-    expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
+    expect(wrapper.find('h1').text()).toBe('Café en píxeles, para tu pared');
     expect(wrapper.text()).toContain('Aurora');
   });
 
@@ -56,10 +56,10 @@ describe('App', () => {
     const { store } = await inCart();
     const { wrapper } = await renderWithStore(App, { route: '/pago', store });
     expect(wrapper.text()).toContain('Pago seguro');
-    expect(wrapper.text()).not.toContain('Colección');
+    expect(wrapper.find('[data-testid="header-search"]').exists()).toBe(false);
     const normal = await renderWithStore(App, { route: '/' });
-    expect(normal.wrapper.text()).toContain('Colección');
-    expect(normal.wrapper.text()).not.toContain('Pago seguro');
+    expect(normal.wrapper.find('[data-testid="header-search"]').exists()).toBe(true);
+    expect(normal.wrapper.find('[data-testid="ticker-track"]').exists()).toBe(true);
   });
 
   it('renders the not found view with a link home', async () => {

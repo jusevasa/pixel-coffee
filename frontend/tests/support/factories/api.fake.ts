@@ -8,6 +8,7 @@ import type { ApiClient } from '@/services/api/api-client.interface';
 export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     listProducts: vi.fn().mockResolvedValue([aProduct()]),
+    searchProducts: vi.fn().mockResolvedValue([aProduct()]),
     getProduct: vi.fn().mockResolvedValue(aProduct()),
     getDeliveryOptions: vi.fn().mockResolvedValue(deliveryOptions()),
     getAcceptanceTokens: vi.fn().mockResolvedValue({

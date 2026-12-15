@@ -62,7 +62,7 @@ describe('boot', () => {
     void store.dispatch('payment/loadAcceptanceLinks');
     await flushPromises();
     expect(fetchFn.mock.calls.some(([url]) => url.endsWith(PAYMENT_CONFIG_PATH))).toBe(true);
-    expect(target.querySelector('h1')?.textContent).toBe('Ilustraciones curiosas de café');
+    expect(target.querySelector('h1')?.textContent).toBe('Café en píxeles, para tu pared');
     expect(target.textContent).toContain('Aurora');
   });
 
@@ -72,7 +72,7 @@ describe('boot', () => {
     await store.dispatch('payment/loadAcceptanceLinks');
     await flushPromises();
     expect(fetchFn.mock.calls.some(([url]) => url.endsWith(PAYMENT_CONFIG_PATH))).toBe(true);
-    expect(target.querySelector('h1')?.textContent).toBe('Ilustraciones curiosas de café');
+    expect(target.querySelector('h1')?.textContent).toBe('Café en píxeles, para tu pared');
     expect(target.textContent).toContain('Aurora');
   });
 

@@ -5,12 +5,19 @@ import { describe, expect, it } from 'vitest';
 import AppHeader from '@/components/layout/AppHeader.vue';
 
 describe('AppHeader', () => {
-  it('links the logo and the collection to the home page', async () => {
+  it('renders the ticker, the logo link, the search and the cart button', async () => {
     const { wrapper } = await renderWithStore(AppHeader);
-    const links = wrapper.findAll('a[href="/"]');
-    expect(links.length).toBeGreaterThanOrEqual(2);
-    expect(wrapper.text()).toContain('Pixel Coffee');
-    expect(wrapper.text()).toContain('Colección');
+    expect(wrapper.text()).toContain('Copias numeradas');
+    const logo = wrapper.get('a[href="/"]');
+    expect(logo.attributes('aria-label')).toBe('Pixel Coffee, ir a la colección');
+    expect(wrapper.find('[data-testid="header-search"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="cart-button"]').exists()).toBe(true);
+  });
+
+  it('has no collection link', async () => {
+    const { wrapper } = await renderWithStore(AppHeader);
+    const links = wrapper.findAll('a').filter((link) => link.text() === 'Colección');
+    expect(links).toHaveLength(0);
   });
 
   it('has no shipping button', async () => {

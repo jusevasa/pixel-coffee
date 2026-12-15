@@ -30,19 +30,19 @@ const stockLabel = computed(() =>
         height="512"
         loading="lazy"
         class="pixelated block aspect-square h-auto w-full transition-transform duration-150 ease-[steps(3)] motion-safe:group-hover:scale-108 motion-safe:group-focus-visible:scale-108"
-        :class="{ grayscale: soldOut }"
+        :class="{ 'opacity-60 grayscale': soldOut }"
       >
       <span
         v-if="soldOut"
         class="absolute top-2 left-2 border-2 border-border bg-paper px-2 py-0.5 font-pixel text-[10px] uppercase"
       >Agotada</span>
     </div>
-    <div class="flex flex-col gap-1 p-3">
-      <span class="truncate text-sm font-semibold">{{ product.name }}</span>
+    <div class="flex flex-col gap-1 p-2">
+      <span class="truncate text-xs font-semibold">{{ product.name }}</span>
       <div class="flex items-center justify-between gap-2">
-        <span class="font-pixel text-sm">{{ formatCop(product.priceInCents) }}</span>
+        <span class="font-pixel text-xs">{{ formatCop(product.priceInCents) }}</span>
         <span
-          class="text-xs"
+          class="text-[10px]"
           :class="stockToneClass"
         >{{ stockLabel }}</span>
       </div>

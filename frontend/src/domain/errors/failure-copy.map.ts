@@ -9,6 +9,7 @@ interface FailureCopy {
 export const FAILURE_COPY: Readonly<Record<FailureContext, FailureCopy>> = {
   loadCatalog: { fallback: 'No pudimos cargar la colección', byCode: {} },
   loadProduct: { fallback: 'No pudimos cargar la obra', byCode: {} },
+  searchCatalog: { fallback: 'No pudimos buscar las obras. Intenta de nuevo.', byCode: {} },
   loadDelivery: { fallback: 'No pudimos cargar las tarifas', byCode: {} },
   quote: {
     fallback: 'No pudimos calcular el total. Intenta de nuevo.',

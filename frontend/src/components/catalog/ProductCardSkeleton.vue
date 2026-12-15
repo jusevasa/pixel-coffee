@@ -7,11 +7,11 @@ import { Skeleton } from '@/components/ui/skeleton';
     <div class="border-b-2 border-border">
       <Skeleton class="aspect-square w-full" />
     </div>
-    <div class="flex flex-col gap-1 p-3">
-      <Skeleton class="h-5 w-3/4" />
+    <div class="flex flex-col gap-1 p-2">
+      <Skeleton class="h-4 w-3/4" />
       <div class="flex items-center justify-between gap-2">
-        <Skeleton class="h-5 w-1/3" />
-        <Skeleton class="h-4 w-1/4" />
+        <Skeleton class="h-4 w-1/3" />
+        <Skeleton class="h-3 w-1/4" />
       </div>
     </div>
   </div>
