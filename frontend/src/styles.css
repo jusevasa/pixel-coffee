@@ -42,6 +42,7 @@
 }
 
 @theme inline {
+  --radius-xs: var(--radius);
   --radius-sm: var(--radius);
   --radius-md: var(--radius);
   --radius-lg: var(--radius);

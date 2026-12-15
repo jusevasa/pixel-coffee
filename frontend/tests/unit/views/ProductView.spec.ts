@@ -132,7 +132,7 @@ describe('ProductView', () => {
     expect(addButton(wrapper).attributes('disabled')).toBeDefined();
   });
 
-  it('adds the chosen quantity to the cart without a notice and opens no dialog', async () => {
+  it('adds the chosen quantity to the cart without a notice and opens the cart', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(),
@@ -142,7 +142,33 @@ describe('ProductView', () => {
     await flushPromises();
     expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 2 }]);
     expect(toast).not.toHaveBeenCalled();
-    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(store.state.ui.cartOpen).toBe(true);
+  });
+
+  it('opens the cart even when the add is capped', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(aProduct({ stock: 9 })),
+    });
+    await store.dispatch('cart/add', { productId: 'p1', quantity: 5 });
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(toast).toHaveBeenCalledWith('Solo puedes llevar 5 copias de esta obra');
+    expect(store.state.ui.cartOpen).toBe(true);
+  });
+
+  it('disables the add button while a payment is in flight', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    expect(addButton(wrapper).attributes('disabled')).toBeUndefined();
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    await flushPromises();
+    expect(addButton(wrapper).attributes('disabled')).toBeDefined();
+    await addButton(wrapper).trigger('click');
+    expect(store.state.ui.cartOpen).toBe(false);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('a capped add shows how many copies fit', async () => {

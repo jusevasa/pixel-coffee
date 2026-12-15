@@ -26,6 +26,8 @@ const quantity = computed(() => Math.max(1, Math.min(chosen.value, cap.value)));
 const notFound = computed(() => store.state.catalog.notFound);
 const loadFailed = computed(() => store.state.catalog.status === 'error');
 const loadError = computed(() => store.state.catalog.error);
+const frozen = computed(() => store.state.payment.payAttempted);
+const addDisabled = computed(() => soldOut.value || frozen.value);
 const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
 
 const deliveryLine = computed(() => {
@@ -98,6 +100,7 @@ async function addToCart() {
   });
   const notice = ADD_NOTICE[result](cap.value);
   if (notice) toast(notice);
+  await store.dispatch('ui/openCart');
 }
 </script>
 
@@ -130,7 +133,7 @@ async function addToCart() {
       <p class="font-pixel text-2xl">{{ formatCop(product.priceInCents) }}</p>
       <QuantityStepper :model-value="quantity" :max="cap" :disabled="soldOut" @update:model-value="setQuantity" />
       <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:border-0 md:bg-transparent md:p-0">
-        <Button type="button" size="lg" class="w-full" data-testid="add-to-cart" :disabled="soldOut" @click="addToCart">
+        <Button type="button" size="lg" class="w-full" data-testid="add-to-cart" :disabled="addDisabled" @click="addToCart">
           {{ addLabel }}
         </Button>
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
