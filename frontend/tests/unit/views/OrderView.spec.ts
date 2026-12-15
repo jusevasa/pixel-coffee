@@ -141,7 +141,7 @@ describe('OrderView', () => {
     expect(api.createTransaction).not.toHaveBeenCalled();
   });
 
-  it('back to the store queues the step 5 notice', async () => {
+  it('back to the store queues the notice for every work', async () => {
     const getTransaction = vi.fn().mockResolvedValue(
       aTransactionView({
         status: 'APPROVED',
@@ -161,11 +161,11 @@ describe('OrderView', () => {
     await buttonByText(wrapper, 'Volver a la tienda').trigger('click');
     await vi.dynamicImportSettled();
     await flushPromises();
-    expect(store.state.ui.pendingNotice).toBe('La copia #4 es tuya. Ahora quedan 6');
+    expect(store.state.ui.pendingNotice).toBe('Aurora: la copia #4 es tuya.');
     expect(store.state.payment.transactionId).toBeNull();
     expect(store.state.payment.transaction).toBeNull();
     expect(store.state.checkout.delivery.email).toBe('laura@example.com');
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
   });
 
   it('back to the store from a non approved order queues no notice', async () => {
@@ -176,7 +176,7 @@ describe('OrderView', () => {
     await vi.dynamicImportSettled();
     await flushPromises();
     expect(store.state.ui.pendingNotice).toBeNull();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
   });
 
   it('try another card reopens the card step with the delivery kept and the terms unchecked', async () => {
@@ -199,7 +199,7 @@ describe('OrderView', () => {
     await buttonByText(wrapper, 'Intentar con otra tarjeta').trigger('click');
     await vi.dynamicImportSettled();
     await flushPromises();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pago'));
     expect(store.state.checkout.step).toBe('card');
     expect(store.state.checkout.completed).toEqual({ delivery: true, card: false });
     expect(store.state.checkout.delivery).toEqual(kept);
@@ -207,7 +207,7 @@ describe('OrderView', () => {
   });
 
   it('an old declined order leaves a pending current transaction untouched', async () => {
-    for (const label of ['Intentar con otra tarjeta', 'Volver a la tienda']) {
+    for (const label of ['Volver a la tienda']) {
       const getTransaction = vi
         .fn()
         .mockResolvedValue(aTransactionView({ id: 'old', status: 'DECLINED' }));

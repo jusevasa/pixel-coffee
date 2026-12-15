@@ -14,12 +14,21 @@ async function render(
   overrides: Partial<TransactionView> = {},
   polling: 'idle' | 'polling' | 'timeout' | 'error' | 'notFound' = 'idle',
   api = fakeApi(),
+  current = true,
 ) {
   const { store, deps } = aStore({ api });
   const transaction = aTransactionView(overrides);
+  if (current) {
+    store.commit('payment/ADOPT_TRANSACTION', transaction.id);
+    store.commit('payment/SET_STATUS', transaction.status);
+  }
   store.commit('payment/SET_TRANSACTION', transaction);
   store.commit('payment/SET_POLLING', polling);
-  const result = await renderWithStore(OrderResult, { store, props: { orderId: 't1' } });
+  const result = await renderWithStore(OrderResult, {
+    store,
+    route: '/pedidos/t1',
+    props: { orderId: 't1' },
+  });
   const wrapper = result.wrapper;
   return { wrapper, store, deps, router: result.router };
 }
@@ -208,23 +217,148 @@ describe('OrderResult', () => {
     expect(lines[1]?.text()).toBe('Bruma · copia #9 de 12');
   });
 
-  it('back to the store uses the first item slug', async () => {
-    const { wrapper, router } = await render({
+  it('lists the quantity while a work has no copies yet', async () => {
+    const { wrapper } = await render({
       status: 'APPROVED',
+      needsReview: true,
       items: [
-        aTransactionItemView({ assignedCopies: [4] }),
+        aTransactionItemView({ quantity: 1, assignedCopies: [] }),
         aTransactionItemView({
-          product: { ...aTransactionItemView().product, id: 'p2', slug: 'bruma', name: 'Bruma' },
-          assignedCopies: [9],
+          product: { ...aTransactionItemView().product, id: 'p2', name: 'Bruma' },
+          quantity: 2,
+          assignedCopies: [],
         }),
       ],
     });
-    await wrapper.findAll('button').at(-1)?.trigger('click');
-    await vi.dynamicImportSettled();
+    const lines = wrapper.findAll('[data-testid="order-item"]');
+    expect(lines.map((line) => line.text())).toEqual(['Aurora · 1 copia', 'Bruma · 2 copias']);
+  });
+});
+
+describe('OrderResult back to the store', () => {
+  const twoWorks = [
+    aTransactionItemView({ quantity: 2, assignedCopies: [4, 5] }),
+    aTransactionItemView({
+      product: { ...aTransactionItemView().product, id: 'p2', slug: 'bruma', name: 'Bruma' },
+      assignedCopies: [9],
+    }),
+  ];
+
+  function back(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+    return wrapper.findAll('button').find((item) => item.text() === 'Volver a la tienda');
+  }
+
+  it('for the current order queues the notice, resets the flow and goes to the collection', async () => {
+    const { wrapper, store, router } = await render({ status: 'APPROVED', items: twoWorks });
+    store.commit('payment/SET_IDEMPOTENCY_KEY', 'key-1');
+    await back(wrapper)?.trigger('click');
     await flushPromises();
-    expect(router.currentRoute.value.params.slug).toBe('aurora');
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+    expect(store.state.ui.pendingNotice).toBe(
+      'Aurora: las copias #4 y #5 son tuyas. Bruma: la copia #9 es tuya.',
+    );
+    expect(store.state.payment.transactionId).toBeNull();
+    expect(store.state.payment.idempotencyKey).toBeNull();
   });
 
+  it('for an old order queues the notice and leaves an unrelated purchase untouched', async () => {
+    const { wrapper, store, router } = await render(
+      { status: 'APPROVED', items: twoWorks },
+      'idle',
+      fakeApi(),
+      false,
+    );
+    store.commit('payment/ADOPT_TRANSACTION', 'other');
+    store.commit('payment/SET_IDEMPOTENCY_KEY', 'key-other');
+    store.commit('payment/SET_CARD_TOKEN', 'tok-other');
+    const dispatch = vi.spyOn(store, 'dispatch');
+    await back(wrapper)?.trigger('click');
+    await flushPromises();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+    expect(store.state.ui.pendingNotice).toBe(
+      'Aurora: las copias #4 y #5 son tuyas. Bruma: la copia #9 es tuya.',
+    );
+    expect(dispatch).not.toHaveBeenCalledWith('checkout/resetFlow');
+    expect(store.state.payment.transactionId).toBe('other');
+    expect(store.state.payment.idempotencyKey).toBe('key-other');
+    expect(store.state.payment.cardToken).toBe('tok-other');
+  });
+
+  it('queues no notice when no work has copies', async () => {
+    const { wrapper, store, router } = await render({ status: 'APPROVED', needsReview: true });
+    await back(wrapper)?.trigger('click');
+    await flushPromises();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+    expect(store.state.ui.pendingNotice).toBeNull();
+  });
+
+  it('queues no notice on a rejected order', async () => {
+    const { wrapper, store } = await render({ status: 'EXPIRED', items: twoWorks });
+    await back(wrapper)?.trigger('click');
+    await flushPromises();
+    expect(store.state.ui.pendingNotice).toBeNull();
+  });
+
+  it('the not-found view goes home without touching the flow', async () => {
+    const { store } = aStore();
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
+    store.commit('payment/SET_POLLING', 'notFound');
+    const dispatch = vi.spyOn(store, 'dispatch');
+    const { wrapper, router } = await renderWithStore(OrderResult, {
+      store,
+      route: '/pedidos/x',
+      props: { orderId: 'x' },
+    });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+    expect(dispatch).not.toHaveBeenCalledWith('checkout/resetFlow');
+    expect(store.state.ui.pendingNotice).toBeNull();
+  });
+});
+
+describe('OrderResult retry with another card', () => {
+  function retry(wrapper: Awaited<ReturnType<typeof render>>['wrapper']) {
+    return wrapper.findAll('button').find((item) => item.text() === 'Intentar con otra tarjeta');
+  }
+
+  it.each(['DECLINED', 'ERROR'] as const)(
+    'on the current %s order reopens the card step and goes to pay',
+    async (status) => {
+      const { wrapper, store, router } = await render({ status });
+      const dispatch = vi.spyOn(store, 'dispatch');
+      await retry(wrapper)?.trigger('click');
+      await flushPromises();
+      expect(dispatch).toHaveBeenCalledWith('payment/retryWithNewCard');
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('pay'));
+    },
+  );
+
+  it.each(['DECLINED', 'ERROR'] as const)(
+    'on an old %s order offers only the way back and keeps an unrelated purchase',
+    async (status) => {
+      const { wrapper, store, router } = await render({ status }, 'idle', fakeApi(), false);
+      store.commit('payment/ADOPT_TRANSACTION', 'other');
+      store.commit('payment/SET_IDEMPOTENCY_KEY', 'key-other');
+      store.commit('payment/SET_CARD_TOKEN', 'tok-other');
+      await wrapper.vm.$nextTick();
+      const dispatch = vi.spyOn(store, 'dispatch');
+      expect(retry(wrapper)).toBeUndefined();
+      const buttons = wrapper.findAll('button');
+      expect(buttons.map((item) => item.text())).toEqual(['Volver a la tienda']);
+      await buttons[0]?.trigger('click');
+      await flushPromises();
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+      expect(dispatch).not.toHaveBeenCalledWith('payment/retryWithNewCard');
+      expect(dispatch).not.toHaveBeenCalledWith('checkout/resetFlow');
+      expect(store.state.payment.idempotencyKey).toBe('key-other');
+      expect(store.state.payment.cardToken).toBe('tok-other');
+      expect(store.state.payment.transactionId).toBe('other');
+    },
+  );
+});
+
+describe('OrderResult polling', () => {
   it('retry on network error only reads', async () => {
     const getTransaction = vi.fn().mockResolvedValue(
       aTransactionView({
