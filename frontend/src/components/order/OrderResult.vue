@@ -5,6 +5,7 @@ import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { orderNotice, workLine } from '@/domain/order/copies';
+import { declinedStatusOf } from '@/domain/order/declined-status';
 import { orderView } from '@/domain/order/order-view';
 import { DECLINED_REASON, ORDER_VIEW_COPY, STATUS_LABEL } from '@/domain/order/order-view.map';
 import { useAppStore } from '@/store';
@@ -60,9 +61,15 @@ const cardLine = computed(() => {
   return card ? `${card.brand} •••• ${card.last4}` : '';
 });
 
-const declinedKey = computed(() => (status.value === 'VOIDED' ? 'VOIDED' : 'DECLINED'));
-const declinedReason = computed(() => DECLINED_REASON[declinedKey.value]);
-const statusLabel = computed(() => STATUS_LABEL[declinedKey.value]);
+const declinedStatus = computed(() => declinedStatusOf(status.value));
+const declinedReason = computed(() => {
+  const declined = declinedStatus.value;
+  return declined ? DECLINED_REASON[declined] : null;
+});
+const statusLabel = computed(() => {
+  const declined = declinedStatus.value;
+  return declined ? STATUS_LABEL[declined] : null;
+});
 
 const waiting = computed(() => view.value === 'pending' || view.value === 'timeout');
 

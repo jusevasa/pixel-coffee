@@ -169,6 +169,12 @@ describe('DeliveryForm', () => {
     expect(store.state.checkout.deliveryTouched.fullName).toBe(true);
   });
 
+  it('asks to continue when the form is submitted, as Enter in a field does', async () => {
+    const { wrapper } = await renderForm();
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toEqual([[]]);
+  });
+
   it('leaves the terms to the card step', async () => {
     const { wrapper } = await renderForm();
     expect(wrapper.find('[role="checkbox"]').exists()).toBe(false);

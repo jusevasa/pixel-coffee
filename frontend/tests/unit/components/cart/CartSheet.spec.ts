@@ -81,6 +81,28 @@ describe('CartSheet', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/tx-9'));
   });
 
+  it('closes when the route changes, as with the browser back and forward buttons', async () => {
+    const { store } = await inCart();
+    const { router } = await open(store);
+    expect(store.state.ui.cartOpen).toBe(true);
+    await router.push('/obras/aurora');
+    await flushPromises();
+    expect(store.state.ui.cartOpen).toBe(false);
+    await store.dispatch('ui/openCart');
+    router.back();
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
+    await flushPromises();
+    expect(store.state.ui.cartOpen).toBe(false);
+  });
+
+  it('names its close button in Spanish', async () => {
+    const { store } = await inCart();
+    const { wrapper } = await open(store);
+    const close = wrapper.find('[data-slot="sheet-content"] button.absolute');
+    expect(close.find('.sr-only').text()).toBe('Cerrar');
+    expect(wrapper.text()).not.toContain('Close');
+  });
+
   it('Seguir comprando closes the sheet', async () => {
     const { store } = await inCart();
     const { wrapper } = await open(store);

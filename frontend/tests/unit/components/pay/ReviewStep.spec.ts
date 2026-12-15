@@ -84,6 +84,22 @@ describe('ReviewStep', () => {
     expect(wrapper.get('[data-testid="pay"]').text()).toBe('Pagar');
   });
 
+  it('never reads «Pagar » without an amount: busy while it quotes again, bare when stale', async () => {
+    const { wrapper, store } = await review();
+    const pay = () => wrapper.get('[data-testid="pay"]');
+    expect(pay().element.textContent).toBe('Pagar $105.000');
+    store.commit('checkout/PATCH_DELIVERY', { cityCode: 'MDE' });
+    store.commit('checkout/SET_QUOTING', true);
+    await flushPromises();
+    expect(pay().text()).toBe('Procesando…');
+    expect(pay().attributes('aria-busy')).toBe('true');
+    expect(pay().attributes('disabled')).toBeDefined();
+    store.commit('checkout/SET_QUOTING', false);
+    await flushPromises();
+    expect(pay().element.textContent).not.toMatch(/Pagar\s+$/);
+    expect(pay().text()).toBe('Pagar');
+  });
+
   it('leaves a failed terms load to the terms field', async () => {
     const { wrapper, store } = await review();
     store.commit('payment/SET_ERROR', 'No pudimos cargar los términos');

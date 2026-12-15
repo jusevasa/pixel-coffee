@@ -14,6 +14,8 @@ import { useAppStore } from '@/store';
 import CityOption from './CityOption.vue';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
+defineEmits<{ submit: [] }>();
+
 const CITY_AUTOCOMPLETE = 'address-level2';
 const store = useAppStore();
 const ids = {
@@ -95,7 +97,7 @@ async function onCityOpen(open: boolean) {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" novalidate @submit.prevent>
+  <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('submit')">
     <div class="flex flex-col gap-1">
       <label :for="ids.fullName" :class="labelClass">Nombre completo</label>
       <Input
@@ -215,5 +217,6 @@ async function onCityOpen(open: boolean) {
       />
       <p v-if="errors.addressDetail" :id="errorId('addressDetail')" :class="errorClass">{{ errors.addressDetail }}</p>
     </div>
+    <slot />
   </form>
 </template>

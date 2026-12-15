@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { PayStep } from '@/store/types/pay-step';
@@ -20,6 +20,22 @@ const editLabel = computed(() => `Editar ${props.title.toLowerCase()}`);
 const locked = computed(() => props.state === 'locked');
 const done = computed(() => props.state === 'done');
 const closed = computed(() => props.state !== 'open');
+const contentClass =
+  'px-4 duration-150 in-data-[state=open]:animate-in in-data-[state=open]:fade-in-0 in-data-[state=closed]:animate-out in-data-[state=closed]:fade-out-0 motion-reduce:animate-none!';
+const heading = useTemplateRef<HTMLElement>('heading');
+
+async function focusTrigger() {
+  await nextTick();
+  heading.value?.querySelector<HTMLElement>('[data-slot="accordion-trigger"]')?.focus();
+}
+
+watch(
+  () => props.state,
+  (state) => {
+    if (state === 'open') return focusTrigger();
+  },
+);
+
 const itemClass = computed(() => [
   'border-2 border-border bg-paper shadow-hard last:border-b-2 [&_[data-slot=accordion-content]]:motion-reduce:animate-none!',
   { 'opacity-60': locked.value },
@@ -29,7 +45,7 @@ const itemClass = computed(() => [
 <template>
   <AccordionItem :value="value" :disabled="closed" :data-testid="testId" :class="itemClass">
     <div class="flex items-center gap-2 px-4">
-      <div class="min-w-0 flex-1">
+      <div ref="heading" class="min-w-0 flex-1">
         <AccordionTrigger class="items-center font-pixel text-xs uppercase hover:no-underline disabled:opacity-100">
           <span class="flex items-center gap-3">
             <span class="grid size-6 place-content-center border-2 border-border bg-butter text-[10px]">{{ number }}</span>
@@ -52,7 +68,7 @@ const itemClass = computed(() => [
       </Button>
     </div>
     <p v-if="done" class="px-4 pb-4 text-sm">{{ summary }}</p>
-    <AccordionContent class="px-4">
+    <AccordionContent :class="contentClass">
       <slot />
     </AccordionContent>
   </AccordionItem>

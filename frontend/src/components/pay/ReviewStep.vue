@@ -35,11 +35,12 @@ const card = computed(() => {
   return meta ? cardSummary(meta) : '';
 });
 const total = computed(() => (quote.value ? formatCop(quote.value.totalInCents) : ''));
-const payLabel = computed(() => `Pagar ${total.value}`);
+const payLabel = computed(() => (total.value ? `Pagar ${total.value}` : 'Pagar'));
 const navigating = ref(false);
 const paying = computed(() => store.state.payment.busy === 'paying' || navigating.value);
 const canPay = computed(() => store.getters['payment/canPay'] as boolean);
 const quoting = computed(() => store.state.checkout.quoting);
+const busy = computed(() => paying.value || quoting.value);
 const message = computed(() =>
   paymentMessage(store.state.payment.error, store.state.checkout.quoteError),
 );
@@ -93,7 +94,7 @@ function requote() {
         size="lg"
         class="w-full"
         data-testid="pay"
-        :busy="paying"
+        :busy="busy"
         busy-label="Procesando…"
         :disabled="payDisabled"
         @click="pay"

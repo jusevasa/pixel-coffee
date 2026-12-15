@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import PayStepItem from '@/components/pay/PayStepItem.vue';
 import { Accordion } from '@/components/ui/accordion';
 
@@ -69,6 +69,29 @@ describe('PayStepItem', () => {
     wrapper.unmount();
   });
 
+  it('fades the content in and out with the height, within 200 ms', () => {
+    const wrapper = render({
+      value: 'card',
+      number: 2,
+      title: 'Tarjeta',
+      state: 'open',
+      summary: '',
+    });
+    const content = wrapper.get('#inside').element.parentElement;
+    expect(content?.parentElement?.getAttribute('data-slot')).toBe('accordion-content');
+    expect([...(content?.classList ?? [])]).toEqual(
+      expect.arrayContaining([
+        'in-data-[state=open]:animate-in',
+        'in-data-[state=open]:fade-in-0',
+        'in-data-[state=closed]:animate-out',
+        'in-data-[state=closed]:fade-out-0',
+        'duration-150',
+        'motion-reduce:animate-none!',
+      ]),
+    );
+    wrapper.unmount();
+  });
+
   it('does not move when the user prefers reduced motion', () => {
     const wrapper = render({
       value: 'card',
@@ -80,6 +103,37 @@ describe('PayStepItem', () => {
     expect(wrapper.get('[data-testid="step-card"]').classes().join(' ')).toContain(
       'motion-reduce:animate-none',
     );
+    wrapper.unmount();
+  });
+
+  it('takes the focus to its trigger when it becomes the open step, never on mount', async () => {
+    const props = ref<Props>({
+      value: 'card',
+      number: 2,
+      title: 'Tarjeta',
+      state: 'open',
+      summary: '',
+    });
+    const open = ref('card');
+    const Host = defineComponent({
+      render: () =>
+        h(Accordion, { type: 'single', modelValue: open.value }, () =>
+          h(PayStepItem, props.value, { default: () => h('p', 'contenido') }),
+        ),
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    await nextTick();
+    expect(document.activeElement).toBe(document.body);
+    props.value = { ...props.value, state: 'done' };
+    open.value = 'review';
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(document.body);
+    props.value = { ...props.value, state: 'open' };
+    open.value = 'card';
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(wrapper.get('[data-slot="accordion-trigger"]').element);
     wrapper.unmount();
   });
 });

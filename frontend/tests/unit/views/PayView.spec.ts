@@ -1,11 +1,16 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
+import { memoryStorage } from '@tests/support/factories/storage.fakes';
+import { aStore } from '@tests/support/factories/store.factory';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import { atCard, atReview, inCart } from '@tests/support/pay-flow.fixtures';
+import { cartRaw, rawWithPayment } from '@tests/support/persistence.fixtures';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Store } from 'vuex';
 import type { RootState } from '@/store';
+import { CART_STORAGE_KEY } from '@/store/persistence/cart-persistence';
+import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
 import PayView from '@/views/PayView.vue';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -62,6 +67,21 @@ describe('PayView', () => {
       expect(spy).toHaveBeenCalledWith('payment/replayUntilSettled');
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
       expect(router.currentRoute.value.params.id).toBe('t9');
+    });
+
+    it('after the flow expired, a stored attempt still replays with its key instead of a fresh flow', async () => {
+      const storage = memoryStorage({
+        [STORAGE_KEY]: rawWithPayment({ payAttempted: true }),
+        [CART_STORAGE_KEY]: cartRaw(),
+      });
+      const createTransaction = vi.fn().mockResolvedValue(aTransactionView({ id: 't9' }));
+      const { store } = aStore({ storage, api: fakeApi({ createTransaction }) });
+      const { wrapper, router } = await render(store);
+      expect(wrapper.find('[data-testid="step-delivery"]').exists()).toBe(false);
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+      expect(router.currentRoute.value.params.id).toBe('t9');
+      expect(createTransaction).toHaveBeenCalledTimes(1);
+      expect(createTransaction.mock.calls[0][1]).toBe('k1');
     });
 
     it('offers to try again when it could not settle', async () => {
@@ -242,15 +262,48 @@ describe('PayView', () => {
     });
   });
 
+  describe('focus', () => {
+    function trigger(wrapper: VueWrapper, name: string) {
+      return step(wrapper, name).get('[data-slot="accordion-trigger"]').element;
+    }
+
+    it('moves the focus to the step that opens', async () => {
+      const { store } = await atCard();
+      const { wrapper } = await renderWithStore(PayView, { store, route: '/pago', attach: true });
+      expect(document.activeElement).toBe(document.body);
+      await store.dispatch('checkout/editStep', 'delivery');
+      await flushPromises();
+      expect(document.activeElement).toBe(trigger(wrapper, 'delivery'));
+      store.commit('checkout/SET_STEP', 'card');
+      await flushPromises();
+      expect(document.activeElement).toBe(trigger(wrapper, 'card'));
+      wrapper.unmount();
+    });
+  });
+
   describe('buttons', () => {
     it('continues to the card', async () => {
       const { store } = await inCart();
       const spy = stubDispatch(store, { 'checkout/completeDelivery': true });
-      const { wrapper } = await render(store);
+      const { wrapper } = await renderWithStore(PayView, { store, route: '/pago', attach: true });
       const button = wrapper.get('[data-testid="continue-card"]');
       expect(button.text()).toBe('Continuar a la tarjeta');
       await button.trigger('click');
       expect(spy).toHaveBeenCalledWith('checkout/completeDelivery');
+      wrapper.unmount();
+    });
+
+    it('continues to the card when Enter submits the delivery form', async () => {
+      const { store } = await inCart();
+      const spy = stubDispatch(store, { 'checkout/completeDelivery': true });
+      const { wrapper } = await render(store);
+      const form = step(wrapper, 'delivery').get('form');
+      const button = wrapper.get<HTMLButtonElement>('[data-testid="continue-card"]');
+      expect(button.attributes('type')).toBe('submit');
+      expect(button.element.form).toBe(form.element);
+      await form.trigger('submit');
+      const types = spy.mock.calls.map(([type]) => String(type));
+      expect(types.filter((type) => type === 'checkout/completeDelivery')).toHaveLength(1);
     });
 
     it('reviews the order and is busy while tokenizing or quoting', async () => {

@@ -195,14 +195,13 @@ watch(unanswered, (now) => {
       <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
         <Accordion type="single" :model-value="step" class="flex flex-col gap-3 md:col-span-2">
           <PayStepItem value="delivery" :number="1" title="Entrega" :state="states.delivery" :summary="deliveryLine" @edit="editStep('delivery')">
-            <div class="flex flex-col gap-4 pb-4">
-              <DeliveryForm />
+            <DeliveryForm class="pb-4" @submit="continueToCard">
               <div :class="actionBar">
-                <Button type="button" size="lg" class="w-full" data-testid="continue-card" @click="continueToCard">
+                <Button type="submit" size="lg" class="w-full" data-testid="continue-card">
                   Continuar a la tarjeta
                 </Button>
               </div>
-            </div>
+            </DeliveryForm>
           </PayStepItem>
           <PayStepItem value="card" :number="2" title="Tarjeta" :state="states.card" :summary="cardLine" @edit="editStep('card')">
             <div class="flex flex-col gap-4 pb-4">

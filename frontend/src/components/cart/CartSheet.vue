@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import PixelCup from '@/components/layout/PixelCup.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +19,7 @@ import CartLineItem from './CartLineItem.vue';
 
 const store = useAppStore();
 const router = useRouter();
+const route = useRoute();
 
 const open = computed(() => store.state.ui.cartOpen);
 const frozen = computed(() => store.state.payment.payAttempted);
@@ -55,6 +56,13 @@ async function viewCollection() {
   await close();
   await router.push({ name: 'collection' });
 }
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (open.value) return close();
+  },
+);
 
 watch(open, (value) => {
   if (value && !store.state.catalog.listed) return store.dispatch('catalog/fetchProducts');
