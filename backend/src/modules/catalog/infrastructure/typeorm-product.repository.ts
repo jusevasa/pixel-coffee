@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
+import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/catalog.constants';
 import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductFilters } from '@/modules/catalog/domain/product-filters';
+import { containsPattern } from '@/modules/catalog/infrastructure/contains-pattern';
 import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
 import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
 
@@ -12,8 +15,26 @@ export class TypeOrmProductRepository implements ProductRepository {
     @InjectRepository(ProductOrmEntity) private readonly rows: Repository<ProductOrmEntity>,
   ) {}
 
-  async findAll(): Promise<ProductRecord[]> {
-    const found = await this.rows.find({ order: { priceInCents: 'DESC', name: 'ASC' } });
+  async findMatching(filters: ProductFilters): Promise<ProductRecord[]> {
+    const query = this.rows.createQueryBuilder('product');
+    if (filters.text !== undefined) {
+      query.andWhere('unaccent(product.name) ILIKE unaccent(:pattern)', {
+        pattern: containsPattern(filters.text),
+      });
+    }
+    if (filters.availability === 'available') {
+      query.andWhere('product.stock > 0');
+    }
+    if (filters.availability === 'low') {
+      query.andWhere('product.stock BETWEEN 1 AND :low', { low: LOW_STOCK_THRESHOLD });
+    }
+    if (filters.maxPriceInCents !== undefined) {
+      query.andWhere('product.price_in_cents <= :max', { max: filters.maxPriceInCents });
+    }
+    const found = await query
+      .orderBy('product.price_in_cents', 'DESC')
+      .addOrderBy('product.name', 'ASC')
+      .getMany();
     return found.map(toProductRecord);
   }
 

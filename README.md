@@ -263,18 +263,18 @@ La transacción se confirma por tres caminos que terminan en el mismo caso de us
 
 Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está en [`/api/docs`](http://localhost:3000/api/docs) y la colección de Postman en [`docs/postman/pixel-coffee.postman_collection.json`](docs/postman/pixel-coffee.postman_collection.json), con el entorno [`docs/postman/pixel-coffee.local.postman_environment.json`](docs/postman/pixel-coffee.local.postman_environment.json).
 
-| Método | Ruta                                 | Uso                                                                               |
-| ------ | ------------------------------------ | --------------------------------------------------------------------------------- |
-| GET    | `/api/v1/health`                     | Salud de la app y de la base.                                                     |
-| GET    | `/api/v1/products`                   | Catálogo con stock e `imageUrl`.                                                  |
-| GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                              |
-| GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                 |
-| GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                          |
-| GET    | `/api/v1/payments/config`            | Pasarela activa (`provider`, `displayName`) y su configuración pública `client`.  |
-| POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                     |
-| POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4). |
-| GET    | `/api/v1/transactions/:id`           | Estado, entrega, copias asignadas, cliente enmascarado y `gatewayTransactionId`.  |
-| POST   | `/api/v1/webhooks/:provider`         | Eventos de la pasarela, con firma verificada. Una pasarela desconocida da 404.    |
+| Método | Ruta                                 | Uso                                                                                                   |
+| ------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/health`                     | Salud de la app y de la base.                                                                         |
+| GET    | `/api/v1/products`                   | Catálogo con stock e `imageUrl`. Acepta `q`, `availability` (`available`, `low`) y `maxPriceInCents`. |
+| GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                                                  |
+| GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                                     |
+| GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                                              |
+| GET    | `/api/v1/payments/config`            | Pasarela activa (`provider`, `displayName`) y su configuración pública `client`.                      |
+| POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                                         |
+| POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4).                     |
+| GET    | `/api/v1/transactions/:id`           | Estado, entrega, copias asignadas, cliente enmascarado y `gatewayTransactionId`.                      |
+| POST   | `/api/v1/webhooks/:provider`         | Eventos de la pasarela, con firma verificada. Una pasarela desconocida da 404.                        |
 
 Reglas de negocio: de 1 a 10 obras distintas por compra (`items: [{ productId, quantity }]`, sin repetir obra), de 1 a 5 copias por obra, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 

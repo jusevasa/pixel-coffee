@@ -58,4 +58,45 @@ describe('products', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  it('GET /api/v1/products?q=colibri finds one product', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/products?q=colibri');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].slug).toBe('colibri-cafetero');
+  });
+
+  it('GET /api/v1/products?q=%25 treats the percent sign as text', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/products?q=%25');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('GET /api/v1/products?q=%20%20 ignores a blank search', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/products?q=%20%20');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(8);
+  });
+
+  it('GET /api/v1/products combines availability and price filters', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/api/v1/products?availability=low&maxPriceInCents=7000000',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.map((p: { slug: string }) => p.slug)).toEqual(['grano-vueltiao']);
+  });
+
+  it.each([
+    ['availability=pronto', 'availability'],
+    ['maxPriceInCents=abc', 'maxPriceInCents'],
+    ['maxPriceInCents=0', 'maxPriceInCents'],
+    ['maxPriceInCents=12.5', 'maxPriceInCents'],
+    [`q=${'a'.repeat(61)}`, 'q'],
+    ['color=rojo', 'color'],
+  ])('GET /api/v1/products?%s returns 400 VALIDATION_ERROR', async (query, field) => {
+    const res = await request(app.getHttpServer()).get(`/api/v1/products?${query}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.fields).toHaveProperty(field);
+  });
 });
