@@ -3,7 +3,7 @@ import {
   MAX_COPIES_PER_WORK,
   MAX_WORKS_PER_ORDER,
 } from '@/domain/cart/cart.constants';
-import type { CartItem, CartState } from '@/store/types/cart-state';
+import type { CartItem, CartState } from '@/store/modules/cart/state';
 
 export const CART_STORAGE_KEY = 'pixel-coffee:cart:v1';
 

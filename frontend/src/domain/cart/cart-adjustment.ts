@@ -1,7 +1,7 @@
 import type { CartChange } from '@/domain/cart/cart-change';
 import type { Product } from '@/services/types/product';
 import type { StockShortage } from '@/services/types/stock-shortage';
-import type { CartItem } from '@/store/types/cart-state';
+import type { CartItem } from '@/store/modules/cart/state';
 
 export interface CartAdjustment {
   items: CartItem[];
