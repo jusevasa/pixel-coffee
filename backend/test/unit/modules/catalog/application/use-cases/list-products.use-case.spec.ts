@@ -8,6 +8,7 @@ function fakeRepository(records: ProductRecord[]): ProductRepository {
     findAll: () => Promise.resolve(records),
     findBySlug: (slug) => Promise.resolve(records.find((r) => r.slug === slug) ?? null),
     findById: (id) => Promise.resolve(records.find((r) => r.id === id) ?? null),
+    findByIds: (ids) => Promise.resolve(records.filter((r) => ids.includes(r.id))),
   };
 }
 

@@ -25,7 +25,7 @@ describe('FakeUnitOfWork isolation', () => {
     const transactionsRef = db.transactions;
     await unitOfWork.run(async (repos) => {
       await repos.inventory.reserveStock(product.id, 2);
-      return err(AppErrors.outOfStock());
+      return err(AppErrors.outOfStock([]));
     });
     expect(db.products).toBe(productsRef);
     expect(db.transactions).toBe(transactionsRef);
@@ -39,7 +39,7 @@ describe('FakeUnitOfWork isolation', () => {
     const failing = unitOfWork.run(async (repos) => {
       await repos.inventory.reserveStock(product.id, 1);
       await new Promise((resolve) => setTimeout(resolve, 20));
-      return err(AppErrors.outOfStock());
+      return err(AppErrors.outOfStock([]));
     });
     const committing = unitOfWork.run(async (repos) => {
       await repos.inventory.reserveStock(product.id, 2);

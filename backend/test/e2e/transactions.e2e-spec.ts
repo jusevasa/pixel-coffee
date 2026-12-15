@@ -140,6 +140,7 @@ describe('transactions', () => {
     const res = await post(randomUUID(), body(sold.id));
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('OUT_OF_STOCK');
+    expect(res.body.error.shortages).toEqual([{ productId: sold.id, requested: 1, available: 0 }]);
   });
 
   it('POST with an invalid phone returns 400 with fields', async () => {

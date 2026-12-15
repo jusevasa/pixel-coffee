@@ -1,6 +1,7 @@
+import { OrderItem } from '@/modules/checkout/domain/records/order-item';
+
 export interface CreateTransactionInput {
-  productId: string;
-  quantity: number;
+  items: OrderItem[];
   customer: { email: string; fullName: string; phone: string };
   delivery: { cityCode: string; addressLine: string; addressDetail?: string };
   payment: {

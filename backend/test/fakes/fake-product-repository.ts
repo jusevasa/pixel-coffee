@@ -18,4 +18,11 @@ export class FakeProductRepository implements ProductRepository {
     const found = this.db.products.get(id);
     return Promise.resolve(found ? { ...found } : null);
   }
+
+  findByIds(ids: readonly string[]): Promise<ProductRecord[]> {
+    const found = [...this.db.products.values()]
+      .filter((p) => ids.includes(p.id))
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    return Promise.resolve(found.map((p) => ({ ...p })));
+  }
 }

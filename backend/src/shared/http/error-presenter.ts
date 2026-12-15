@@ -7,5 +7,6 @@ export function toHttpError(e: AppError): HttpError {
   const { status, code } = APP_ERROR_HTTP[e.kind];
   const error: ErrorBody['error'] = { code, message: e.message };
   if (e.kind === 'Validation') error.fields = e.fields;
+  if (e.kind === 'OutOfStock') error.shortages = e.shortages;
   return { status, body: { error } };
 }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import { sortByProduct } from '@/modules/checkout/domain/order-items';
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -21,6 +22,6 @@ export function fingerprint(input: CreateTransactionInput): string {
     last4: input.payment.last4,
   };
   return createHash('sha256')
-    .update(JSON.stringify(canonical({ ...input, payment })))
+    .update(JSON.stringify(canonical({ ...input, items: sortByProduct(input.items), payment })))
     .digest('hex');
 }

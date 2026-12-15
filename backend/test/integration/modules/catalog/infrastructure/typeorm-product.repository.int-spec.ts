@@ -48,6 +48,21 @@ describe('TypeOrmProductRepository', () => {
     expect(byId?.slug).toBe('tinto-espacial');
   });
 
+  it('finds several products by id in id order and skips unknown ids', async () => {
+    const [tinto, moka] = await Promise.all([
+      repository.findBySlug('tinto-espacial'),
+      repository.findBySlug('moka-cohete'),
+    ]);
+    const ids = [tinto?.id ?? '', moka?.id ?? ''];
+    const found = await repository.findByIds([...ids, '00000000-0000-0000-0000-000000000000']);
+    expect(found.map((p) => p.id)).toEqual([...ids].sort());
+    expect(found.map((p) => p.slug).sort()).toEqual(['moka-cohete', 'tinto-espacial']);
+  });
+
+  it('finds nothing for an empty list of ids', async () => {
+    expect(await repository.findByIds([])).toEqual([]);
+  });
+
   it('returns null when nothing matches', async () => {
     expect(await repository.findBySlug('nope')).toBeNull();
     expect(await repository.findById('00000000-0000-0000-0000-000000000000')).toBeNull();

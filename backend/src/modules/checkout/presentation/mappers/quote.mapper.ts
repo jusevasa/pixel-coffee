@@ -17,7 +17,7 @@ export class QuoteMapper {
       deliveryFeeInCents: quote.deliveryFeeInCents,
       totalInCents: quote.totalInCents,
       currency: 'COP',
-      available: quote.available,
+      available: item.available,
     };
   }
 }

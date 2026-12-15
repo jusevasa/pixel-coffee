@@ -55,9 +55,15 @@ async function reserveAll(
   { repos }: FinalizeContext,
   lines: readonly ItemLine[],
 ): Promise<Result<void, AppError>> {
-  for (const { item } of lines) {
+  for (const { item, product } of lines) {
     const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
-    if (!reserved) return err(AppErrors.outOfStock());
+    if (!reserved) {
+      return err(
+        AppErrors.outOfStock([
+          { productId: item.productId, requested: item.quantity, available: product.stock },
+        ]),
+      );
+    }
   }
   return ok(undefined);
 }

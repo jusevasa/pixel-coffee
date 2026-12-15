@@ -167,7 +167,9 @@ describe('FinalizeTransactionUseCase', () => {
     const result = await run(gateway('APPROVED'));
     reserve.mockRestore();
 
-    expect(result).toEqual(err(AppErrors.outOfStock()));
+    expect(result).toEqual(
+      err(AppErrors.outOfStock([{ productId: product.id, requested: 1, available: 7 }])),
+    );
     expect(status()).toBe('EXPIRED');
     expect(stock()).toBe(7);
     expect(nextCopy()).toBe(4);

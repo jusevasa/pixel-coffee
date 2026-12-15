@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { StockShortageDto } from '@/shared/http/stock-shortage.dto';
 
 class ApiErrorDetail {
   @ApiProperty({ example: 'NOT_FOUND' }) code!: string;
@@ -10,6 +11,8 @@ class ApiErrorDetail {
     example: { slug: 'El identificador no es válido' },
   })
   fields?: Record<string, string>;
+  @ApiProperty({ required: false, type: [StockShortageDto] })
+  shortages?: StockShortageDto[];
 }
 
 export class ApiErrorResponse {

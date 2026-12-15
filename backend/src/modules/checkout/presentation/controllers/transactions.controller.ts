@@ -66,7 +66,12 @@ export class TransactionsController {
   @ApiConflictResponse({ type: ApiErrorResponse, description: 'OUT_OF_STOCK' })
   @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   async quote(@Body() dto: QuoteRequestDto): Promise<QuoteResponseDto> {
-    return this.quoteMapper.toResponse(unwrapResult(await this.quoteTransaction.execute(dto)));
+    const { productId, quantity, cityCode } = dto;
+    const quote = await this.quoteTransaction.execute({
+      items: [{ productId, quantity }],
+      cityCode,
+    });
+    return this.quoteMapper.toResponse(unwrapResult(quote));
   }
 
   @Post()
@@ -94,8 +99,10 @@ export class TransactionsController {
     @Body() dto: CreateTransactionRequestDto,
     @IdempotencyKey() key: string,
   ): Promise<TransactionResponseDto> {
+    const { productId, quantity, customer, delivery, payment } = dto;
+    const input = { items: [{ productId, quantity }], customer, delivery, payment };
     const details = unwrapResult(
-      await this.createTransaction.execute({ input: dto, idempotencyKey: key }),
+      await this.createTransaction.execute({ input, idempotencyKey: key }),
     );
     return this.transactionMapper.toResponse(details);
   }

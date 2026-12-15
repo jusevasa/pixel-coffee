@@ -1,0 +1,165 @@
+import { randomUUID } from 'node:crypto';
+import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
+import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
+import { FixedClock } from '@test/fakes/fixed-clock';
+import { CHECKOUT_ENTITIES } from '@test/support/checkout-entities';
+import { insertProducts } from '@test/support/insert-products';
+import { buildProduct } from '@test/support/product.factory';
+import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
+import { DataSource } from 'typeorm';
+import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { TypeOrmProductRepository } from '@/modules/catalog/infrastructure/typeorm-product.repository';
+import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import {
+  CheckoutRepositories,
+  UnitOfWork,
+} from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
+import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
+import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
+import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
+import { AppError } from '@/shared/app-error.types';
+import { AppErrors } from '@/shared/app-errors';
+import { cryptoIdGenerator } from '@/shared/crypto-id-generator';
+import { err } from '@/shared/result';
+import { Result } from '@/shared/result.types';
+
+const BUYERS = 2;
+
+function meetingPoint(parties: number): () => Promise<void> {
+  let arrived = 0;
+  let open: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return () => {
+    arrived += 1;
+    if (arrived >= parties) open();
+    return opened;
+  };
+}
+
+class MeetingUnitOfWork implements UnitOfWork {
+  constructor(
+    private readonly inner: UnitOfWork,
+    private readonly meet: () => Promise<void>,
+  ) {}
+
+  run<T>(
+    work: (repos: CheckoutRepositories) => Promise<Result<T, AppError>>,
+  ): Promise<Result<T, AppError>> {
+    return this.inner.run(async (repos) => {
+      await this.meet();
+      return work(repos);
+    });
+  }
+}
+
+function inputFor(buyer: number, productIds: string[]): CreateTransactionInput {
+  return {
+    items: productIds.map((productId) => ({ productId, quantity: 1 })),
+    customer: {
+      email: `comprador${buyer}@correo.com`,
+      fullName: 'Laura Gómez',
+      phone: '300 123 4567',
+    },
+    delivery: { cityCode: 'BOG', addressLine: 'Calle 45 # 12-30' },
+    payment: {
+      cardToken: `tok_test_${buyer}2345678`,
+      installments: 1,
+      brand: 'VISA',
+      last4: '4242',
+      acceptanceToken: 'aaaa.bbbb.cccc',
+      personalAuthToken: 'aaaa.bbbb.cccc',
+    },
+  };
+}
+
+describe('Concurrent reservations over Postgres', () => {
+  let app: DataSource;
+  let owner: DataSource;
+  let low: ProductRecord;
+  let high: ProductRecord;
+  let useCase: CreateTransactionUseCase;
+
+  async function start(lowStock: number, highStock: number): Promise<void> {
+    await resetTestDb();
+    owner = await ownerTestDataSource();
+    const [lowId, highId] = [randomUUID(), randomUUID()].sort();
+    low = buildProduct({ id: lowId, stock: lowStock, nextCopyNumber: 11 - lowStock });
+    high = buildProduct({ id: highId, stock: highStock, nextCopyNumber: 11 - highStock });
+    await insertProducts(owner.manager, [high, low]);
+    app = await appDataSource(CHECKOUT_ENTITIES);
+    const reader = new TypeOrmTransactionRepository(app.manager);
+    const unitOfWork = new TypeOrmUnitOfWork(app);
+    const clock = new FixedClock('2026-12-14T15:00:00Z');
+    useCase = new CreateTransactionUseCase(
+      new TypeOrmProductRepository(app.getRepository(ProductOrmEntity)),
+      new FakePaymentGatewayRegistry([new FakePaymentGateway()]),
+      reader,
+      new MeetingUnitOfWork(unitOfWork, meetingPoint(BUYERS)),
+      new FinalizeTransactionUseCase(reader, unitOfWork, clock),
+      clock,
+      cryptoIdGenerator,
+    );
+  }
+
+  const buyInOppositeOrders = () =>
+    Promise.all([
+      useCase.execute({ input: inputFor(1, [low.id, high.id]), idempotencyKey: randomUUID() }),
+      useCase.execute({ input: inputFor(2, [high.id, low.id]), idempotencyKey: randomUUID() }),
+    ]);
+
+  const stocks = async () =>
+    (
+      await owner.query<{ id: string; stock: number }[]>(
+        'SELECT id, stock FROM products ORDER BY id',
+      )
+    ).map((row) => row.stock);
+
+  const transactionCount = async () =>
+    Number(
+      (await owner.query<{ count: string }[]>('SELECT count(*) AS count FROM transactions'))[0]
+        .count,
+    );
+
+  afterEach(async () => {
+    await app.destroy();
+    await owner.destroy();
+  });
+
+  it('two buyers of the last copies in opposite orders: one gets both, the other every shortage', async () => {
+    await start(1, 1);
+
+    const results = await buyInOppositeOrders();
+
+    const winners = results.filter((result) => result.ok);
+    const losers = results.filter((result) => !result.ok);
+    expect(winners).toHaveLength(1);
+    expect(winners[0].ok && winners[0].value.items).toHaveLength(2);
+    expect(losers).toEqual([
+      err(
+        AppErrors.outOfStock([
+          { productId: low.id, requested: 1, available: 0 },
+          { productId: high.id, requested: 1, available: 0 },
+        ]),
+      ),
+    ]);
+    expect(await stocks()).toEqual([0, 0]);
+    expect(await transactionCount()).toBe(1);
+  });
+
+  it('the buyer who loses one last copy reserves nothing, not even the work still in stock', async () => {
+    await start(1, 2);
+
+    const results = await buyInOppositeOrders();
+
+    const losers = results.filter((result) => !result.ok);
+    expect(losers).toEqual([
+      err(AppErrors.outOfStock([{ productId: low.id, requested: 1, available: 0 }])),
+    ]);
+    expect(await stocks()).toEqual([0, 1]);
+    expect(await transactionCount()).toBe(1);
+  });
+});
