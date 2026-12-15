@@ -5,9 +5,9 @@ import {
 } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import { HandlePaymentEventPort } from '@/modules/checkout/application/ports/in/handle-payment-event.port';
 import {
-  TRANSACTION_REPOSITORY,
-  TransactionRepository,
-} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+  TRANSACTION_READER,
+  TransactionReader,
+} from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import {
   PAYMENT_GATEWAY_REGISTRY,
   PaymentGatewayRegistry,
@@ -21,7 +21,7 @@ import { Result } from '@/shared/result.types';
 @Injectable()
 export class HandlePaymentEventUseCase implements HandlePaymentEventPort {
   constructor(
-    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
   ) {}

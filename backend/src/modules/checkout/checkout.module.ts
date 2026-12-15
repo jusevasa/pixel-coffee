@@ -10,7 +10,7 @@ import { GET_TRANSACTION_PORT } from '@/modules/checkout/application/ports/in/ge
 import { HANDLE_PAYMENT_EVENT_PORT } from '@/modules/checkout/application/ports/in/handle-payment-event.port';
 import { QUOTE_TRANSACTION_PORT } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { RECONCILE_PENDING_PORT } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
-import { TRANSACTION_REPOSITORY } from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import { TRANSACTION_READER } from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { UNIT_OF_WORK } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
@@ -48,7 +48,7 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
   controllers: [DeliveryController, TransactionsController, WebhooksController],
   providers: [
     {
-      provide: TRANSACTION_REPOSITORY,
+      provide: TRANSACTION_READER,
       inject: [DataSource],
       useFactory: (dataSource: DataSource) => new TypeOrmTransactionRepository(dataSource.manager),
     },

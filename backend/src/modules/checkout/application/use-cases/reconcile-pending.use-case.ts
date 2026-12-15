@@ -7,9 +7,9 @@ import {
 import { ReconcilePendingPort } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
 import { ReconcileSummary } from '@/modules/checkout/application/ports/in/reconcile-summary';
 import {
-  TRANSACTION_REPOSITORY,
-  TransactionRepository,
-} from '@/modules/checkout/application/ports/out/transaction.repository.port';
+  TRANSACTION_READER,
+  TransactionReader,
+} from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import {
@@ -27,7 +27,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
   private readonly logger = new Logger(ReconcilePendingUseCase.name);
 
   constructor(
-    @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
   ) {}

@@ -100,3 +100,13 @@ export const FINALIZE_OUTCOME_HANDLERS: {
     }),
   gateway: (ctx, outcome) => applyGateway(ctx, outcome.result),
 };
+
+type OutcomeHandler = (ctx: FinalizeContext, outcome: Outcome) => Promise<Result<void, AppError>>;
+
+export function applyOutcome(
+  ctx: FinalizeContext,
+  outcome: Outcome,
+): Promise<Result<void, AppError>> {
+  const handler = FINALIZE_OUTCOME_HANDLERS[outcome.kind] as OutcomeHandler;
+  return handler(ctx, outcome);
+}
