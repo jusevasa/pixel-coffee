@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
 import {
-  Select,
   SelectContent,
   SelectItem,
+  Select as SelectRoot,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -194,7 +194,7 @@ function useAnother() {
     </div>
     <div class="flex flex-col gap-1">
       <label :for="ids.installments" :class="labelClass">Cuotas</label>
-      <Select
+      <SelectRoot
         :model-value="String(card.installments)"
         @update:model-value="onInstallments"
         @update:open="onInstallmentsOpen"
@@ -212,7 +212,7 @@ function useAnother() {
             {{ installmentsLabel(count) }}
           </SelectItem>
         </SelectContent>
-      </Select>
+      </SelectRoot>
       <p v-if="errors.installments" :id="errorId('installments')" :class="errorClass">{{ errors.installments }}</p>
     </div>
   </div>

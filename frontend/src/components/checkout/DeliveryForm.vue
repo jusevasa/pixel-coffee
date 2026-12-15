@@ -4,9 +4,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Select,
   SelectContent,
   SelectItem,
+  Select as SelectRoot,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -152,7 +152,7 @@ function retryTerms() {
     </div>
     <div class="flex flex-col gap-1">
       <label :for="ids.cityCode" :class="labelClass">Ciudad</label>
-      <Select
+      <SelectRoot
         name="cityCode"
         autocomplete="address-level2"
         :model-value="selectedCity"
@@ -170,7 +170,7 @@ function retryTerms() {
         <SelectContent>
           <SelectItem v-for="city in cities" :key="city.code" :value="city.code">{{ cityOption(city) }}</SelectItem>
         </SelectContent>
-      </Select>
+      </SelectRoot>
       <p v-if="errors.cityCode" :id="errorId('cityCode')" :class="errorClass">{{ errors.cityCode }}</p>
     </div>
     <div class="flex flex-col gap-1">
