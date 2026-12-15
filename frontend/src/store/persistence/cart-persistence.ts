@@ -30,7 +30,8 @@ function parseJson(raw: string): unknown {
 function isFresh(changedAt: unknown, now: Date): boolean {
   if (typeof changedAt !== 'string') return false;
   const time = Date.parse(changedAt);
-  return !Number.isNaN(time) && now.getTime() - time <= CART_TTL_MS;
+  const age = now.getTime() - time;
+  return !Number.isNaN(time) && age >= 0 && age <= CART_TTL_MS;
 }
 
 function toItem(entry: unknown): CartItem | null {

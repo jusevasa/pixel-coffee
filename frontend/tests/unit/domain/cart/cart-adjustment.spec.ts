@@ -26,9 +26,12 @@ describe('adjustToStock', () => {
     ]);
   });
 
-  it('drops works missing from the catalog without a change', () => {
+  it('removes works missing from the catalog as an unnamed change', () => {
     const result = adjustToStock([{ productId: 'zzz', quantity: 1 }], [aurora]);
-    expect(result).toEqual({ items: [], changes: [] });
+    expect(result).toEqual({
+      items: [],
+      changes: [{ name: 'Una obra', kind: 'removed', quantity: 0 }],
+    });
   });
 });
 
@@ -56,8 +59,20 @@ describe('applyShortages', () => {
     ]);
   });
 
-  it('keeps items whose product is not in the catalog', () => {
+  it('keeps an unknown item without a shortage', () => {
     const result = applyShortages([{ productId: 'zzz', quantity: 1 }], [], []);
-    expect(result.items).toEqual([{ productId: 'zzz', quantity: 1 }]);
+    expect(result).toEqual({ items: [{ productId: 'zzz', quantity: 1 }], changes: [] });
+  });
+
+  it('drops an unknown item whose shortage has nothing available', () => {
+    const result = applyShortages(
+      [{ productId: 'zzz', quantity: 1 }],
+      [{ productId: 'zzz', requested: 1, available: 0 }],
+      [],
+    );
+    expect(result).toEqual({
+      items: [],
+      changes: [{ name: 'Una obra', kind: 'removed', quantity: 0 }],
+    });
   });
 });

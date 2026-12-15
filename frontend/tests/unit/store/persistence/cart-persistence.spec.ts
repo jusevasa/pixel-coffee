@@ -8,6 +8,7 @@ import {
   cartSnapshot,
   readPersistedCart,
 } from '@/store/persistence/cart-persistence';
+import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 
@@ -63,6 +64,31 @@ describe('cart persistence', () => {
         NOW,
       ),
     ).toEqual([{ productId: 'b', quantity: 2 }]);
+  });
+
+  it('rejects a changedAt later than now', () => {
+    const future = new Date(NOW.getTime() + 1).toISOString();
+    expect(readPersistedCart(raw(future, [{ productId: 'a', quantity: 1 }]), NOW)).toBeNull();
+  });
+
+  it('restoring twice over the same storage keeps the cart', () => {
+    const storage = memoryStorage();
+    const first = aStore({ storage });
+    first.store.commit('cart/SET_ITEMS', [{ productId: 'a', quantity: 2 }]);
+    const second = aStore({ storage });
+    expect(second.store.state.cart.items).toEqual([{ productId: 'a', quantity: 2 }]);
+    const third = aStore({ storage });
+    expect(third.store.state.cart.items).toEqual([{ productId: 'a', quantity: 2 }]);
+  });
+
+  it('a cart mutation does not change the flow snapshot', () => {
+    const storage = memoryStorage();
+    const { store } = aStore({ storage });
+    store.commit('checkout/SET_QUANTITY', 3);
+    const flowBefore = storage.getItem(STORAGE_KEY);
+    store.commit('cart/SET_ITEMS', [{ productId: 'a', quantity: 2 }]);
+    expect(storage.getItem(STORAGE_KEY)).toBe(flowBefore);
+    expect(storage.getItem(CART_STORAGE_KEY)).not.toBe(flowBefore);
   });
 
   it('the plugin writes only on cart mutations and the store restores them', () => {

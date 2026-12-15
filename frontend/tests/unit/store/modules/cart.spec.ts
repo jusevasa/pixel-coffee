@@ -48,6 +48,8 @@ describe('cart module', () => {
     await store.dispatch('cart/add', { productId: 'b', quantity: 1 });
     await store.dispatch('cart/setQuantity', { productId: 'a', quantity: 9 });
     expect(store.state.cart.items[0]).toEqual({ productId: 'a', quantity: 4 });
+    await store.dispatch('cart/setQuantity', { productId: 'a', quantity: 1 });
+    expect(store.state.cart.items[0]).toEqual({ productId: 'a', quantity: 1 });
     await store.dispatch('cart/setQuantity', { productId: 'a', quantity: 0 });
     expect(store.state.cart.items[0]).toEqual({ productId: 'a', quantity: 1 });
     await store.dispatch('cart/remove', 'a');
@@ -113,5 +115,25 @@ describe('cart module', () => {
     const store = storeWith([aProduct({ id: 'a' })]);
     await store.dispatch('cart/add', { productId: 'a', quantity: 2 });
     expect(await store.dispatch('cart/applyShortages', [])).toBeNull();
+  });
+
+  it('reconcile announces a work missing from the catalog', async () => {
+    const store = storeWith([aProduct({ id: 'a' })]);
+    store.commit('cart/SET_ITEMS', [{ productId: 'zzz', quantity: 1 }]);
+    expect(await store.dispatch('cart/reconcile')).toBe('Ajustamos tu carrito: Una obra se agotó.');
+    expect(store.state.cart.items).toEqual([]);
+  });
+
+  it('add and setQuantity ignore quantities that are not integers from 1', async () => {
+    const store = storeWith([aProduct({ id: 'a', stock: 5 })]);
+    for (const quantity of [0, -1, 1.5, Number.NaN]) {
+      expect(await store.dispatch('cart/add', { productId: 'a', quantity })).toBe('capped');
+    }
+    expect(store.state.cart.items).toEqual([]);
+    await store.dispatch('cart/add', { productId: 'a', quantity: 2 });
+    for (const quantity of [1.5, Number.NaN]) {
+      await store.dispatch('cart/setQuantity', { productId: 'a', quantity });
+    }
+    expect(store.state.cart.items).toEqual([{ productId: 'a', quantity: 2 }]);
   });
 });

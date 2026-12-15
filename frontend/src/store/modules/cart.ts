@@ -32,6 +32,10 @@ function toLines(items: CartItem[], products: Product[]): CartLine[] {
   return lines;
 }
 
+function isValidQuantity(quantity: number): boolean {
+  return Number.isInteger(quantity) && quantity >= 1;
+}
+
 function capOf(products: Product[], productId: string): number {
   const product = products.find((candidate) => candidate.id === productId);
   return product ? Math.min(product.stock, MAX_COPIES_PER_WORK) : 0;
@@ -77,6 +81,7 @@ export function createCartModule(deps: StoreDeps): Module<CartState, RootState> 
     },
     actions: {
       add({ state, getters, commit }, payload: OrderItemInput): AddResult {
+        if (!isValidQuantity(payload.quantity)) return 'capped';
         const current = state.items.find((item) => item.productId === payload.productId);
         if (!current && state.items.length >= MAX_WORKS_PER_ORDER) return 'full';
         const cap: number = getters.capFor(payload.productId);
@@ -88,6 +93,7 @@ export function createCartModule(deps: StoreDeps): Module<CartState, RootState> 
         return wanted > cap ? 'capped' : 'added';
       },
       setQuantity({ state, getters, commit }, payload: OrderItemInput) {
+        if (!isValidQuantity(payload.quantity)) return;
         const exists = state.items.some((item) => item.productId === payload.productId);
         const cap: number = getters.capFor(payload.productId);
         if (!exists || cap < 1) return;

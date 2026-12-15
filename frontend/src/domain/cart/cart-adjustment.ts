@@ -8,16 +8,18 @@ export interface CartAdjustment {
   changes: CartChange[];
 }
 
-type LimitFor = (item: CartItem, product: Product) => number;
+type LimitFor = (item: CartItem, product: Product | undefined) => number;
 
-function limitItem(item: CartItem, product: Product, limit: number): CartAdjustment {
+const UNKNOWN_WORK_NAME = 'Una obra';
+
+function limitItem(item: CartItem, name: string, limit: number): CartAdjustment {
   if (limit <= 0) {
-    return { items: [], changes: [{ name: product.name, kind: 'removed', quantity: 0 }] };
+    return { items: [], changes: [{ name, kind: 'removed', quantity: 0 }] };
   }
   if (item.quantity <= limit) return { items: [item], changes: [] };
   return {
     items: [{ productId: item.productId, quantity: limit }],
-    changes: [{ name: product.name, kind: 'reduced', quantity: limit }],
+    changes: [{ name, kind: 'reduced', quantity: limit }],
   };
 }
 
@@ -25,16 +27,12 @@ function limitAll(
   items: readonly CartItem[],
   products: readonly Product[],
   limitFor: LimitFor,
-  keepUnknown: boolean,
 ): CartAdjustment {
   const result: CartAdjustment = { items: [], changes: [] };
   for (const item of items) {
     const product = products.find((candidate) => candidate.id === item.productId);
-    if (!product) {
-      if (keepUnknown) result.items.push(item);
-      continue;
-    }
-    const adjusted = limitItem(item, product, limitFor(item, product));
+    const name = product?.name ?? UNKNOWN_WORK_NAME;
+    const adjusted = limitItem(item, name, limitFor(item, product));
     result.items.push(...adjusted.items);
     result.changes.push(...adjusted.changes);
   }
@@ -45,7 +43,7 @@ export function adjustToStock(
   items: readonly CartItem[],
   products: readonly Product[],
 ): CartAdjustment {
-  return limitAll(items, products, (_item, product) => product.stock, false);
+  return limitAll(items, products, (_item, product) => product?.stock ?? 0);
 }
 
 export function applyShortages(
@@ -58,6 +56,5 @@ export function applyShortages(
     items,
     products,
     (item) => available.get(item.productId) ?? Number.POSITIVE_INFINITY,
-    true,
   );
 }
