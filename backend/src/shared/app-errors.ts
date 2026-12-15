@@ -1,4 +1,5 @@
 import type { AppError, ConflictReason } from '@/shared/app-error.types';
+import type { StockShortage } from '@/shared/stock-shortage.types';
 
 export const AppErrors = {
   validation(fields: Record<string, string>): AppError {
@@ -7,8 +8,8 @@ export const AppErrors = {
   notFound(entity: 'Product' | 'Transaction'): AppError {
     return { kind: 'NotFound', message: 'No encontramos lo que buscas', entity };
   },
-  outOfStock(): AppError {
-    return { kind: 'OutOfStock', message: 'No hay suficientes copias disponibles' };
+  outOfStock(shortages: StockShortage[]): AppError {
+    return { kind: 'OutOfStock', message: 'No hay suficientes copias disponibles', shortages };
   },
   idempotencyConflict(): AppError {
     return { kind: 'IdempotencyConflict', message: 'Esta solicitud ya se usó con otros datos' };

@@ -6,12 +6,16 @@ import {
 import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
+import { City } from '@/modules/checkout/domain/city.types';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
-import { parseQuantity } from '@/modules/checkout/domain/parsers/order.parsers';
+import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
 import { priceItems } from '@/modules/checkout/domain/pricing';
+import { OrderItem } from '@/modules/checkout/domain/records/order-item';
+import { findShortages } from '@/modules/checkout/domain/stock-shortages';
 import { AppError } from '@/shared/app-error.types';
 import { AppErrors } from '@/shared/app-errors';
-import { andThen, andThenAsync, err, ok, validateAll } from '@/shared/result';
+import { andThenAsync, err, ok, validateAll } from '@/shared/result';
 import { Result } from '@/shared/result.types';
 
 @Injectable()
@@ -20,30 +24,25 @@ export class QuoteTransactionUseCase implements QuoteTransactionPort {
 
   async execute(input: QuoteInput): Promise<Result<Quote, AppError>> {
     const valid = validateAll({
-      quantity: parseQuantity(input.quantity),
+      items: parseItems(input.items),
       cityCode: parseCity(input.cityCode),
     });
-    return andThenAsync(valid, async ({ quantity, cityCode: city }) => {
-      const product = await this.products.findById(input.productId);
-      if (!product) return err(AppErrors.notFound('Product'));
-      return andThen(
-        product.stock < quantity ? err(AppErrors.outOfStock()) : ok(product),
-        (available) => {
-          const priced = priceItems({
-            items: [
-              { productId: available.id, quantity, unitPriceInCents: available.priceInCents },
-            ],
-            city,
-          });
-          return ok({
-            ...priced.amounts,
-            items: priced.items,
-            city,
-            currency: 'COP' as const,
-            available: available.stock,
-          });
-        },
-      );
+    return andThenAsync(valid, ({ items, cityCode: city }) => this.quote(items, city));
+  }
+
+  private async quote(items: OrderItem[], city: City): Promise<Result<Quote, AppError>> {
+    const products = await this.products.findByIds(items.map((item) => item.productId));
+    const lines = withPriceAndStock(sortByProduct(items), products);
+    if (lines.length < items.length) return err(AppErrors.notFound('Product'));
+    const stockById = new Map(lines.map((line) => [line.productId, line.available]));
+    const shortages = findShortages(lines, stockById);
+    if (shortages.length > 0) return err(AppErrors.outOfStock(shortages));
+    const priced = priceItems({ items: lines, city });
+    return ok({
+      ...priced.amounts,
+      items: priced.items.map((item, index) => ({ ...item, available: lines[index].available })),
+      city,
+      currency: 'COP',
     });
   }
 }

@@ -10,6 +10,7 @@ import {
   FINALIZE_TRANSACTION_PORT,
   FinalizeTransactionPort,
 } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
+import { InventoryRepository } from '@/modules/checkout/application/ports/out/inventory.repository.port';
 import {
   TRANSACTION_READER,
   TransactionReader,
@@ -23,6 +24,7 @@ import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { RESERVATION_MINUTES } from '@/modules/checkout/domain/checkout.constants';
 import { City } from '@/modules/checkout/domain/city.types';
 import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import {
   parseColombianPhone,
   parseEmail,
@@ -33,17 +35,20 @@ import {
   parseAddressLine,
   parseCity,
 } from '@/modules/checkout/domain/parsers/delivery.parsers';
-import { parseQuantity } from '@/modules/checkout/domain/parsers/order.parsers';
+import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
 import {
   parseCardBrand,
   parseInstallments,
   parseLast4,
 } from '@/modules/checkout/domain/parsers/payment.parsers';
 import { priceItems } from '@/modules/checkout/domain/pricing';
+import { OrderItem } from '@/modules/checkout/domain/records/order-item';
+import { PricedItem } from '@/modules/checkout/domain/records/priced-item';
 import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
+import { findShortages } from '@/modules/checkout/domain/stock-shortages';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import {
   PAYMENT_GATEWAY_REGISTRY,
@@ -57,7 +62,7 @@ import { andThenAsync, err, ok, validateAll } from '@/shared/result';
 import { Result } from '@/shared/result.types';
 
 interface Valid {
-  quantity: number;
+  items: OrderItem[];
   email: string;
   phone: string;
   fullName: string;
@@ -90,7 +95,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   async execute(command: CreateTransactionCommand): Promise<Result<TransactionDetails, AppError>> {
     const { input, idempotencyKey } = command;
     const valid = validateAll({
-      quantity: parseQuantity(input.quantity),
+      items: parseItems(input.items),
       email: parseEmail(input.customer.email),
       phone: parseColombianPhone(input.customer.phone),
       fullName: parseFullName(input.customer.fullName),
@@ -102,7 +107,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
       last4: parseLast4(input.payment.last4),
     });
     return andThenAsync(this.renameFields(valid), (v) =>
-      this.place(input, idempotencyKey, v, fingerprint(input), true),
+      this.place(input, idempotencyKey, v, fingerprint({ ...input, items: v.items }), true),
     );
   }
 
@@ -134,14 +139,11 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   ): Promise<Result<TransactionDetails, AppError>> {
     const existing = await this.transactions.findByIdempotencyKey(key);
     if (existing) return this.replay(existing, hash);
-    const product = await this.products.findById(input.productId);
-    if (!product) return err(AppErrors.notFound('Product'));
-    const priced = priceItems({
-      items: [
-        { productId: product.id, quantity: valid.quantity, unitPriceInCents: product.priceInCents },
-      ],
-      city: valid.city,
-    });
+    const items = sortByProduct(valid.items);
+    const products = await this.products.findByIds(items.map((item) => item.productId));
+    const priceable = withPriceAndStock(items, products);
+    if (priceable.length < items.length) return err(AppErrors.notFound('Product'));
+    const priced = priceItems({ items: priceable, city: valid.city });
     const gateway = this.registry.active();
     const placed = await this.reserve(key, hash, valid, priced, gateway.provider);
     if (!placed.ok) {
@@ -171,10 +173,8 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     const now = this.clock.now();
     const { amounts } = priced;
     return this.unitOfWork.run(async (repos) => {
-      for (const item of priced.items) {
-        const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
-        if (!reserved) return err(AppErrors.outOfStock());
-      }
+      const reserved = await this.reserveAll(repos.inventory, priced.items);
+      if (!reserved.ok) return reserved;
       const customer = await repos.customers.upsert(
         { email: valid.email, fullName: valid.fullName, phone: valid.phone },
         now,
@@ -214,6 +214,23 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
       );
       return ok({ id, reference, amounts });
     });
+  }
+
+  private async reserveAll(
+    inventory: InventoryRepository,
+    items: readonly PricedItem[],
+  ): Promise<Result<void, AppError>> {
+    const locked = await inventory.lockProducts(items.map((item) => item.productId));
+    const stockById = new Map(locked.map((product) => [product.id, product.stock]));
+    const shortages = findShortages(items, stockById);
+    if (shortages.length > 0) return err(AppErrors.outOfStock(shortages));
+    for (const item of items) {
+      const reserved = await inventory.reserveStock(item.productId, item.quantity);
+      if (!reserved) {
+        throw new Error(`Stock reservation failed under lock for product ${item.productId}`);
+      }
+    }
+    return ok(undefined);
   }
 
   private async charge(

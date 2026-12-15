@@ -1,10 +1,9 @@
+import { QuotedItem } from '@/modules/checkout/application/ports/in/quoted-item';
 import { City } from '@/modules/checkout/domain/city.types';
 import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
-import { PricedItem } from '@/modules/checkout/domain/records/priced-item';
 
 export interface Quote extends OrderAmounts {
-  items: PricedItem[];
+  items: QuotedItem[];
   city: City;
   currency: 'COP';
-  available: number;
 }

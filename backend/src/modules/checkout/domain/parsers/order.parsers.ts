@@ -1,4 +1,5 @@
-import { MAX_QUANTITY } from '@/modules/checkout/domain/checkout.constants';
+import { MAX_ITEMS, MAX_QUANTITY } from '@/modules/checkout/domain/checkout.constants';
+import { OrderItem } from '@/modules/checkout/domain/records/order-item';
 import { err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
 
@@ -7,4 +8,22 @@ export function parseQuantity(raw: number): Result<number, string> {
     return err(`La cantidad debe ser de 1 a ${MAX_QUANTITY}`);
   }
   return ok(raw);
+}
+
+export function parseItems(raw: readonly OrderItem[]): Result<OrderItem[], string> {
+  if (raw.length < 1 || raw.length > MAX_ITEMS) {
+    return err(`La compra debe tener de 1 a ${MAX_ITEMS} obras`);
+  }
+  const items = raw.map((item) => ({
+    productId: item.productId.toLowerCase(),
+    quantity: item.quantity,
+  }));
+  if (new Set(items.map((item) => item.productId)).size < items.length) {
+    return err('Cada obra puede ir una sola vez');
+  }
+  for (const item of items) {
+    const quantity = parseQuantity(item.quantity);
+    if (!quantity.ok) return quantity;
+  }
+  return ok(items);
 }

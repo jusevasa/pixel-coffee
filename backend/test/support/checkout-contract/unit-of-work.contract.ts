@@ -36,9 +36,9 @@ export function describeUnitOfWorkContract(name: string, makeCheckout: MakeCheck
     it('a returned err rolls back everything done inside', async () => {
       const result = await run(async (repos) => {
         await repos.inventory.reserveStock(product.id, 1);
-        return err(AppErrors.outOfStock());
+        return err(AppErrors.outOfStock([]));
       });
-      expect(result).toEqual(err(AppErrors.outOfStock()));
+      expect(result).toEqual(err(AppErrors.outOfStock([])));
       expect(await readStock(handle.unitOfWork, product.id)).toBe(3);
     });
 

@@ -158,16 +158,17 @@ describe('FinalizeTransactionUseCase', () => {
     expect(stock()).toBe(0);
   });
 
-  it('late approval rolls back with OutOfStock when a reservation fails after the stock check', async () => {
+  it('late approval throws and rolls back when a reservation fails after the stock check', async () => {
     await run({ kind: 'expire' });
     const reserve = jest
       .spyOn(FakeInventoryRepository.prototype, 'reserveStock')
       .mockResolvedValue(false);
 
-    const result = await run(gateway('APPROVED'));
-    reserve.mockRestore();
+    const approving = run(gateway('APPROVED')).finally(() => reserve.mockRestore());
 
-    expect(result).toEqual(err(AppErrors.outOfStock()));
+    await expect(approving).rejects.toThrow(
+      `Stock reservation failed under lock for product ${product.id}`,
+    );
     expect(status()).toBe('EXPIRED');
     expect(stock()).toBe(7);
     expect(nextCopy()).toBe(4);
