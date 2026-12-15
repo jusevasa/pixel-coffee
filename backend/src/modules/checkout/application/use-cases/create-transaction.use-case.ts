@@ -174,7 +174,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     const { amounts } = priced;
     return this.unitOfWork.run(async (repos) => {
       const reserved = await this.reserveAll(repos.inventory, priced.items);
-      if (!reserved.ok) return reserved;
+      if (!reserved.ok) return this.unlessKeyTaken(repos.transactions, key, reserved.error);
       const customer = await repos.customers.upsert(
         { email: valid.email, fullName: valid.fullName, phone: valid.phone },
         now,
@@ -214,6 +214,16 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
       );
       return ok({ id, reference, amounts });
     });
+  }
+
+  private async unlessKeyTaken(
+    transactions: TransactionReader,
+    key: string,
+    error: AppError,
+  ): Promise<Result<never, AppError>> {
+    if (error.kind !== 'OutOfStock') return err(error);
+    const existing = await transactions.findByIdempotencyKey(key);
+    return err(existing ? AppErrors.conflict('DUPLICATE_IDEMPOTENCY_KEY') : error);
   }
 
   private async reserveAll(

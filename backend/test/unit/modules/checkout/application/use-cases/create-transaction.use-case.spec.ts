@@ -344,14 +344,7 @@ describe('CreateTransactionUseCase', () => {
     expect(stored).not.toContain(JWT);
   });
 
-  it('retries the idempotency lookup once after a duplicate key race', async () => {
-    build(RacingTransactions);
-    gateway.chargeResult = ok({
-      id: 'w',
-      reference: 'PC-000001-3F9A1C',
-      status: 'PENDING',
-      statusMessage: null,
-    });
+  async function insertOriginal(): Promise<void> {
     await unitOfWork.run(async (repos) => {
       const customer = await repos.customers.upsert(
         { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '3001234567' },
@@ -401,8 +394,44 @@ describe('CreateTransactionUseCase', () => {
       );
       return ok(undefined);
     });
+  }
+
+  it('retries the idempotency lookup once after a duplicate key race', async () => {
+    build(RacingTransactions);
+    gateway.chargeResult = ok({
+      id: 'w',
+      reference: 'PC-000001-3F9A1C',
+      status: 'PENDING',
+      statusMessage: null,
+    });
+    await insertOriginal();
     const result = await run();
     expect(result.ok && result.value.transaction.id).toBe('existing');
     expect(gateway.chargeCalls).toHaveLength(0);
+  });
+
+  describe('a same-key request that loses the last copy to its own original', () => {
+    beforeEach(async () => {
+      build(RacingTransactions);
+      const product = db.products.get('id-tinto-espacial');
+      if (product) db.products.set(product.id, { ...product, stock: 1 });
+      await insertOriginal();
+    });
+
+    it('with the same body returns the original transaction instead of OutOfStock', async () => {
+      const result = await run();
+      expect(result.ok && result.value.transaction.id).toBe('existing');
+      expect(gateway.chargeCalls).toHaveLength(0);
+      expect(stock()).toBe(0);
+    });
+
+    it('with another body answers IdempotencyConflict instead of OutOfStock', async () => {
+      const other = validInput();
+      other.customer.email = 'otra@correo.com';
+      const result = await run(other);
+      expect(result).toEqual(err(AppErrors.idempotencyConflict()));
+      expect(gateway.chargeCalls).toHaveLength(0);
+      expect(stock()).toBe(0);
+    });
   });
 });
