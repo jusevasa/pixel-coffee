@@ -1,4 +1,3 @@
-import type { GetterTree } from 'vuex';
 import { quoteKey } from '@/domain/checkout/quote-key';
 import { validateTerms } from '@/domain/checkout/terms';
 import type { DeliveryField } from '@/domain/delivery/delivery.types';
@@ -8,9 +7,18 @@ import type { CheckoutState } from '@/store/modules/checkout/state';
 import { STEP_GATES } from '@/store/modules/checkout/step-gates.map';
 import { pickVisible } from '@/store/modules/checkout/visible';
 import type { PayStep } from '@/store/types/pay-step';
-import type { RootState } from '@/store/types/root-state';
+import type { GetterHandlers } from '@/store/types/store-helpers';
 
-export const checkoutGetters: GetterTree<CheckoutState, RootState> = {
+export interface CheckoutGetters {
+  deliveryErrors: FieldErrors<DeliveryField>;
+  deliveryValid: boolean;
+  visibleDeliveryErrors: FieldErrors<DeliveryField>;
+  termsError: string | undefined;
+  quoteFresh: boolean;
+  canOpen: (step: PayStep) => boolean;
+}
+
+export const checkoutGetters: GetterHandlers<CheckoutState, CheckoutGetters> = {
   deliveryErrors: (state, _getters, rootState) =>
     validateDelivery(
       state.delivery,
@@ -30,5 +38,5 @@ export const checkoutGetters: GetterTree<CheckoutState, RootState> = {
   quoteFresh: (state, _getters, _rootState, rootGetters) =>
     state.quote !== null &&
     state.quotedFor === quoteKey(rootGetters['cart/orderItems'], state.delivery.cityCode),
-  canOpen: (state, _getters, rootState) => (step: PayStep) => STEP_GATES[step](state, rootState),
+  canOpen: (state, _getters, rootState) => (step) => STEP_GATES[step](state, rootState),
 };

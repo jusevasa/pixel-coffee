@@ -1,18 +1,45 @@
-import type { ActionTree } from 'vuex';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { RequestOptions } from '@/services/api/request-options.types';
+import type { TransactionView } from '@/services/types/transaction-view';
 import { discardCard, retryWithNewCard, tokenizeCard } from '@/store/modules/payment/card-flow';
+import type { PaymentGetters } from '@/store/modules/payment/getters';
 import { isNotFound } from '@/store/modules/payment/is-not-found';
+import type { PaymentMutations } from '@/store/modules/payment/mutations';
 import { pay, replayUntilSettled } from '@/store/modules/payment/pay-flow';
 import { createPoller } from '@/store/modules/payment/polling';
 import type { PaymentState } from '@/store/modules/payment/state';
 import { applyView, markMissing } from '@/store/modules/payment/transaction-view';
-import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
+import type { ActionHandlers, ModuleContext } from '@/store/types/store-helpers';
 
-export function createPaymentActions(deps: StoreDeps): ActionTree<PaymentState, RootState> {
+export type LoadTransactionPayload = { id: string } & RequestOptions;
+
+export interface PaymentActions {
+  ensureIdempotencyKey: () => void;
+  loadAcceptanceLinks: () => Promise<void>;
+  tokenizeCard: () => Promise<boolean>;
+  discardCard: () => Promise<boolean>;
+  pay: () => Promise<string | null>;
+  replayUntilSettled: () => Promise<string | null>;
+  loadTransaction: (payload: LoadTransactionPayload) => Promise<TransactionView | null>;
+  pollTransaction: (id: string) => Promise<void>;
+  stopPolling: () => void;
+  retryWithNewCard: () => Promise<boolean>;
+  reset: () => Promise<void>;
+}
+
+export type PaymentContext = ModuleContext<
+  PaymentState,
+  PaymentMutations,
+  PaymentActions,
+  PaymentGetters
+>;
+
+export function createPaymentActions(
+  deps: StoreDeps,
+): ActionHandlers<PaymentContext, PaymentActions> {
   const poller = createPoller(deps);
 
   return {
@@ -35,7 +62,7 @@ export function createPaymentActions(deps: StoreDeps): ActionTree<PaymentState, 
     discardCard,
     pay: (ctx) => pay(ctx, deps),
     replayUntilSettled: (ctx) => replayUntilSettled(ctx, deps),
-    async loadTransaction(ctx, payload: { id: string } & RequestOptions) {
+    async loadTransaction(ctx, payload) {
       const { id, signal } = payload;
       const mine = poller.current();
       try {
@@ -57,7 +84,7 @@ export function createPaymentActions(deps: StoreDeps): ActionTree<PaymentState, 
         return null;
       }
     },
-    pollTransaction: (ctx, id: string) => poller.run(ctx, id),
+    pollTransaction: (ctx, id) => poller.run(ctx, id),
     stopPolling({ state, commit }) {
       poller.stop();
       if (state.polling === 'polling') commit('SET_POLLING', 'idle');

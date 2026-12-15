@@ -5,6 +5,7 @@ import type { OrderItemInput } from '@/services/types/order-item';
 import type { AddResult } from '@/store/modules/cart/add-result';
 import type { CartItem } from '@/store/modules/cart/state';
 import type { AppActions, AppGetters, AppMutations } from '@/store/types/app-store';
+import type { PayStep } from '@/store/types/pay-step';
 import type { DispatchResult } from '@/store/types/store-helpers';
 
 describe('app store contracts', () => {
@@ -19,5 +20,13 @@ describe('app store contracts', () => {
     expectTypeOf<Parameters<AppActions['catalog/fetchProducts']>>().toEqualTypeOf<
       [options?: RequestOptions]
     >();
+  });
+
+  it('types checkout, card and payment contracts', () => {
+    expectTypeOf<AppGetters['checkout/card/hasSecrets']>().toEqualTypeOf<boolean>();
+    expectTypeOf<AppGetters['payment/canPay']>().toEqualTypeOf<boolean>();
+    expectTypeOf<Parameters<AppActions['payment/reset']>>().toEqualTypeOf<[]>();
+    expectTypeOf<Parameters<AppActions['checkout/editStep']>>().toEqualTypeOf<[payload: PayStep]>();
+    expectTypeOf<'checkout/hasSecrets'>().not.toMatchTypeOf<keyof AppGetters>();
   });
 });

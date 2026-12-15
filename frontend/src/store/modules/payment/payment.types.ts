@@ -1,5 +1,3 @@
-import type { ActionContext } from 'vuex';
-import type { PaymentState } from '@/store/modules/payment/state';
-import type { RootState } from '@/store/types/root-state';
+import type { PaymentContext } from '@/store/modules/payment/actions';
 
-export type PaymentCtx = ActionContext<PaymentState, RootState>;
+export type PaymentCtx = PaymentContext;

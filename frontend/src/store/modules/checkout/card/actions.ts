@@ -1,15 +1,25 @@
-import type { ActionTree } from 'vuex';
 import type { CardField, CardInput } from '@/domain/card/card.types';
+import type { CardGetters } from '@/store/modules/checkout/card/getters';
+import type { CardMutations } from '@/store/modules/checkout/card/mutations';
 import type { CardState } from '@/store/modules/checkout/card/state';
-import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
+import type { ActionHandlers, ModuleContext } from '@/store/types/store-helpers';
 
-export function createCardActions(_deps: StoreDeps): ActionTree<CardState, RootState> {
+export interface CardActions {
+  update: (patch: Partial<CardInput>) => void;
+  touch: (field: CardField) => void;
+  submit: () => boolean;
+  clear: () => void;
+}
+
+export type CardContext = ModuleContext<CardState, CardMutations, CardActions, CardGetters>;
+
+export function createCardActions(_deps: StoreDeps): ActionHandlers<CardContext, CardActions> {
   return {
-    update({ commit }, patch: Partial<CardInput>) {
+    update({ commit }, patch) {
       commit('PATCH', patch);
     },
-    touch({ commit }, field: CardField) {
+    touch({ commit }, field) {
       commit('TOUCH', field);
     },
     submit({ commit, getters }) {

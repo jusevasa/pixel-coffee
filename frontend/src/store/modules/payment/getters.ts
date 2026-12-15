@@ -1,9 +1,14 @@
-import type { GetterTree } from 'vuex';
 import { isFinalStatus } from '@/domain/order/order-status';
 import type { PaymentState } from '@/store/modules/payment/state';
-import type { RootState } from '@/store/types/root-state';
+import type { GetterHandlers } from '@/store/types/store-helpers';
 
-export const paymentGetters: GetterTree<PaymentState, RootState> = {
+export interface PaymentGetters {
+  isFinal: boolean;
+  canPay: boolean;
+  canReplay: boolean;
+}
+
+export const paymentGetters: GetterHandlers<PaymentState, PaymentGetters> = {
   isFinal: (state) => isFinalStatus(state.status),
   canPay: (state, _getters, rootState, rootGetters) =>
     Boolean(

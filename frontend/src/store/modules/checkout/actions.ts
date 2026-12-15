@@ -1,4 +1,3 @@
-import type { ActionTree } from 'vuex';
 import { quoteKey } from '@/domain/checkout/quote-key';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
@@ -7,11 +6,35 @@ import { describeFailure } from '@/services/errors/describe-failure';
 import type { OrderItemInput } from '@/services/types/order-item';
 import type { CheckoutCtx } from '@/store/modules/checkout/checkout.types';
 import { EDIT_STEP } from '@/store/modules/checkout/edit-step.map';
+import type { CheckoutGetters } from '@/store/modules/checkout/getters';
+import type { CheckoutMutations } from '@/store/modules/checkout/mutations';
 import type { CheckoutState } from '@/store/modules/checkout/state';
 import { purchaseBusy } from '@/store/resume/purchase-busy';
 import type { PayStep } from '@/store/types/pay-step';
-import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
+import type { ActionHandlers, ModuleContext } from '@/store/types/store-helpers';
+
+export interface CheckoutActions {
+  openStep: (step: PayStep) => boolean | Promise<boolean>;
+  updateDelivery: (patch: Partial<DeliveryInput>) => Promise<void>;
+  touchDelivery: (field: DeliveryField) => void;
+  setTerms: (value: boolean) => void;
+  touchTerms: () => void;
+  clearCartEmptied: () => void;
+  completeDelivery: () => Promise<boolean>;
+  requestQuote: () => Promise<void>;
+  reviewOrder: () => Promise<boolean>;
+  enterReview: () => Promise<boolean>;
+  editStep: (payload: PayStep) => Promise<boolean>;
+  resetFlow: () => Promise<boolean>;
+}
+
+export type CheckoutContext = ModuleContext<
+  CheckoutState,
+  CheckoutMutations,
+  CheckoutActions,
+  CheckoutGetters
+>;
 
 const QUOTE_RETRIES = 1;
 
@@ -23,7 +46,9 @@ function furthestOpenStep(ctx: CheckoutCtx): PayStep {
   return ctx.getters.canOpen('card') ? 'card' : 'delivery';
 }
 
-export function createCheckoutActions(deps: StoreDeps): ActionTree<CheckoutState, RootState> {
+export function createCheckoutActions(
+  deps: StoreDeps,
+): ActionHandlers<CheckoutContext, CheckoutActions> {
   let quoteRun = 0;
 
   async function absorbShortages(ctx: CheckoutCtx, error: ApiError): Promise<void> {
@@ -128,23 +153,23 @@ export function createCheckoutActions(deps: StoreDeps): ActionTree<CheckoutState
   }
 
   return {
-    openStep(ctx, step: PayStep): boolean | Promise<boolean> {
+    openStep(ctx, step) {
       if (!ctx.getters.canOpen(step)) return false;
       if (step === 'review') return enterReview(ctx);
       ctx.commit('SET_STEP', step);
       return true;
     },
-    async updateDelivery(ctx, patch: Partial<DeliveryInput>) {
+    async updateDelivery(ctx, patch) {
       if (ctx.rootState.payment.payAttempted) return;
       const cityChanged =
         patch.cityCode !== undefined && patch.cityCode !== ctx.state.delivery.cityCode;
       ctx.commit('PATCH_DELIVERY', patch);
       if (cityChanged) await requestQuote(ctx);
     },
-    touchDelivery({ commit }, field: DeliveryField) {
+    touchDelivery({ commit }, field) {
       commit('TOUCH_DELIVERY', field);
     },
-    setTerms({ commit }, value: boolean) {
+    setTerms({ commit }, value) {
       commit('SET_TERMS', value);
     },
     touchTerms({ commit }) {
@@ -157,7 +182,7 @@ export function createCheckoutActions(deps: StoreDeps): ActionTree<CheckoutState
     requestQuote,
     reviewOrder,
     enterReview,
-    editStep: (ctx, step: PayStep) => EDIT_STEP[step](ctx),
+    editStep: (ctx, step) => EDIT_STEP[step](ctx),
     resetFlow,
   };
 }
