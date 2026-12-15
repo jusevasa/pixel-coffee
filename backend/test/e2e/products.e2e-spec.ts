@@ -91,6 +91,7 @@ describe('products', () => {
     ['maxPriceInCents=abc', 'maxPriceInCents'],
     ['maxPriceInCents=0', 'maxPriceInCents'],
     ['maxPriceInCents=12.5', 'maxPriceInCents'],
+    ['maxPriceInCents=99999999999999999999', 'maxPriceInCents'],
     [`q=${'a'.repeat(61)}`, 'q'],
     ['color=rojo', 'color'],
   ])('GET /api/v1/products?%s returns 400 VALIDATION_ERROR', async (query, field) => {

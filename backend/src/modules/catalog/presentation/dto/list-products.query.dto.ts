@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { MAX_SEARCH_LENGTH } from '@/modules/catalog/domain/catalog.constants';
 import {
   PRODUCT_AVAILABILITIES,
@@ -24,10 +24,11 @@ export class ListProductsQueryDto {
   @IsIn(PRODUCT_AVAILABILITIES)
   availability?: ProductAvailability;
 
-  @ApiPropertyOptional({ example: 7000000, minimum: 1 })
+  @ApiPropertyOptional({ example: 7000000, minimum: 1, maximum: Number.MAX_SAFE_INTEGER })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   maxPriceInCents?: number;
 }
