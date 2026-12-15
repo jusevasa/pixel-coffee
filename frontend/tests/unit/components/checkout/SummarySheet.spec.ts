@@ -131,8 +131,24 @@ describe('SummarySheet', () => {
     const button = wrapper.get('[data-testid="summary-pay"]');
     expect(button.text()).toBe('Procesando…');
     expect(button.attributes('disabled')).toBeDefined();
+    expect(button.attributes('aria-busy')).toBe('true');
     release(aTransactionView());
     await flushPromises();
+  });
+
+  it('never dispatches pay while the payment is already busy', async () => {
+    const { store } = await summaryStore();
+    const { wrapper } = await renderWithStore(SummarySheet, { store });
+    store.commit('payment/SET_BUSY', 'paying');
+    await flushPromises();
+    const spy = vi.spyOn(store, 'dispatch');
+    const button = wrapper.get('[data-testid="summary-pay"]');
+    expect(button.attributes('disabled')).toBeDefined();
+    expect(button.attributes('aria-busy')).toBe('true');
+    expect(button.text()).toBe('Procesando…');
+    await button.trigger('click');
+    await flushPromises();
+    expect(spy).not.toHaveBeenCalledWith('payment/pay');
   });
 
   it('disables Editar datos while paying', async () => {

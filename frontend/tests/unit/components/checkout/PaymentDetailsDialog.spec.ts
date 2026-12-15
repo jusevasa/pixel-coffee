@@ -168,6 +168,7 @@ describe('PaymentDetailsDialog', () => {
     await flushPromises();
     const busy = button('Validando tarjeta…');
     expect(busy?.disabled).toBe(true);
+    expect(busy?.getAttribute('aria-busy')).toBe('true');
     expect(button('Ver resumen')).toBeUndefined();
   });
 

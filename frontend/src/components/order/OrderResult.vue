@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { approvalNotice, copiesLabel } from '@/domain/order/copies';
 import { orderView } from '@/domain/order/order-view';
-import { ORDER_VIEW_COPY } from '@/domain/order/order-view.map';
+import { DECLINED_REASON, ORDER_VIEW_COPY } from '@/domain/order/order-view.map';
 import { useAppStore } from '@/store';
 
 const props = defineProps<{ orderId: string }>();
@@ -53,8 +53,8 @@ const cardLine = computed(() => {
   return card ? `${card.brand} •••• ${card.last4}` : '';
 });
 
-const declinedReason = computed(
-  () => transaction.value?.statusMessage || 'Tu banco no aprobó la transacción',
+const declinedReason = computed(() =>
+  status.value === 'VOIDED' ? DECLINED_REASON.VOIDED : DECLINED_REASON.DECLINED,
 );
 const statusLabel = computed(() => (status.value === 'VOIDED' ? 'Anulada' : 'Declinada'));
 
