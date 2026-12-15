@@ -39,7 +39,7 @@ describe('QuoteTransactionUseCase', () => {
     });
   });
 
-  it('quote for two works returns each quoted item and charges the fees once', async () => {
+  it('quote for two works returns each quoted item in productId order and charges the fees once', async () => {
     const result = await useCase.execute({
       items: [
         { productId: idOf('tinto-espacial'), quantity: 2 },
@@ -51,18 +51,18 @@ describe('QuoteTransactionUseCase', () => {
       ok({
         items: [
           {
-            productId: idOf('tinto-espacial'),
-            quantity: 2,
-            unitPriceInCents: 9000000,
-            subtotalInCents: 18000000,
-            available: 7,
-          },
-          {
             productId: idOf('moka-cohete'),
             quantity: 1,
             unitPriceInCents: 8500000,
             subtotalInCents: 8500000,
             available: 12,
+          },
+          {
+            productId: idOf('tinto-espacial'),
+            quantity: 2,
+            unitPriceInCents: 9000000,
+            subtotalInCents: 18000000,
+            available: 7,
           },
         ],
         city: { code: 'MDE', name: 'Medellín', deliveryFeeInCents: 1400000 },

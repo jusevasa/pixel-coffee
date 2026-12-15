@@ -10,13 +10,17 @@ export function sortByProduct<T extends { productId: string }>(items: readonly T
   return [...items].sort((a, b) => compareIds(a.productId, b.productId));
 }
 
-export function withUnitPrices(
+export function withPriceAndStock(
   items: readonly OrderItem[],
   products: readonly ProductRecord[],
-): (OrderItem & { unitPriceInCents: number })[] {
+): (OrderItem & { unitPriceInCents: number; available: number })[] {
   return items.flatMap((item) =>
     products
       .filter((product) => product.id === item.productId)
-      .map((product) => ({ ...item, unitPriceInCents: product.priceInCents })),
+      .map((product) => ({
+        ...item,
+        unitPriceInCents: product.priceInCents,
+        available: product.stock,
+      })),
   );
 }

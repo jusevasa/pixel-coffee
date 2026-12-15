@@ -7,7 +7,7 @@ import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { City } from '@/modules/checkout/domain/city.types';
-import { sortByProduct, withUnitPrices } from '@/modules/checkout/domain/order-items';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
 import { priceItems } from '@/modules/checkout/domain/pricing';
@@ -32,18 +32,15 @@ export class QuoteTransactionUseCase implements QuoteTransactionPort {
 
   private async quote(items: OrderItem[], city: City): Promise<Result<Quote, AppError>> {
     const products = await this.products.findByIds(items.map((item) => item.productId));
-    const priceable = withUnitPrices(items, products);
-    if (priceable.length < items.length) return err(AppErrors.notFound('Product'));
-    const stockById = new Map(products.map((product) => [product.id, product.stock]));
-    const shortages = findShortages(sortByProduct(items), stockById);
+    const lines = withPriceAndStock(sortByProduct(items), products);
+    if (lines.length < items.length) return err(AppErrors.notFound('Product'));
+    const stockById = new Map(lines.map((line) => [line.productId, line.available]));
+    const shortages = findShortages(lines, stockById);
     if (shortages.length > 0) return err(AppErrors.outOfStock(shortages));
-    const priced = priceItems({ items: priceable, city });
+    const priced = priceItems({ items: lines, city });
     return ok({
       ...priced.amounts,
-      items: priced.items.map((item) => ({
-        ...item,
-        available: stockById.get(item.productId) ?? 0,
-      })),
+      items: priced.items.map((item, index) => ({ ...item, available: lines[index].available })),
       city,
       currency: 'COP',
     });

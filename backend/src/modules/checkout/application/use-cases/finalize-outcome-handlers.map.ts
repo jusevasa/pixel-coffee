@@ -51,21 +51,13 @@ async function sendToReview({
   return ok(undefined);
 }
 
-async function reserveAll(
-  { repos }: FinalizeContext,
-  lines: readonly ItemLine[],
-): Promise<Result<void, AppError>> {
-  for (const { item, product } of lines) {
+async function reserveAll({ repos }: FinalizeContext, lines: readonly ItemLine[]): Promise<void> {
+  for (const { item } of lines) {
     const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
     if (!reserved) {
-      return err(
-        AppErrors.outOfStock([
-          { productId: item.productId, requested: item.quantity, available: product.stock },
-        ]),
-      );
+      throw new Error(`Stock reservation failed under lock for product ${item.productId}`);
     }
   }
-  return ok(undefined);
 }
 
 async function assignAll(
@@ -99,8 +91,7 @@ async function approve(
   if (!updated) return ok(undefined);
   if (current.status === 'EXPIRED') {
     if (lines.some(({ item, product }) => product.stock < item.quantity)) return sendToReview(ctx);
-    const reserved = await reserveAll(ctx, lines);
-    if (!reserved.ok) return reserved;
+    await reserveAll(ctx, lines);
   }
   return assignAll(ctx, lines);
 }

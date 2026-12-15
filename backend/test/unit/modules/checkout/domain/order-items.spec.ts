@@ -1,5 +1,5 @@
 import { buildProduct } from '@test/support/product.factory';
-import { sortByProduct, withUnitPrices } from '@/modules/checkout/domain/order-items';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 
 describe('sortByProduct', () => {
   const items = [
@@ -24,18 +24,18 @@ describe('sortByProduct', () => {
   });
 });
 
-describe('withUnitPrices', () => {
-  const tinto = buildProduct({ id: 'tinto', priceInCents: 9000000 });
-  const moka = buildProduct({ id: 'moka', priceInCents: 8500000 });
+describe('withPriceAndStock', () => {
+  const tinto = buildProduct({ id: 'tinto', priceInCents: 9000000, stock: 7 });
+  const moka = buildProduct({ id: 'moka', priceInCents: 8500000, stock: 12 });
 
-  it('adds the unit price of each work and keeps the order of the items', () => {
+  it('adds the unit price and the stock of each work and keeps the order of the items', () => {
     const items = [
       { productId: 'tinto', quantity: 2 },
       { productId: 'moka', quantity: 1 },
     ];
-    expect(withUnitPrices(items, [moka, tinto])).toEqual([
-      { productId: 'tinto', quantity: 2, unitPriceInCents: 9000000 },
-      { productId: 'moka', quantity: 1, unitPriceInCents: 8500000 },
+    expect(withPriceAndStock(items, [moka, tinto])).toEqual([
+      { productId: 'tinto', quantity: 2, unitPriceInCents: 9000000, available: 7 },
+      { productId: 'moka', quantity: 1, unitPriceInCents: 8500000, available: 12 },
     ]);
   });
 
@@ -44,8 +44,8 @@ describe('withUnitPrices', () => {
       { productId: 'tinto', quantity: 1 },
       { productId: 'gone', quantity: 1 },
     ];
-    expect(withUnitPrices(items, [tinto])).toEqual([
-      { productId: 'tinto', quantity: 1, unitPriceInCents: 9000000 },
+    expect(withPriceAndStock(items, [tinto])).toEqual([
+      { productId: 'tinto', quantity: 1, unitPriceInCents: 9000000, available: 7 },
     ]);
   });
 });

@@ -77,25 +77,27 @@ function inputFor(buyer: number, productIds: string[]): CreateTransactionInput {
 }
 
 describe('Concurrent reservations over Postgres', () => {
-  let app: DataSource;
-  let owner: DataSource;
+  let app: DataSource | undefined;
+  let owner: DataSource | undefined;
   let low: ProductRecord;
   let high: ProductRecord;
   let useCase: CreateTransactionUseCase;
 
-  async function start(lowStock: number, highStock: number): Promise<void> {
+  async function start(lowStock: number, highStock: number): Promise<DataSource> {
     await resetTestDb();
-    owner = await ownerTestDataSource();
+    const db = await ownerTestDataSource();
+    owner = db;
     const [lowId, highId] = [randomUUID(), randomUUID()].sort();
     low = buildProduct({ id: lowId, stock: lowStock, nextCopyNumber: 11 - lowStock });
     high = buildProduct({ id: highId, stock: highStock, nextCopyNumber: 11 - highStock });
-    await insertProducts(owner.manager, [high, low]);
-    app = await appDataSource(CHECKOUT_ENTITIES);
-    const reader = new TypeOrmTransactionRepository(app.manager);
-    const unitOfWork = new TypeOrmUnitOfWork(app);
+    await insertProducts(db.manager, [high, low]);
+    const connection = await appDataSource(CHECKOUT_ENTITIES);
+    app = connection;
+    const reader = new TypeOrmTransactionRepository(connection.manager);
+    const unitOfWork = new TypeOrmUnitOfWork(connection);
     const clock = new FixedClock('2026-12-14T15:00:00Z');
     useCase = new CreateTransactionUseCase(
-      new TypeOrmProductRepository(app.getRepository(ProductOrmEntity)),
+      new TypeOrmProductRepository(connection.getRepository(ProductOrmEntity)),
       new FakePaymentGatewayRegistry([new FakePaymentGateway()]),
       reader,
       new MeetingUnitOfWork(unitOfWork, meetingPoint(BUYERS)),
@@ -103,6 +105,7 @@ describe('Concurrent reservations over Postgres', () => {
       clock,
       cryptoIdGenerator,
     );
+    return db;
   }
 
   const buyInOppositeOrders = () =>
@@ -111,26 +114,25 @@ describe('Concurrent reservations over Postgres', () => {
       useCase.execute({ input: inputFor(2, [high.id, low.id]), idempotencyKey: randomUUID() }),
     ]);
 
-  const stocks = async () =>
+  const stocks = async (db: DataSource) =>
     (
-      await owner.query<{ id: string; stock: number }[]>(
-        'SELECT id, stock FROM products ORDER BY id',
-      )
+      await db.query<{ id: string; stock: number }[]>('SELECT id, stock FROM products ORDER BY id')
     ).map((row) => row.stock);
 
-  const transactionCount = async () =>
+  const transactionCount = async (db: DataSource) =>
     Number(
-      (await owner.query<{ count: string }[]>('SELECT count(*) AS count FROM transactions'))[0]
-        .count,
+      (await db.query<{ count: string }[]>('SELECT count(*) AS count FROM transactions'))[0].count,
     );
 
   afterEach(async () => {
-    await app.destroy();
-    await owner.destroy();
+    await app?.destroy();
+    await owner?.destroy();
+    app = undefined;
+    owner = undefined;
   });
 
   it('two buyers of the last copies in opposite orders: one gets both, the other every shortage', async () => {
-    await start(1, 1);
+    const db = await start(1, 1);
 
     const results = await buyInOppositeOrders();
 
@@ -146,12 +148,12 @@ describe('Concurrent reservations over Postgres', () => {
         ]),
       ),
     ]);
-    expect(await stocks()).toEqual([0, 0]);
-    expect(await transactionCount()).toBe(1);
+    expect(await stocks(db)).toEqual([0, 0]);
+    expect(await transactionCount(db)).toBe(1);
   });
 
   it('the buyer who loses one last copy reserves nothing, not even the work still in stock', async () => {
-    await start(1, 2);
+    const db = await start(1, 2);
 
     const results = await buyInOppositeOrders();
 
@@ -159,7 +161,7 @@ describe('Concurrent reservations over Postgres', () => {
     expect(losers).toEqual([
       err(AppErrors.outOfStock([{ productId: low.id, requested: 1, available: 0 }])),
     ]);
-    expect(await stocks()).toEqual([0, 1]);
-    expect(await transactionCount()).toBe(1);
+    expect(await stocks(db)).toEqual([0, 1]);
+    expect(await transactionCount(db)).toBe(1);
   });
 });

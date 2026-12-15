@@ -224,16 +224,27 @@ describe('CreateTransactionUseCase', () => {
     expect(lockedIds).toEqual([['id-chiva-cafetera', 'id-moka-cohete', 'id-tinto-espacial']]);
   });
 
-  it('create rolls back with OutOfStock when a reservation fails under the lock', async () => {
+  it('create throws and rolls back every reservation when a reserve fails under the lock', async () => {
+    const realReserve = FakeInventoryRepository.prototype.reserveStock;
     const reserve = jest
       .spyOn(FakeInventoryRepository.prototype, 'reserveStock')
-      .mockResolvedValue(false);
-    const result = await run();
-    reserve.mockRestore();
-    expect(result).toEqual(
-      err(AppErrors.outOfStock([{ productId: 'id-tinto-espacial', requested: 1, available: 7 }])),
+      .mockImplementationOnce(function (this: FakeInventoryRepository, productId, quantity) {
+        return realReserve.call(this, productId, quantity);
+      })
+      .mockResolvedValueOnce(false);
+    let reservedIds: string[] = [];
+    const placing = run(withItems(['tinto-espacial', 1], ['moka-cohete', 2])).finally(() => {
+      reservedIds = reserve.mock.calls.map(([productId]) => productId);
+      reserve.mockRestore();
+    });
+    await expect(placing).rejects.toThrow(
+      'Stock reservation failed under lock for product id-tinto-espacial',
     );
+    expect(reservedIds).toEqual(['id-moka-cohete', 'id-tinto-espacial']);
+    expect(stock('moka-cohete')).toBe(12);
+    expect(stock('tinto-espacial')).toBe(7);
     expect(db.transactions.size).toBe(0);
+    expect(db.items.size).toBe(0);
     expect(gateway.chargeCalls).toHaveLength(0);
   });
 
@@ -242,6 +253,19 @@ describe('CreateTransactionUseCase', () => {
     const second = await run(withItems(['moka-cohete', 2], ['tinto-espacial', 1]));
     expect(first.ok && second.ok && second.value.transaction.id).toBe(
       first.ok ? first.value.transaction.id : '',
+    );
+    expect(gateway.chargeCalls).toHaveLength(1);
+    expect(stock('tinto-espacial')).toBe(6);
+    expect(stock('moka-cohete')).toBe(10);
+  });
+
+  it('a replay with the same key and a productId in another case returns the existing transaction', async () => {
+    const first = await run(withItems(['tinto-espacial', 1], ['moka-cohete', 2]));
+    const shouted = withItems(['tinto-espacial', 1], ['moka-cohete', 2]);
+    shouted.items[0].productId = shouted.items[0].productId.toUpperCase();
+    const second = await run(shouted);
+    expect(second.ok && second.value.transaction.id).toBe(
+      first.ok ? first.value.transaction.id : 'first failed',
     );
     expect(gateway.chargeCalls).toHaveLength(1);
     expect(stock('tinto-espacial')).toBe(6);

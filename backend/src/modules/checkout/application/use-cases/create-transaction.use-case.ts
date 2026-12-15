@@ -24,7 +24,7 @@ import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { RESERVATION_MINUTES } from '@/modules/checkout/domain/checkout.constants';
 import { City } from '@/modules/checkout/domain/city.types';
 import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
-import { sortByProduct, withUnitPrices } from '@/modules/checkout/domain/order-items';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import {
   parseColombianPhone,
   parseEmail,
@@ -107,7 +107,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
       last4: parseLast4(input.payment.last4),
     });
     return andThenAsync(this.renameFields(valid), (v) =>
-      this.place(input, idempotencyKey, v, fingerprint(input), true),
+      this.place(input, idempotencyKey, v, fingerprint({ ...input, items: v.items }), true),
     );
   }
 
@@ -141,7 +141,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     if (existing) return this.replay(existing, hash);
     const items = sortByProduct(valid.items);
     const products = await this.products.findByIds(items.map((item) => item.productId));
-    const priceable = withUnitPrices(items, products);
+    const priceable = withPriceAndStock(items, products);
     if (priceable.length < items.length) return err(AppErrors.notFound('Product'));
     const priced = priceItems({ items: priceable, city: valid.city });
     const gateway = this.registry.active();
@@ -227,12 +227,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     for (const item of items) {
       const reserved = await inventory.reserveStock(item.productId, item.quantity);
       if (!reserved) {
-        const available = stockById.get(item.productId) ?? 0;
-        return err(
-          AppErrors.outOfStock([
-            { productId: item.productId, requested: item.quantity, available },
-          ]),
-        );
+        throw new Error(`Stock reservation failed under lock for product ${item.productId}`);
       }
     }
     return ok(undefined);
