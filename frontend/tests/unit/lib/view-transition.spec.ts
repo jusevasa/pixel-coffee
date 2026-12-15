@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import {
   browserViewTransitionEnv,
@@ -32,6 +32,7 @@ function recordingEnv(router: Router, overrides: Partial<ViewTransitionEnv> = {}
   const env: ViewTransitionEnv = {
     startViewTransition,
     prefersReducedMotion: () => false,
+    animatedByBrowser: () => false,
     ...overrides,
   };
   return { env, seen, startViewTransition };
@@ -90,6 +91,7 @@ describe('installObraTransitions', () => {
     const skipped = new Error('skipped');
     const env: ViewTransitionEnv = {
       prefersReducedMotion: () => false,
+      animatedByBrowser: () => false,
       startViewTransition: (update) => {
         void update();
         return { ready: Promise.reject(skipped), finished: Promise.reject(skipped) };
@@ -120,6 +122,7 @@ describe('installObraTransitions', () => {
     const releases: Array<() => void> = [];
     const env: ViewTransitionEnv = {
       prefersReducedMotion: () => false,
+      animatedByBrowser: () => false,
       startViewTransition: (update) => {
         const held = update().then(() => new Promise<void>((resolve) => releases.push(resolve)));
         return { ready: Promise.resolve(), finished: held };
@@ -139,9 +142,111 @@ describe('installObraTransitions', () => {
   });
 });
 
+describe('browser-animated navigations', () => {
+  it('skips the transition when the browser already animated the navigation', async () => {
+    const router = makeRouter();
+    const { env, startViewTransition } = recordingEnv(router, { animatedByBrowser: () => true });
+    installObraTransitions(router, env);
+    await router.push('/');
+    await router.push('/obras/tinto-espacial');
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe('product');
+  });
+
+  it('still transitions when the browser did not animate it', async () => {
+    const router = makeRouter();
+    const { env, startViewTransition } = recordingEnv(router, { animatedByBrowser: () => false });
+    installObraTransitions(router, env);
+    await router.push('/');
+    await router.push('/obras/tinto-espacial');
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+
+  it('consumes the flag so a following navigation transitions', async () => {
+    const router = makeRouter();
+    let animated = false;
+    const { env, startViewTransition } = recordingEnv(router, {
+      animatedByBrowser: () => {
+        const current = animated;
+        animated = false;
+        return current;
+      },
+    });
+    installObraTransitions(router, env);
+    await router.push('/');
+    animated = true;
+    await router.push('/obras/tinto-espacial');
+    expect(startViewTransition).not.toHaveBeenCalled();
+    await router.push('/');
+    await Promise.resolve();
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets the flag after a navigation cancelled before the transition', async () => {
+    const router = makeRouter();
+    await router.push('/');
+    let animated = false;
+    const animatedByBrowser = vi.fn(() => {
+      const current = animated;
+      animated = false;
+      return current;
+    });
+    const { env, startViewTransition } = recordingEnv(router, { animatedByBrowser });
+    installObraTransitions(router, env);
+    const cancel = router.beforeEach((to) => to.name !== 'pay');
+    animated = true;
+    await router.push('/pago');
+    cancel();
+    await router.push('/obras/tinto-espacial');
+    await Promise.resolve();
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('browserViewTransitionEnv', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  function popstate(init: object = {}) {
+    const event = new PopStateEvent('popstate');
+    Object.defineProperty(event, 'hasUAVisualTransition', { value: true, ...init });
+    return event;
+  }
+
+  it('reports the popstate animated by the browser once, then false', () => {
+    const env = browserViewTransitionEnv();
+    window.dispatchEvent(popstate());
+    expect(env.animatedByBrowser()).toBe(true);
+    expect(env.animatedByBrowser()).toBe(false);
+  });
+
+  it('reports false when the browser did not animate or lacks the property', () => {
+    const env = browserViewTransitionEnv();
+    window.dispatchEvent(popstate({ value: false }));
+    expect(env.animatedByBrowser()).toBe(false);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(env.animatedByBrowser()).toBe(false);
+  });
+
+  it('binds startViewTransition when the browser has it', () => {
+    const startViewTransition = vi.fn().mockReturnValue({});
+    vi.stubGlobal('document', Object.assign(Object.create(document), { startViewTransition }));
+    try {
+      const env = browserViewTransitionEnv();
+      const update = async () => {};
+      env.startViewTransition?.(update);
+      expect(startViewTransition).toHaveBeenCalledWith(update);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads the reduced motion preference from matchMedia', () => {
+    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    vi.stubGlobal('matchMedia', matchMedia);
+    try {
+      expect(browserViewTransitionEnv().prefersReducedMotion()).toBe(true);
+      expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('has no startViewTransition in jsdom and reports reduced motion as false', () => {
