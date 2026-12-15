@@ -6,6 +6,7 @@ import CartButton from './CartButton.vue';
 import HeaderSearch from './HeaderSearch.vue';
 import PixelLogo from './PixelLogo.vue';
 import PromoTicker from './PromoTicker.vue';
+import { PAGE_WIDTH_CLASS } from './page-width.constants';
 
 const store = useAppStore();
 const copies = computed(() => store.getters['cart/totalCopies'] as number);
@@ -18,7 +19,7 @@ function openCart() {
 <template>
   <PromoTicker />
   <header class="border-b-2 border-border bg-cream">
-    <div class="relative mx-auto flex max-w-240 items-center gap-3 px-4 py-3">
+    <div class="relative flex items-center gap-3 py-3" :class="PAGE_WIDTH_CLASS">
       <RouterLink to="/" class="mr-auto" aria-label="Pixel Coffee, ir a la colección"><PixelLogo /></RouterLink>
       <HeaderSearch />
       <CartButton :count="copies" @open="openCart" />

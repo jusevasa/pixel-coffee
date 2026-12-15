@@ -9,6 +9,7 @@ import EmptyResults from '@/components/home/EmptyResults.vue';
 import FilterChips from '@/components/home/FilterChips.vue';
 import HomeHero from '@/components/home/HomeHero.vue';
 import LastCopiesStrip from '@/components/home/LastCopiesStrip.vue';
+import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import { lastCopies } from '@/domain/catalog/last-copies';
 import { shelfWorks } from '@/domain/catalog/shelf-works';
@@ -139,7 +140,7 @@ onBeforeUnmount(() => {
       <HomeHero :works="heroWorks" :count-line="heroCountLine" @browse="browse" />
       <LastCopiesStrip v-if="showStrip" :products="stripProducts" />
     </template>
-    <section id="coleccion" ref="section" class="mx-auto flex max-w-240 flex-col gap-3 p-4">
+    <section id="coleccion" ref="section" class="flex flex-col gap-3 py-4 lg:gap-4 lg:py-6" :class="PAGE_WIDTH_CLASS">
       <component :is="headingTag" ref="heading" tabindex="-1" class="sr-only">Colección</component>
       <FilterChips :query="query" @change="changeFilters" />
       <p role="status" data-testid="results-status" class="sr-only">{{ statusText }}</p>

@@ -6,6 +6,7 @@ import BusyButton from '@/components/checkout/BusyButton.vue';
 import CardForm from '@/components/checkout/CardForm.vue';
 import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
 import TermsField from '@/components/checkout/TermsField.vue';
+import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { ACTION_BAR_CLASS } from '@/components/pay/action-bar.constants';
 import ConfirmingPayment from '@/components/pay/ConfirmingPayment.vue';
 import OrderSummary from '@/components/pay/OrderSummary.vue';
@@ -182,7 +183,7 @@ watch(unanswered, (now) => {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-240 flex-col gap-4 px-4 pt-4 pb-40 md:pb-8">
+  <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="PAGE_WIDTH_CLASS">
     <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
     <section v-else-if="leaving" class="flex flex-col gap-4" aria-live="polite">
       <OrderSummaryBar :total-in-cents="frozenTotal" :open="false" :controls="summaryId" />
