@@ -22,14 +22,14 @@ const stockLabel = computed(() =>
     :to="`/obras/${product.slug}`"
     class="group block min-w-0 border-2 border-border bg-paper shadow-hard outline-none transition-[translate,box-shadow] duration-150 ease-[steps(3)] motion-safe:hover:-translate-x-0.75 motion-safe:hover:-translate-y-0.75 hover:shadow-hard-lift motion-safe:focus-visible:-translate-x-0.75 motion-safe:focus-visible:-translate-y-0.75 focus-visible:shadow-hard-lift focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
   >
-    <div class="relative overflow-hidden">
+    <div class="relative overflow-hidden border-b-2 border-border">
       <img
         :src="product.imageUrl"
         :alt="product.name"
         width="512"
         height="512"
         loading="lazy"
-        class="pixelated block aspect-square h-auto w-full border-b-2 border-border transition-transform duration-150 ease-[steps(3)] motion-safe:group-hover:scale-108 motion-safe:group-focus-visible:scale-108"
+        class="pixelated block aspect-square h-auto w-full transition-transform duration-150 ease-[steps(3)] motion-safe:group-hover:scale-108 motion-safe:group-focus-visible:scale-108"
         :class="{ grayscale: soldOut }"
       >
       <span

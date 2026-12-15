@@ -65,7 +65,10 @@ describe('ProductCard', () => {
     const wrapper = await render(aProduct());
     const frame = wrapper.get('img').element.parentElement;
     expect(frame?.classList).toContain('overflow-hidden');
+    expect(frame?.classList).toContain('border-b-2');
+    expect(frame?.classList).toContain('border-border');
     const img = wrapper.get('img').classes();
+    expect(img).not.toContain('border-b-2');
     expect(img).toContain('motion-safe:group-hover:scale-108');
     expect(img).toContain('motion-safe:group-focus-visible:scale-108');
     expect(img).toContain('transition-transform');
