@@ -11,6 +11,7 @@ import { errorCodeOf } from '@/services/errors/error-code-of';
 import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { TransactionView } from '@/services/types/transaction-view';
 import { ATTEMPT_RELEASING_CODES } from '@/store/modules/attempt-releasing-codes.constants';
+import type { CardMeta } from '@/store/modules/checkout/state';
 import { PAY_ERROR_REACTIONS } from '@/store/modules/pay-error-reactions.map';
 import {
   MAX_POLLS,
@@ -22,7 +23,6 @@ import {
 import type { PaymentCtx } from '@/store/modules/payment.types';
 import { buildTransactionInput } from '@/store/modules/transaction-input';
 import { purchaseBusy } from '@/store/resume/purchase-busy';
-import type { CardMeta } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';

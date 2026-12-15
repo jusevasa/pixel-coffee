@@ -1,4 +1,4 @@
-import type { CheckoutState } from '@/store/types/checkout-state';
+import type { CheckoutState } from '@/store/modules/checkout/state';
 import type { PayStep } from '@/store/types/pay-step';
 import type { RootState } from '@/store/types/root-state';
 
