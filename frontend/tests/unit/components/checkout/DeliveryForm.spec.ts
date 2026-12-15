@@ -155,6 +155,46 @@ describe('DeliveryForm', () => {
     expect(wrapper.get('[role="combobox"]').text()).toBe('Medellín · $12.000');
   });
 
+  it('gives the hidden native options the bare city name and code', async () => {
+    const { wrapper } = await renderForm();
+    await flushPromises();
+    const options = [...wrapper.element.querySelectorAll('select[name="cityCode"] option')].filter(
+      (option) => (option as HTMLOptionElement).value !== '',
+    ) as HTMLOptionElement[];
+    expect(options.map((option) => option.textContent?.trim())).toEqual(['Bogotá', 'Medellín']);
+    expect(options.map((option) => option.value)).toEqual(['BOG', 'MDE']);
+  });
+
+  it('names each open option starting with the city and a separator', async () => {
+    const { wrapper } = await renderForm();
+    await openCities(wrapper);
+    for (const option of document.body.querySelectorAll('[role="option"]')) {
+      expect(option.textContent?.trim()).toMatch(/^(Bogotá|Medellín) · \$/);
+    }
+  });
+
+  it('names each option by its city and describes it with the fee', async () => {
+    const { wrapper } = await renderForm();
+    await openCities(wrapper);
+    const options = [...document.body.querySelectorAll('[role="option"]')];
+    const names = options.map((option) =>
+      document.getElementById(option.getAttribute('aria-labelledby') ?? '')?.textContent?.trim(),
+    );
+    const fees = options.map((option) =>
+      document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent?.trim(),
+    );
+    expect(names).toEqual(['Bogotá', 'Medellín']);
+    expect(fees).toEqual(['$10.000', '$12.000']);
+  });
+
+  it('shows the placeholder when empty and the city with its fee after choosing', async () => {
+    const { wrapper } = await renderForm();
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Elige tu ciudad');
+    await openCities(wrapper);
+    await chooseOption('Bogotá · $10.000');
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Bogotá · $10.000');
+  });
+
   it('shows the city error only after the list closes with no city chosen', async () => {
     const { wrapper } = await renderForm();
     await openCities(wrapper);

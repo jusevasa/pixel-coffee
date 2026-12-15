@@ -251,6 +251,17 @@ describe('payment module', () => {
       expect(store.state.payment.acceptance).toBeNull();
     });
 
+    it('pay ignores a second dispatch while the first is still in flight', async () => {
+      const createTransaction = vi.fn().mockResolvedValue(aTransactionView());
+      const api = fakeApi({ createTransaction });
+      const { store } = await atSummary({ api });
+      const first = store.dispatch('payment/pay');
+      const second = store.dispatch('payment/pay');
+      expect(await second).toBeNull();
+      expect(await first).toBe('t1');
+      expect(createTransaction).toHaveBeenCalledTimes(1);
+    });
+
     it('pay posts the transaction without a cancellation signal', async () => {
       const api = fakeApi({ createTransaction: vi.fn().mockResolvedValue(aTransactionView()) });
       const { store } = await atSummary({ api });

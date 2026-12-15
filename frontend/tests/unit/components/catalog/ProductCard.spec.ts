@@ -15,6 +15,11 @@ describe('ProductCard', () => {
     expect(wrapper.get('img').classes()).toContain('grayscale');
   });
 
+  it('drops the shadow transition under reduced motion', async () => {
+    const wrapper = await render(aProduct());
+    expect(wrapper.classes()).toContain('motion-reduce:transition-none');
+  });
+
   it('keeps the image in color while there is stock', async () => {
     const wrapper = await render(aProduct({ stock: 5 }));
     expect(wrapper.get('img').classes()).not.toContain('grayscale');

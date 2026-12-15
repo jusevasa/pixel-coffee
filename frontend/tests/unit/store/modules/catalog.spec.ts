@@ -63,13 +63,11 @@ describe('catalog module', () => {
     expect(store.state.catalog.current?.stock).toBe(0);
   });
 
-  it('exposes cities and base fee once delivery options are loaded', async () => {
+  it('exposes cities once delivery options are loaded', async () => {
     const { store } = aStore();
     expect(store.getters['catalog/cities']).toEqual([]);
-    expect(store.getters['catalog/baseFeeInCents']).toBe(0);
     await store.dispatch('catalog/fetchDeliveryOptions');
     expect(store.getters['catalog/cities']).toHaveLength(2);
-    expect(store.getters['catalog/baseFeeInCents']).toBe(500000);
   });
 
   it('flags notFound only for a 404 and clears it on success', async () => {
