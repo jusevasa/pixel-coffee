@@ -418,7 +418,7 @@ Son 789 tests en 98 archivos, con Vitest y Vue Test Utils (el dominio y los serv
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 99,17 %   | 80 %       |
+| Líneas     | 99,16 %   | 80 %       |
 | Funciones  | 98,77 %   | 80 %       |
 | Ramas      | 95,73 %   | 75 %       |
 | Sentencias | 98,83 %   | sin umbral |
