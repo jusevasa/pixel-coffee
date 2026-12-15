@@ -38,4 +38,16 @@ describe('ProductMapper', () => {
     expect(dto).not.toHaveProperty('imagePath');
     expect(dto).not.toHaveProperty('nextCopyNumber');
   });
+
+  it('maps q to text and keeps the other filters', () => {
+    const mapper = new ProductMapper({ mediaBaseUrl: '/media' } as AppConfig);
+    expect(
+      mapper.toFilters({ q: 'tinto', availability: 'low', maxPriceInCents: 7000000 }),
+    ).toStrictEqual({ text: 'tinto', availability: 'low', maxPriceInCents: 7000000 });
+  });
+
+  it('leaves out the filters that are not present', () => {
+    const mapper = new ProductMapper({ mediaBaseUrl: '/media' } as AppConfig);
+    expect(mapper.toFilters({})).toStrictEqual({});
+  });
 });

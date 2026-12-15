@@ -1,12 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductFilters } from '@/modules/catalog/domain/product-filters';
+import { ListProductsQueryDto } from '@/modules/catalog/presentation/dto/list-products.query.dto';
 import { ProductResponseDto } from '@/modules/catalog/presentation/dto/product.response.dto';
 import { joinUrl } from '@/shared/url';
 
 @Injectable()
 export class ProductMapper {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+
+  toFilters(query: ListProductsQueryDto): ProductFilters {
+    return {
+      ...(query.q !== undefined && { text: query.q }),
+      ...(query.availability !== undefined && { availability: query.availability }),
+      ...(query.maxPriceInCents !== undefined && { maxPriceInCents: query.maxPriceInCents }),
+    };
+  }
 
   toResponse(record: ProductRecord): ProductResponseDto {
     return {

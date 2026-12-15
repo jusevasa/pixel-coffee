@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -13,6 +13,7 @@ import {
   LIST_PRODUCTS_PORT,
   ListProductsPort,
 } from '@/modules/catalog/application/ports/in/list-products.port';
+import { ListProductsQueryDto } from '@/modules/catalog/presentation/dto/list-products.query.dto';
 import { ProductResponseDto } from '@/modules/catalog/presentation/dto/product.response.dto';
 import { ProductMapper } from '@/modules/catalog/presentation/mappers/product.mapper';
 import { SlugPipe } from '@/modules/catalog/presentation/pipes/slug.pipe';
@@ -30,8 +31,9 @@ export class ProductsController {
 
   @Get()
   @ApiOkResponse({ type: [ProductResponseDto] })
-  async list(): Promise<ProductResponseDto[]> {
-    const products = unwrapResult(await this.listProducts.execute());
+  @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
+  async list(@Query() query: ListProductsQueryDto): Promise<ProductResponseDto[]> {
+    const products = unwrapResult(await this.listProducts.execute(this.mapper.toFilters(query)));
     return products.map((p) => this.mapper.toResponse(p));
   }
 

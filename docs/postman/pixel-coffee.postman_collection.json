@@ -74,6 +74,35 @@
       "response": []
     },
     {
+      "name": "Buscar obras",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('returns a JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products?q=colibri&availability=available",
+          "host": ["{{baseUrl}}"],
+          "path": ["products"],
+          "query": [
+            { "key": "q", "value": "colibri" },
+            { "key": "availability", "value": "available" }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "Product by slug",
       "event": [
         {

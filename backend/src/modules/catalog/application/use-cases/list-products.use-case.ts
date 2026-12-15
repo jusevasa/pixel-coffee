@@ -5,6 +5,7 @@ import {
   ProductRepository,
 } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductFilters } from '@/modules/catalog/domain/product-filters';
 import { AppError } from '@/shared/app-error.types';
 import { ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
@@ -13,7 +14,7 @@ import { Result } from '@/shared/result.types';
 export class ListProductsUseCase implements ListProductsPort {
   constructor(@Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository) {}
 
-  async execute(): Promise<Result<ProductRecord[], AppError>> {
-    return ok(await this.products.findAll());
+  async execute(filters: ProductFilters): Promise<Result<ProductRecord[], AppError>> {
+    return ok(await this.products.findMatching(filters));
   }
 }
