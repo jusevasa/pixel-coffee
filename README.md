@@ -307,17 +307,17 @@ Resultados de la última corrida:
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 97,58 %   | 80 %       |
-| Funciones  | 97,95 %   | 80 %       |
-| Ramas      | 91,15 %   | 75 %       |
-| Sentencias | 97,06 %   | sin umbral |
+| Líneas     | 97,81 %   | 80 %       |
+| Funciones  | 98,29 %   | 80 %       |
+| Ramas      | 91,99 %   | 75 %       |
+| Sentencias | 97,40 %   | sin umbral |
 
 | Suite                    | Archivos | Tests |
 | ------------------------ | -------- | ----- |
-| Unitarias                | 42       | 249   |
-| Integración (PostgreSQL) | 10       | 34    |
-| e2e (Supertest)          | 8        | 82    |
-| Total                    | 60       | 365   |
+| Unitarias                | 44       | 295   |
+| Integración (PostgreSQL) | 12       | 51    |
+| e2e (Supertest)          | 9        | 101   |
+| Total                    | 65       | 447   |
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 
@@ -378,7 +378,7 @@ El carrito y el pago se guardan en `localStorage` con claves separadas, cada una
 - Pago, en `pixel-coffee:flow:v2` con `savedAt`: el paso abierto, los pasos completados, los datos de entrega, la casilla de términos, la marca, los últimos cuatro dígitos y las cuotas de la tarjeta, la cotización, el token de la tarjeta, la `Idempotency-Key`, si el pago ya se envió (`payAttempted`) y el id, la referencia y el estado de la transacción. Se escribe solo cuando cambia el flujo de pago (los módulos `checkout` y `payment`), no al navegar el catálogo ni al abrir el carrito.
 - Nunca se guarda: número, CVC, vencimiento ni titular de la tarjeta, ni los tokens de aceptación. Lo guardado se arma con una lista blanca de campos.
 - El pago dura 30 minutos. Vencido, solo se conserva lo que resuelve un pago sin respuesta: el id y el estado de una transacción que todavía no llegó a un estado final y, si hay un `payAttempted`, la `Idempotency-Key`, el token, los datos visibles de la tarjeta y la entrega, para reenviar la misma compra. Lo demás se descarta y `/pago` empieza otra vez en Entrega. Si está corrupto o su forma no es válida, se descarta entero. La clave vieja `pixel-coffee:v1` se borra al arrancar. Si `localStorage` no se puede usar (por ejemplo en Safari privado), la app funciona igual, solo que sin recuperación.
-- Las pestañas abiertas comparten el carrito y el pago en curso. Con el evento `storage`, cada pestaña toma el carrito que otra guardó (salvo mientras tiene un pago sin respuesta) y adopta el pago sin respuesta o el pedido en curso de la otra (`payAttempted`, `Idempotency-Key`, id y estado de la transacción), sin volver a escribirlos.
+- Las pestañas abiertas comparten solo el carrito. Con el evento `storage`, cada pestaña toma el carrito que otra guardó, sin volver a escribirlo, salvo mientras tiene un pago sin respuesta, para reenviar la misma compra. El pago no se comparte: una pestaña nunca toma el pago de otra mientras está abierta. Como `pixel-coffee:flow:v2` se escribe solo con las mutaciones de `checkout` y `payment` (nunca con las del formulario de la tarjeta), navegar el catálogo o abrir el carrito en una pestaña no pisa el pago que otra guardó.
 - Cuando la transacción llega a un estado final (`APPROVED`, `DECLINED`, `VOIDED`, `ERROR` o `EXPIRED`), se borran el token de la tarjeta, la `Idempotency-Key`, la marca y los últimos cuatro dígitos de la tarjeta y la cotización, y la casilla de términos queda desmarcada, porque cada compra pide aceptar de nuevo. Se conservan el id, el estado y el detalle de la transacción, para que la página del pedido, el aviso de "Volver a la tienda" y "Intentar con otra tarjeta" sigan funcionando, y también la entrega. Con una aprobada el carrito se vacía; con un rechazo, una anulación, un error o un vencimiento queda igual para reintentar. Así, si el comprador sale del pedido por el logo o con el botón Atrás, la siguiente compra pide una tarjeta nueva y una llave nueva. Esto solo pasa con la transacción en curso: abrir un pedido viejo no toca la compra que va en `/pago`.
 - "Volver a la tienda" en el pedido en curso borra todo lo demás: el paso, los pasos completados, la transacción y el formulario de la tarjeta. Solo queda el borrador de entrega, con la casilla de términos desmarcada.
 
@@ -409,14 +409,14 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 335 tests en 44 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 652 tests en 77 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 98,98 %   | 80 %       |
-| Funciones  | 97,54 %   | 80 %       |
-| Ramas      | 94,61 %   | 75 %       |
-| Sentencias | 98,16 %   | sin umbral |
+| Líneas     | 99,16 %   | 80 %       |
+| Funciones  | 98,69 %   | 80 %       |
+| Ramas      | 95,73 %   | 75 %       |
+| Sentencias | 98,85 %   | sin umbral |
 
 ### E2E con Playwright
 
@@ -432,9 +432,12 @@ Luego, con `pnpm run dev` corriendo en otra terminal:
 pnpm --filter frontend test:e2e
 ```
 
-Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma base. Cubre la compra aprobada (y que la tarjeta nunca se guarde en `localStorage`, revisado en el resumen y después de pagar), el rechazo con la tarjeta `4111 1111 1111 1111`, la recarga durante el pago (también con la tarjeta rechazada) y que no haya desbordes en el iPhone SE.
+Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma base. Las pruebas de desbordes solo corren en `iphone-se`. Son dos archivos:
 
-Cada prueba de compra lee `GET /api/v1/products` al empezar y compra la obra con más stock en ese momento. Solo la compra aprobada consume stock: una copia por proyecto, así que cada corrida gasta 2 copias. Los rechazos devuelven la copia reservada, y la prueba de desbordes no paga ni necesita stock. `db:seed` no restablece el stock (inserta con `ON CONFLICT DO NOTHING`), así que, cuando ninguna obra tiene stock, las pruebas de compra fallan de entrada con un mensaje que pide reiniciar la base local:
+- `cart.e2e.ts`: agregar una obra desde su página, abrir el carrito lateral y seguir a `/pago`; un carrito guardado con más copias que el stock, que `/pago` baja y avisa (se salta si ninguna obra tiene entre 1 y 4 copias); y que el carrito abierto no se desborde en el iPhone SE.
+- `pay.e2e.ts`: la compra aprobada de dos obras (dos copias de una y una de la otra), con las copias numeradas en el pedido, el stock descontado y la tarjeta nunca guardada en `localStorage`, revisado antes y después de pagar; el rechazo con la tarjeta `4111 1111 1111 1111`, que ofrece otra tarjeta y conserva la entrega; la recarga durante el pago (con la tarjeta rechazada); la recarga en "Revisar y pagar", que vuelve a ese paso sin pedir la tarjeta ni cobrar; y que los tres pasos de `/pago` no se desborden en el iPhone SE.
+
+Cada prueba lee `GET /api/v1/products` al empezar y usa las obras con más stock en ese momento. Solo la compra aprobada consume stock: 3 copias por proyecto (2 de la obra con más stock y 1 de la siguiente), así que cada corrida completa gasta 6. Los rechazos devuelven las copias reservadas y las demás pruebas no pagan. `db:seed` no restablece el stock (inserta con `ON CONFLICT DO NOTHING`), así que, cuando no alcanza, las pruebas fallan de entrada con un mensaje que pide reiniciar la base local:
 
 ```sh
 pnpm run db:reset
