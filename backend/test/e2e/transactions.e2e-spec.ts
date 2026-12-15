@@ -222,6 +222,32 @@ describe('transactions', () => {
     expect(gateway.chargeCalls).toHaveLength(0);
   });
 
+  it.each([
+    ['a missing productId', () => ({ quantity: 1 }), 'items.0.productId'],
+    [
+      'a productId that is not a uuid',
+      () => ({ productId: 'abc', quantity: 1 }),
+      'items.0.productId',
+    ],
+    ['quantity 0', (id: string) => ({ productId: id, quantity: 0 }), 'items.0.quantity'],
+    ['quantity 6', (id: string) => ({ productId: id, quantity: 6 }), 'items.0.quantity'],
+    ['quantity 1.5', (id: string) => ({ productId: id, quantity: 1.5 }), 'items.0.quantity'],
+    [
+      'quantity as a string',
+      (id: string) => ({ productId: id, quantity: '1' }),
+      'items.0.quantity',
+    ],
+  ])(
+    'POST with %s returns 400 with the nested field and never charges',
+    async (_label, build, key) => {
+      const res = await post(randomUUID(), body(tintoId, { items: [build(tintoId)] }));
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.fields).toHaveProperty([key]);
+      expect(gateway.chargeCalls).toHaveLength(0);
+    },
+  );
+
   it('POST with an invalid phone returns 400 with fields', async () => {
     const res = await post(
       randomUUID(),
@@ -360,6 +386,29 @@ describe('transactions', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('OUT_OF_STOCK');
     expect(res.body.error.shortages).toEqual([{ productId: sold.id, requested: 1, available: 0 }]);
+  });
+
+  it.each([
+    ['empty items', () => []],
+    [
+      'eleven items',
+      (ids: string[]) => ids.slice(0, 11).map((productId) => ({ productId, quantity: 1 })),
+    ],
+    [
+      'a repeated product',
+      (ids: string[]) => [
+        { productId: ids[0], quantity: 1 },
+        { productId: ids[0], quantity: 1 },
+      ],
+    ],
+  ])('quote with %s returns 400 VALIDATION_ERROR', async (_label, build) => {
+    const ids: string[] = Array.from({ length: 11 }, () => randomUUID());
+    ids[0] = tintoId;
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/transactions/quote')
+      .send({ items: build(ids), cityCode: 'BOG' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('quote with an unknown city returns 400', async () => {
