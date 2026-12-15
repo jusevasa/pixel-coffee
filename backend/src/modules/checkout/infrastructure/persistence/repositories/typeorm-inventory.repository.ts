@@ -1,4 +1,4 @@
-import { EntityManager } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
 import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
@@ -8,12 +8,13 @@ import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persist
 export class TypeOrmInventoryRepository implements InventoryRepository {
   constructor(private readonly manager: EntityManager) {}
 
-  async lockProduct(productId: string): Promise<ProductRecord | null> {
-    const row = await this.manager.findOne(ProductOrmEntity, {
-      where: { id: productId },
+  async lockProducts(productIds: readonly string[]): Promise<ProductRecord[]> {
+    const rows = await this.manager.find(ProductOrmEntity, {
+      where: { id: In([...productIds]) },
+      order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
-    return row ? toProductRecord(row) : null;
+    return rows.map(toProductRecord);
   }
 
   async reserveStock(productId: string, quantity: number): Promise<boolean> {
@@ -39,14 +40,14 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
   }
 
   async insertAssignedCopies(
-    transactionId: string,
+    transactionItemId: string,
     productId: string,
     copyNumbers: readonly number[],
   ): Promise<void> {
     if (copyNumbers.length === 0) return;
     await this.manager.insert(
       AssignedCopyOrmEntity,
-      copyNumbers.map((copyNumber) => ({ transactionId, productId, copyNumber })),
+      copyNumbers.map((copyNumber) => ({ transactionItemId, productId, copyNumber })),
     );
   }
 }

@@ -1,19 +1,26 @@
 import { BASE_FEE_IN_CENTS } from '@/modules/checkout/domain/cities.constants';
 import { City } from '@/modules/checkout/domain/city.types';
-import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
+import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
 
-export function priceOrder(input: {
-  unitPriceInCents: number;
-  quantity: number;
+export function priceItems(input: {
+  items: readonly { productId: string; quantity: number; unitPriceInCents: number }[];
   city: City;
-}): OrderAmounts {
-  const subtotalInCents = input.unitPriceInCents * input.quantity;
+}): PricedOrder {
+  const items = input.items.map((item) => ({
+    productId: item.productId,
+    quantity: item.quantity,
+    unitPriceInCents: item.unitPriceInCents,
+    subtotalInCents: item.unitPriceInCents * item.quantity,
+  }));
+  const subtotalInCents = items.reduce((sum, item) => sum + item.subtotalInCents, 0);
   const deliveryFeeInCents = input.city.deliveryFeeInCents;
   return {
-    unitPriceInCents: input.unitPriceInCents,
-    subtotalInCents,
-    baseFeeInCents: BASE_FEE_IN_CENTS,
-    deliveryFeeInCents,
-    totalInCents: subtotalInCents + BASE_FEE_IN_CENTS + deliveryFeeInCents,
+    items,
+    amounts: {
+      subtotalInCents,
+      baseFeeInCents: BASE_FEE_IN_CENTS,
+      deliveryFeeInCents,
+      totalInCents: subtotalInCents + BASE_FEE_IN_CENTS + deliveryFeeInCents,
+    },
   };
 }

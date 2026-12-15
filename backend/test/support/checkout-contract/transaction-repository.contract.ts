@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { buildNewTransactionItem } from '@test/support/checkout.factory';
 import { CheckoutHandle } from '@test/support/checkout-contract/checkout-handle';
 import { NOW, seedTransaction } from '@test/support/checkout-contract/checkout-seed';
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
@@ -85,15 +86,18 @@ export function describeTransactionRepositoryContract(
       const created = await seed();
       const details = await transactions().findDetails(created.id);
       expect(typeof details?.transaction.amounts.totalInCents).toBe('number');
+      expect(typeof details?.transaction.amounts.subtotalInCents).toBe('number');
       expect(typeof details?.delivery.feeInCents).toBe('number');
-      expect(typeof details?.product.stock).toBe('number');
-      expect(typeof details?.product.priceInCents).toBe('number');
+      expect(typeof details?.items[0].item.unitPriceInCents).toBe('number');
+      expect(typeof details?.items[0].item.subtotalInCents).toBe('number');
+      expect(typeof details?.items[0].product.stock).toBe('number');
+      expect(typeof details?.items[0].product.priceInCents).toBe('number');
     });
 
     it('findDetails joins product, customer, delivery and copies', async () => {
       const created = await seed();
       await run(async (repos) => {
-        await repos.inventory.insertAssignedCopies(created.id, product.id, [3, 1]);
+        await repos.inventory.insertAssignedCopies(created.items[0].id, product.id, [3, 1]);
         return ok(undefined);
       });
       const details = await transactions().findDetails(created.id);
@@ -101,7 +105,7 @@ export function describeTransactionRepositoryContract(
         id: created.id,
         reference: created.reference,
         status: 'PENDING',
-        quantity: 2,
+        amounts: created.amounts,
         cardBrand: 'VISA',
         cardLast4: '4242',
         installments: 3,
@@ -110,7 +114,13 @@ export function describeTransactionRepositoryContract(
         needsReview: false,
         finalizedAt: null,
       });
-      expect(details?.product.id).toBe(product.id);
+      expect(details?.items).toEqual([
+        {
+          item: { ...created.items[0], transactionId: created.id },
+          product,
+          assignedCopies: [1, 3],
+        },
+      ]);
       expect(details?.customer.fullName).toBe('Laura Gómez');
       expect(details?.delivery).toMatchObject({
         transactionId: created.id,
@@ -119,8 +129,53 @@ export function describeTransactionRepositoryContract(
         cancelReason: null,
         addressDetail: 'Apto 401',
       });
-      expect(details?.assignedCopies).toEqual([1, 3]);
       expect(await transactions().findDetails(randomUUID())).toBeNull();
+    });
+
+    it('stores every item: findDetails orders them by product name, findItems by product id', async () => {
+      await handle.close();
+      const [lowId, highId] = [randomUUID(), randomUUID()].sort();
+      const zumo = buildProduct({ id: lowId, name: 'Zumo lunar', stock: 4, nextCopyNumber: 2 });
+      const avena = buildProduct({ id: highId, name: 'Avena cósmica', priceInCents: 7500000 });
+      handle = await makeCheckout([zumo, avena]);
+      const avenaItem = buildNewTransactionItem(avena.id, {
+        quantity: 1,
+        unitPriceInCents: 7500000,
+      });
+      const zumoItem = buildNewTransactionItem(zumo.id, { quantity: 3 });
+      const created = await seedTransaction(handle.unitOfWork, zumo.id, {
+        items: [zumoItem, avenaItem],
+      });
+      await run(async (repos) => {
+        await repos.inventory.insertAssignedCopies(zumoItem.id, zumo.id, [3, 2, 4]);
+        await repos.inventory.insertAssignedCopies(avenaItem.id, avena.id, [1]);
+        return ok(undefined);
+      });
+
+      const details = await transactions().findDetails(created.id);
+      expect(details?.transaction.amounts).toEqual({
+        subtotalInCents: 34500000,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 800000,
+        totalInCents: 35600000,
+      });
+      expect(details?.items).toEqual([
+        {
+          item: { ...avenaItem, transactionId: created.id },
+          product: avena,
+          assignedCopies: [1],
+        },
+        {
+          item: { ...zumoItem, transactionId: created.id },
+          product: zumo,
+          assignedCopies: [2, 3, 4],
+        },
+      ]);
+      expect(await transactions().findItems(created.id)).toEqual([
+        { ...zumoItem, transactionId: created.id },
+        { ...avenaItem, transactionId: created.id },
+      ]);
+      expect(await transactions().findItems(randomUUID())).toEqual([]);
     });
 
     it('finds a transaction by idempotency key and by reference', async () => {

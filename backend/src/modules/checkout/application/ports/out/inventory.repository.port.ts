@@ -1,12 +1,12 @@
 import { ProductRecord } from '@/modules/catalog/domain/product';
 
 export interface InventoryRepository {
-  lockProduct(productId: string): Promise<ProductRecord | null>;
+  lockProducts(productIds: readonly string[]): Promise<ProductRecord[]>;
   reserveStock(productId: string, quantity: number): Promise<boolean>;
   releaseStock(productId: string, quantity: number): Promise<void>;
   advanceNextCopyNumber(productId: string, quantity: number): Promise<void>;
   insertAssignedCopies(
-    transactionId: string,
+    transactionItemId: string,
     productId: string,
     copyNumbers: readonly number[],
   ): Promise<void>;

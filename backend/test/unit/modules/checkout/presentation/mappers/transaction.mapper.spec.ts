@@ -11,10 +11,11 @@ function details(): TransactionDetails {
     stock: 6,
   });
   const created = buildNewTransaction('customer-1', product.id, { reference: 'PC-000001-3F9A1C' });
+  const { items, ...stored } = created;
   const delivery = buildNewDelivery(created.id);
   return {
     transaction: {
-      ...created,
+      ...stored,
       status: 'APPROVED',
       statusMessage: null,
       gatewayTransactionId: 'gw-1',
@@ -22,7 +23,6 @@ function details(): TransactionDetails {
       updatedAt: created.createdAt,
       finalizedAt: new Date('2026-12-13T10:05:00.000Z'),
     },
-    product,
     customer: {
       id: 'customer-1',
       email: 'laura@correo.com',
@@ -30,7 +30,13 @@ function details(): TransactionDetails {
       phone: '3001234567',
     },
     delivery: { ...delivery, status: 'ASSIGNED', cancelReason: null },
-    assignedCopies: [4, 5],
+    items: [
+      {
+        item: { ...items[0], transactionId: created.id },
+        product,
+        assignedCopies: [4, 5],
+      },
+    ],
   };
 }
 

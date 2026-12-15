@@ -3,7 +3,6 @@ import {
   PRODUCT_REPOSITORY,
   ProductRepository,
 } from '@/modules/catalog/application/ports/out/product-repository.port';
-import { ProductRecord } from '@/modules/catalog/domain/product';
 import { CreateTransactionCommand } from '@/modules/checkout/application/ports/in/create-transaction.command';
 import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
@@ -40,7 +39,8 @@ import {
   parseInstallments,
   parseLast4,
 } from '@/modules/checkout/domain/parsers/payment.parsers';
-import { priceOrder } from '@/modules/checkout/domain/pricing';
+import { priceItems } from '@/modules/checkout/domain/pricing';
+import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
@@ -136,13 +136,14 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     if (existing) return this.replay(existing, hash);
     const product = await this.products.findById(input.productId);
     if (!product) return err(AppErrors.notFound('Product'));
-    const amounts = priceOrder({
-      unitPriceInCents: product.priceInCents,
-      quantity: valid.quantity,
+    const priced = priceItems({
+      items: [
+        { productId: product.id, quantity: valid.quantity, unitPriceInCents: product.priceInCents },
+      ],
       city: valid.city,
     });
     const gateway = this.registry.active();
-    const placed = await this.reserve(key, hash, valid, product, amounts, gateway.provider);
+    const placed = await this.reserve(key, hash, valid, priced, gateway.provider);
     if (!placed.ok) {
       const duplicate =
         placed.error.kind === 'Conflict' && placed.error.reason === 'DUPLICATE_IDEMPOTENCY_KEY';
@@ -164,14 +165,16 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     key: string,
     hash: string,
     valid: Valid,
-    product: ProductRecord,
-    amounts: OrderAmounts,
+    priced: PricedOrder,
     paymentProvider: string,
   ): Promise<Result<Placed, AppError>> {
     const now = this.clock.now();
+    const { amounts } = priced;
     return this.unitOfWork.run(async (repos) => {
-      const reserved = await repos.inventory.reserveStock(product.id, valid.quantity);
-      if (!reserved) return err(AppErrors.outOfStock());
+      for (const item of priced.items) {
+        const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
+        if (!reserved) return err(AppErrors.outOfStock());
+      }
       const customer = await repos.customers.upsert(
         { email: valid.email, fullName: valid.fullName, phone: valid.phone },
         now,
@@ -187,8 +190,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
         idempotencyKey: key,
         requestFingerprint: hash,
         customerId: customer.id,
-        productId: product.id,
-        quantity: valid.quantity,
+        items: priced.items.map((item) => ({ id: this.ids.uuid(), ...item })),
         amounts,
         cardBrand: valid.brand,
         cardLast4: valid.last4,

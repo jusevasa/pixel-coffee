@@ -5,9 +5,12 @@ import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 export class FakeInventoryRepository implements InventoryRepository {
   constructor(private readonly db: InMemoryCheckoutDb) {}
 
-  lockProduct(productId: string): Promise<ProductRecord | null> {
-    const product = this.db.products.get(productId);
-    return Promise.resolve(product ? { ...product } : null);
+  lockProducts(productIds: readonly string[]): Promise<ProductRecord[]> {
+    const locked = [...this.db.products.values()]
+      .filter((product) => productIds.includes(product.id))
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((product) => ({ ...product }));
+    return Promise.resolve(locked);
   }
 
   reserveStock(productId: string, quantity: number): Promise<boolean> {
@@ -30,12 +33,12 @@ export class FakeInventoryRepository implements InventoryRepository {
   }
 
   insertAssignedCopies(
-    transactionId: string,
+    transactionItemId: string,
     _productId: string,
     copyNumbers: readonly number[],
   ): Promise<void> {
-    const existing = this.db.copies.get(transactionId) ?? [];
-    this.db.copies.set(transactionId, [...existing, ...copyNumbers]);
+    const existing = this.db.copies.get(transactionItemId) ?? [];
+    this.db.copies.set(transactionItemId, [...existing, ...copyNumbers]);
     return Promise.resolve();
   }
 }

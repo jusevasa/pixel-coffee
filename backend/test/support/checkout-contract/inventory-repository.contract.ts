@@ -41,19 +41,35 @@ export function describeInventoryRepositoryContract(
       expect(await readStock(handle.unitOfWork, product.id)).toBe(0);
     });
 
-    it('releaseStock, lockProduct and advanceNextCopyNumber update the product row', async () => {
+    it('releaseStock, lockProducts and advanceNextCopyNumber update the product row', async () => {
       await run(async (repos) => {
         await repos.inventory.reserveStock(product.id, 3);
         await repos.inventory.releaseStock(product.id, 2);
         await repos.inventory.advanceNextCopyNumber(product.id, 2);
         return ok(undefined);
       });
-      const result = await run(async (repos) => ok(await repos.inventory.lockProduct(product.id)));
-      expect(result.ok && result.value).toMatchObject({ stock: 2, nextCopyNumber: 3 });
-      const missing = await run(async (repos) =>
-        ok(await repos.inventory.lockProduct(randomUUID())),
+      const result = await run(async (repos) =>
+        ok(await repos.inventory.lockProducts([product.id])),
       );
-      expect(missing).toEqual(ok(null));
+      expect(result.ok && result.value).toEqual([
+        expect.objectContaining({ id: product.id, stock: 2, nextCopyNumber: 3 }),
+      ]);
+      const missing = await run(async (repos) =>
+        ok(await repos.inventory.lockProducts([randomUUID()])),
+      );
+      expect(missing).toEqual(ok([]));
+    });
+
+    it('lockProducts returns the locked rows in id order whatever the order asked', async () => {
+      await handle.close();
+      const [lowId, highId] = [randomUUID(), randomUUID()].sort();
+      const low = buildProduct({ id: lowId, name: 'Zumo lunar' });
+      const high = buildProduct({ id: highId, name: 'Avena cósmica' });
+      handle = await makeCheckout([high, low]);
+      const result = await run(async (repos) =>
+        ok(await repos.inventory.lockProducts([high.id, randomUUID(), low.id])),
+      );
+      expect(result).toEqual(ok([low, high]));
     });
   });
 }

@@ -3,10 +3,15 @@ import { QuoteMapper } from '@/modules/checkout/presentation/mappers/quote.mappe
 
 describe('QuoteMapper', () => {
   const quote: Quote = {
-    productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11',
-    quantity: 2,
+    items: [
+      {
+        productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11',
+        quantity: 2,
+        unitPriceInCents: 9000000,
+        subtotalInCents: 18000000,
+      },
+    ],
     city: { code: 'BOG', name: 'Bogotá', deliveryFeeInCents: 800000 },
-    unitPriceInCents: 9000000,
     subtotalInCents: 18000000,
     baseFeeInCents: 300000,
     deliveryFeeInCents: 800000,

@@ -75,7 +75,7 @@ describe('HandlePaymentEventUseCase', () => {
     const result = await useCase.execute(event);
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('APPROVED');
-    expect(db.copies.get(transactionId)).toEqual([4]);
+    expect([...db.copies.values()]).toEqual([[4]]);
   });
 
   it('payment event returns GatewayUnavailable and changes nothing when the gateway fails', async () => {
@@ -90,7 +90,7 @@ describe('HandlePaymentEventUseCase', () => {
     const result = await useCase.execute({ ...event, status: 'APPROVED' });
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('DECLINED');
-    expect(db.copies.get(transactionId)).toBeUndefined();
+    expect(db.copies.size).toBe(0);
   });
 
   it('payment event for a reference unknown locally returns ok and changes nothing', async () => {

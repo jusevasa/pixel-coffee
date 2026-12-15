@@ -1,6 +1,8 @@
+import { ProductRecord } from '@/modules/catalog/domain/product';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeContext } from '@/modules/checkout/application/use-cases/finalize-context.types';
 import { assignCopies } from '@/modules/checkout/domain/copies';
+import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
 import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { sourcesFor } from '@/modules/checkout/domain/transaction-transitions.map';
@@ -12,6 +14,14 @@ import { Result } from '@/shared/result.types';
 
 const OUT_OF_STOCK_AFTER_PAYMENT = 'OUT_OF_STOCK_AFTER_PAYMENT';
 
+function withProducts(items: readonly TransactionItemRecord[], products: readonly ProductRecord[]) {
+  return products.flatMap((product) =>
+    items.filter((item) => item.productId === product.id).map((item) => ({ item, product })),
+  );
+}
+
+type ItemLine = ReturnType<typeof withProducts>[number];
+
 async function cancel(
   { repos, current, now }: FinalizeContext,
   target: TransactionStatus,
@@ -19,42 +29,74 @@ async function cancel(
 ): Promise<Result<void, AppError>> {
   const updated = await repos.transactions.update(current.id, sourcesFor(target), patch, now);
   if (!updated) return ok(undefined);
-  await repos.inventory.releaseStock(current.productId, current.quantity);
+  for (const item of await repos.transactions.findItems(current.id)) {
+    await repos.inventory.releaseStock(item.productId, item.quantity);
+  }
   await repos.deliveries.setStatus(current.id, 'CANCELLED', now);
   return ok(undefined);
 }
 
-async function approve(
+async function sendToReview({
+  repos,
+  current,
+  now,
+}: FinalizeContext): Promise<Result<void, AppError>> {
+  await repos.transactions.update(
+    current.id,
+    ['APPROVED'],
+    { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
+    now,
+  );
+  await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
+  return ok(undefined);
+}
+
+async function reserveAll(
+  { repos }: FinalizeContext,
+  lines: readonly ItemLine[],
+): Promise<Result<void, AppError>> {
+  for (const { item } of lines) {
+    const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
+    if (!reserved) return err(AppErrors.outOfStock());
+  }
+  return ok(undefined);
+}
+
+async function assignAll(
   { repos, current, now }: FinalizeContext,
+  lines: readonly ItemLine[],
+): Promise<Result<void, AppError>> {
+  for (const { item, product } of lines) {
+    const copies = assignCopies({
+      nextCopyNumber: product.nextCopyNumber,
+      quantity: item.quantity,
+      editionSize: product.editionSize,
+    });
+    if (!copies.ok) return copies;
+    await repos.inventory.insertAssignedCopies(item.id, item.productId, copies.value);
+    await repos.inventory.advanceNextCopyNumber(item.productId, item.quantity);
+  }
+  await repos.deliveries.setStatus(current.id, 'ASSIGNED', now);
+  return ok(undefined);
+}
+
+async function approve(
+  ctx: FinalizeContext,
   patch: TransactionPatch,
 ): Promise<Result<void, AppError>> {
-  const product = await repos.inventory.lockProduct(current.productId);
-  if (!product) return err(AppErrors.notFound('Product'));
+  const { repos, current, now } = ctx;
+  const items = await repos.transactions.findItems(current.id);
+  const products = await repos.inventory.lockProducts(items.map((item) => item.productId));
+  const lines = withProducts(items, products);
+  if (lines.length < items.length) return err(AppErrors.notFound('Product'));
   const updated = await repos.transactions.update(current.id, sourcesFor('APPROVED'), patch, now);
   if (!updated) return ok(undefined);
   if (current.status === 'EXPIRED') {
-    const reserved = await repos.inventory.reserveStock(current.productId, current.quantity);
-    if (!reserved) {
-      await repos.transactions.update(
-        current.id,
-        ['APPROVED'],
-        { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
-        now,
-      );
-      await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
-      return ok(undefined);
-    }
+    if (lines.some(({ item, product }) => product.stock < item.quantity)) return sendToReview(ctx);
+    const reserved = await reserveAll(ctx, lines);
+    if (!reserved.ok) return reserved;
   }
-  const copies = assignCopies({
-    nextCopyNumber: product.nextCopyNumber,
-    quantity: current.quantity,
-    editionSize: product.editionSize,
-  });
-  if (!copies.ok) return copies;
-  await repos.inventory.insertAssignedCopies(current.id, current.productId, copies.value);
-  await repos.inventory.advanceNextCopyNumber(current.productId, current.quantity);
-  await repos.deliveries.setStatus(current.id, 'ASSIGNED', now);
-  return ok(undefined);
+  return assignAll(ctx, lines);
 }
 
 async function applyGateway(

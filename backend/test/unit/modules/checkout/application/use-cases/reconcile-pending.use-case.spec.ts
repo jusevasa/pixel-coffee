@@ -71,7 +71,7 @@ describe('ReconcilePendingUseCase', () => {
     const summary = await useCase.execute(clock.now());
     expect(summary).toEqual({ resolved: 1, expired: 0, skipped: 0 });
     expect(statusOf()).toBe('APPROVED');
-    expect(db.copies.get(transactionId)).toEqual([4]);
+    expect([...db.copies.values()]).toEqual([[4]]);
   });
 
   it('reconcile uses the gateway id when the transaction has one', async () => {
