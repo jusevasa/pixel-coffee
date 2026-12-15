@@ -4,6 +4,8 @@ export const CART_KEY = 'pixel-coffee:cart:v1';
 export const FLOW_KEY = 'pixel-coffee:flow:v2';
 export const APPROVED_CARD = '4242 4242 4242 4242';
 export const DECLINED_CARD = '4111 1111 1111 1111';
+export const CARD_CVC = '987';
+export const CARD_EXPIRY = '12/29';
 export const REVIEW_TIMEOUT = 30_000;
 export const FINAL_STATUS_TIMEOUT = 60_000;
 export const PRODUCTS_TIMEOUT = 30_000;
@@ -126,8 +128,8 @@ export async function fillCard(page: Page, number: string): Promise<void> {
   await expect(page.locator('input[autocomplete="cc-number"]')).toBeVisible();
   await page.locator('input[autocomplete="cc-number"]').fill(number);
   await page.locator('input[autocomplete="cc-name"]').fill('Prueba Sandbox');
-  await page.locator('input[autocomplete="cc-exp"]').fill('12/29');
-  await page.locator('input[autocomplete="cc-csc"]').fill('123');
+  await page.locator('input[autocomplete="cc-exp"]').fill(CARD_EXPIRY);
+  await page.locator('input[autocomplete="cc-csc"]').fill(CARD_CVC);
   await page.getByTestId('terms-checkbox').click();
 }
 
@@ -163,35 +165,61 @@ export async function readStorage(page: Page): Promise<Record<string, string>> {
   });
 }
 
-function collectKeys(value: unknown, keys: Set<string> = new Set()): Set<string> {
+interface Walked {
+  keys: Set<string>;
+  values: Set<string>;
+}
+
+function walk(value: unknown, found: Walked = { keys: new Set(), values: new Set() }): Walked {
   if (Array.isArray(value)) {
-    for (const item of value) collectKeys(item, keys);
+    for (const item of value) walk(item, found);
   } else if (typeof value === 'object' && value !== null) {
     for (const [key, child] of Object.entries(value)) {
-      keys.add(key);
-      collectKeys(child, keys);
+      found.keys.add(key);
+      walk(child, found);
     }
+  } else if (value !== null && value !== undefined) {
+    found.values.add(String(value));
   }
-  return keys;
+  return found;
 }
 
 export function expectNoCardData(storage: Record<string, string>): void {
   for (const [name, text] of Object.entries(storage)) {
-    expect(text, `${name} guarda un número de tarjeta`).not.toContain('4242424242424242');
-    expect(text, `${name} guarda un número de tarjeta`).not.toContain('4242 4242 4242 4242');
-    expect(text, `${name} guarda un número de tarjeta`).not.toContain('4111111111111111');
-    expect(text, `${name} guarda un número de tarjeta`).not.toContain('4111 1111 1111 1111');
+    const flat = text.replaceAll(' ', '');
+    for (const number of [APPROVED_CARD, DECLINED_CARD]) {
+      expect(flat, `${name} guarda un número de tarjeta`).not.toContain(number.replaceAll(' ', ''));
+    }
+    expect(text, `${name} guarda el vencimiento`).not.toContain(CARD_EXPIRY);
+    expect(text, `${name} guarda el CVC`).not.toContain(`"${CARD_CVC}"`);
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(text);
     } catch {
       parsed = null;
     }
-    const keys = collectKeys(parsed);
+    const { keys, values } = walk(parsed);
     for (const forbidden of ['number', 'cvc', 'expiry']) {
       expect(keys.has(forbidden), `${name} no debería guardar la clave ${forbidden}`).toBe(false);
     }
+    expect(values.has(CARD_CVC), `${name} guarda el CVC como valor`).toBe(false);
+    expect(values.has(CARD_EXPIRY), `${name} guarda el vencimiento como valor`).toBe(false);
+    expect(values.has('1229'), `${name} guarda el vencimiento como valor`).toBe(false);
+    expect(
+      values.has('12') && values.has('29'),
+      `${name} guarda mes y año de vencimiento como valores`,
+    ).toBe(false);
   }
+}
+
+export function trackPayments(page: Page): () => number {
+  let count = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/transactions')) {
+      count += 1;
+    }
+  });
+  return () => count;
 }
 
 export async function expectNoOverflow(page: Page): Promise<void> {

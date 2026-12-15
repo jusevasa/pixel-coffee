@@ -10,7 +10,6 @@ import {
   FLOW_KEY,
   fillCard,
   goToCardStep,
-  openWork,
   pay,
   payButton,
   pickOne,
@@ -20,6 +19,7 @@ import {
   readStock,
   readStorage,
   seedCart,
+  trackPayments,
 } from './support';
 
 const RESUMED_HEADING = /Pago rechazado|Procesando tu pago/;
@@ -48,16 +48,18 @@ test('buys two works with an approved card and never stores card data', async ({
   const beforePaying = await readStorage(page);
   expect(beforePaying[FLOW_KEY], 'No hay progreso guardado en localStorage').toBeDefined();
   expectNoCardData(beforePaying);
+  const firstBefore = await readStock(request, first.slug);
+  const secondBefore = await readStock(request, second.slug);
   await pay(page);
   await expect(page.getByRole('heading', { name: '¡Pago aprobado!' })).toBeVisible({
     timeout: FINAL_STATUS_TIMEOUT,
   });
   const items = page.getByTestId('order-item');
   await expect(items).toHaveCount(2);
-  await expect(items.filter({ hasText: first.name })).toHaveText(
+  await expect(items.filter({ hasText: new RegExp(`^${escaped(first.name)} · `) })).toHaveText(
     new RegExp(`^${escaped(first.name)} · copias #\\d+ y #\\d+ de ${first.editionSize}$`),
   );
-  await expect(items.filter({ hasText: second.name })).toHaveText(
+  await expect(items.filter({ hasText: new RegExp(`^${escaped(second.name)} · `) })).toHaveText(
     new RegExp(`^${escaped(second.name)} · copia #\\d+ de ${second.editionSize}$`),
   );
   expectNoCardData(await readStorage(page));
@@ -65,8 +67,8 @@ test('buys two works with an approved card and never stores card data', async ({
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('[data-sonner-toast]')).toContainText(/son tuyas|es tuya/);
   await expect(cartButton(page)).toHaveAccessibleName('Carrito vacío');
-  await expect.poll(() => readStock(request, first.slug)).toBe(first.stock - 2);
-  await expect.poll(() => readStock(request, second.slug)).toBe(second.stock - 1);
+  await expect.poll(() => readStock(request, first.slug)).toBe(firstBefore - 2);
+  await expect.poll(() => readStock(request, second.slug)).toBe(secondBefore - 1);
   expectNoCardData(await readStorage(page));
 });
 
@@ -117,6 +119,8 @@ test('returns to the review step after a reload without asking for the card agai
   request,
 }) => {
   const work = await pickOne(request);
+  const payments = trackPayments(page);
+  const stockBefore = await readStock(request, work.slug);
   await seedCart(page, [{ productId: work.id, quantity: 1 }]);
   await page.goto('/pago');
   await reachReview(page, APPROVED_CARD);
@@ -129,7 +133,8 @@ test('returns to the review step after a reload without asking for the card agai
   const storage = await readStorage(page);
   expect(storage[FLOW_KEY], 'No hay progreso guardado en localStorage').toBeDefined();
   expectNoCardData(storage);
-  await openWork(page, work);
+  expect(payments()).toBe(0);
+  expect(await readStock(request, work.slug)).toBe(stockBefore);
 });
 
 test('never overflows on iPhone SE across the three steps of /pago', async ({ page, request }) => {

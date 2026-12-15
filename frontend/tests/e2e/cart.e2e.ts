@@ -6,6 +6,7 @@ import {
   pickOne,
   pickPair,
   pickScarce,
+  readStock,
   seedCart,
 } from './support';
 
@@ -37,14 +38,16 @@ test('lowers a stale cart on /pago and tells the buyer', async ({ page, request 
     'Ninguna obra tiene entre 1 y 4 copias: no se puede sembrar un carrito con cantidad mayor al stock dentro del límite de 5.',
   );
   if (scarce === null) return;
-  await seedCart(page, [{ productId: scarce.id, quantity: scarce.stock + 1 }]);
+  const stock = await readStock(request, scarce.slug);
+  test.skip(stock < 1 || stock > 4, 'El stock de la obra cambió y ya no cabe en el límite de 5.');
+  await seedCart(page, [{ productId: scarce.id, quantity: stock + 1 }]);
   await page.goto('/pago');
-  const copies = scarce.stock === 1 ? '1 copia' : `${scarce.stock} copias`;
+  const copies = stock === 1 ? '1 copia' : `${stock} copias`;
   await expect(page.locator('[data-sonner-toast]')).toContainText(
     `Ajustamos tu carrito: ${scarce.name} bajó a ${copies}.`,
     { timeout: 30_000 },
   );
-  await expect(page.getByTestId('order-summary')).toContainText(`${scarce.name} × ${scarce.stock}`);
+  await expect(page.getByTestId('order-summary')).toContainText(`${scarce.name} × ${stock}`);
 });
 
 test('never overflows on iPhone SE with the cart sheet open', async ({ page, request }) => {
