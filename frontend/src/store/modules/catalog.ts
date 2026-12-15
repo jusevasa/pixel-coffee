@@ -30,7 +30,6 @@ export function createCatalogModule(deps: StoreDeps): Module<CatalogState, RootS
       productBySlug: (state) => (slug: string) =>
         state.products.find((product) => product.slug === slug) ?? null,
       cities: (state) => state.delivery?.cities ?? [],
-      baseFeeInCents: (state) => state.delivery?.baseFeeInCents ?? 0,
     },
     mutations: {
       SET_STATUS(state, payload: { status: CatalogState['status']; error?: string | null }) {

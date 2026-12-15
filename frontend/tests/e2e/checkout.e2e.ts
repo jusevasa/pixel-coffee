@@ -71,7 +71,8 @@ async function fillDelivery(page: Page): Promise<void> {
   await page.locator('input[autocomplete="email"]').fill('prueba@example.com');
   await page.locator('input[autocomplete="tel-national"]').fill('3001234567');
   await page.getByRole('combobox', { name: 'Ciudad' }).click();
-  await page.getByRole('option', { name: /^Bogotá · / }).click();
+  await page.getByRole('option', { name: 'Bogotá', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Ciudad' })).toHaveText(/^Bogotá/);
   await page.locator('input[autocomplete="address-line1"]').fill('Calle 1 # 2-3');
   await page.getByTestId('terms-checkbox').click();
 }

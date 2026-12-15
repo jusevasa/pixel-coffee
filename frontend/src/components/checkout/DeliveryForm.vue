@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   SelectContent,
-  SelectItem,
   Select as SelectRoot,
   SelectTrigger,
   SelectValue,
@@ -14,6 +13,7 @@ import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.ty
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
+import CityOption from './CityOption.vue';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
 const CITY_AUTOCOMPLETE = 'address-level2';
@@ -37,6 +37,18 @@ const cities = computed(
     store.getters['catalog/cities'] as { code: string; name: string; deliveryFeeInCents: number }[],
 );
 const selectedCity = computed(() => delivery.value.cityCode || undefined);
+const CITY_PLACEHOLDER = 'Elige tu ciudad';
+const cityOptions = computed(() =>
+  cities.value.map((city) => ({
+    code: city.code,
+    name: city.name,
+    fee: formatCop(city.deliveryFeeInCents),
+  })),
+);
+const triggerLabel = computed(() => {
+  const chosen = cityOptions.value.find((city) => city.code === selectedCity.value);
+  return chosen ? `${chosen.name} · ${chosen.fee}` : CITY_PLACEHOLDER;
+});
 const acceptance = computed(() => store.state.payment.acceptance);
 const providerName = computed(() => store.state.payment.providerName ?? 'la pasarela de pago');
 const termsFailed = computed(
@@ -82,10 +94,6 @@ async function onCity(value: unknown) {
 
 async function onCityOpen(open: boolean) {
   if (!open) await touch('cityCode');
-}
-
-function cityOption(city: { name: string; deliveryFeeInCents: number }): string {
-  return `${city.name} · ${formatCop(city.deliveryFeeInCents)}`;
 }
 
 async function onTerms(value: boolean | 'indeterminate') {
@@ -166,10 +174,16 @@ function retryTerms() {
           :aria-invalid="invalid('cityCode')"
           :aria-describedby="describedBy('cityCode')"
         >
-          <SelectValue placeholder="Elige tu ciudad" />
+          <SelectValue :placeholder="CITY_PLACEHOLDER">{{ triggerLabel }}</SelectValue>
         </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="city in cities" :key="city.code" :value="city.code">{{ cityOption(city) }}</SelectItem>
+        <SelectContent class="motion-reduce:animate-none">
+          <CityOption
+            v-for="city in cityOptions"
+            :key="city.code"
+            :value="city.code"
+            :name="city.name"
+            :fee="city.fee"
+          />
         </SelectContent>
       </SelectRoot>
       <p v-if="errors.cityCode" :id="errorId('cityCode')" :class="errorClass">{{ errors.cityCode }}</p>

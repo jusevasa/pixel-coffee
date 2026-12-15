@@ -11,6 +11,13 @@ describe('ProductCardSkeleton', () => {
     expect(classes).toContain('bg-paper');
   });
 
+  it('wraps the image block in the same border as the real card', () => {
+    const wrapper = mount(ProductCardSkeleton);
+    const frame = wrapper.get('.aspect-square').element.parentElement;
+    expect(frame?.classList.contains('border-b-2')).toBe(true);
+    expect(frame?.classList.contains('border-border')).toBe(true);
+  });
+
   it('keeps a square image block', () => {
     const wrapper = mount(ProductCardSkeleton);
     expect(wrapper.find('.aspect-square').exists()).toBe(true);

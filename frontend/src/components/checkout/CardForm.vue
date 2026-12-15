@@ -207,7 +207,7 @@ function useAnother() {
         >
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent class="motion-reduce:animate-none">
           <SelectItem v-for="count in installmentOptions" :key="count" :value="String(count)">
             {{ installmentsLabel(count) }}
           </SelectItem>
