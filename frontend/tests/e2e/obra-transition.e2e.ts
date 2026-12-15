@@ -41,20 +41,29 @@ function scrollY(page: Page) {
   return page.evaluate(() => window.scrollY);
 }
 
-async function openFirstCard(page: Page) {
-  const card = gridCards(page).first();
+function groupName(slug: string) {
+  return `::view-transition-group(obra-${slug})`;
+}
+
+async function groupRuns(page: Page, slug: string) {
+  return (await recorded(page)).filter((name) => name === groupName(slug)).length;
+}
+
+async function openLowerCard(page: Page) {
+  const card = gridCards(page).last();
   const href = await card.getAttribute('href');
   const slug = String(href).replace('/obras/', '');
-  await card.scrollIntoViewIfNeeded();
+  await card.evaluate((element) => element.scrollIntoView({ block: 'end' }));
   const before = await scrollY(page);
+  expect(before).toBeGreaterThan(0);
   await card.click();
   await expect(page).toHaveURL(new RegExp(`/obras/${slug}$`));
   return { slug, before };
 }
 
-async function expectBackAtCollection(page: Page, slug: string, before: number) {
-  await expect(page).toHaveURL(/\/$/);
-  await expect.poll(() => recorded(page)).toContain(`::view-transition-group(obra-${slug})`);
+async function expectBackAtCollection(page: Page, slug: string, before: number, url: RegExp) {
+  await expect(page).toHaveURL(url);
+  await expect.poll(() => groupRuns(page, slug)).toBeGreaterThanOrEqual(2);
   await expect
     .poll(async () => Math.abs((await scrollY(page)) - before), { timeout: 5_000 })
     .toBeLessThanOrEqual(SCROLL_TOLERANCE);
@@ -64,40 +73,42 @@ test('the card image travels to the work and back', async ({ page, request }) =>
   await loadWorks(request);
   await trackTransitions(page);
   await page.goto('/');
-  const { slug, before } = await openFirstCard(page);
-  expect(await scrollY(page)).toBe(0);
-  await expect.poll(() => recorded(page)).toContain(`::view-transition-group(obra-${slug})`);
+  const { slug, before } = await openLowerCard(page);
+  await expect.poll(() => scrollY(page)).toBe(0);
+  await expect.poll(() => groupRuns(page, slug)).toBeGreaterThanOrEqual(1);
   await page.getByRole('link', { name: /Colección/ }).click();
-  await expectBackAtCollection(page, slug, before);
+  await expectBackAtCollection(page, slug, before, /\/$/);
 });
 
 test('the browser back button brings the image back too', async ({ page, request }) => {
   await loadWorks(request);
   await trackTransitions(page);
   await page.goto('/');
-  const { slug, before } = await openFirstCard(page);
-  await expect.poll(() => recorded(page)).toContain(`::view-transition-group(obra-${slug})`);
+  const { slug, before } = await openLowerCard(page);
+  await expect.poll(() => groupRuns(page, slug)).toBeGreaterThanOrEqual(1);
   await page.goBack();
-  await expectBackAtCollection(page, slug, before);
+  await expectBackAtCollection(page, slug, before, /\/$/);
 });
 
-test('keeps the filters when going back', async ({ page }) => {
+test('keeps the filters and brings the image back to its card', async ({ page, request }) => {
+  await loadWorks(request);
+  await trackTransitions(page);
   await page.goto('/?availability=available');
-  await openFirstCard(page);
+  const { slug, before } = await openLowerCard(page);
+  await expect.poll(() => groupRuns(page, slug)).toBeGreaterThanOrEqual(1);
   await page.getByRole('link', { name: /Colección/ }).click();
-  await expect(page).toHaveURL(/availability=available/);
+  await expectBackAtCollection(page, slug, before, /availability=available/);
 });
 
 test('does not animate with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trackTransitions(page);
   await page.goto('/');
-  const { slug } = await openFirstCard(page);
+  await openLowerCard(page);
   await page.getByRole('link', { name: /Colección/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('collection-grid')).toBeVisible();
   expect(await recorded(page)).toEqual([]);
-  expect(slug).not.toBe('');
 });
 
 test('a work opened directly links to the collection', async ({ page, request }) => {

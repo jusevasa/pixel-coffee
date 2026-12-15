@@ -5,6 +5,7 @@ import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RouterView } from 'vue-router';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { Product } from '@/services/types/product';
 import CollectionView from '@/views/CollectionView.vue';
@@ -500,7 +501,7 @@ describe('CollectionView', () => {
       expect(gridCards(wrapper)).toHaveLength(1);
     });
 
-    it('shows the skeleton, not old results, when remounted on another search', async () => {
+    it('shows the skeleton, not old results, when remounted on another search after leaving', async () => {
       const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });
       const searchProducts = vi
         .fn()
@@ -509,13 +510,44 @@ describe('CollectionView', () => {
       const { store } = aStore({
         api: fakeApi({ listProducts: vi.fn().mockResolvedValue(catalogOfEight()), searchProducts }),
       });
-      const first = await renderWithStore(CollectionView, { store, route: '/?q=gato' });
+      const first = await renderWithStore(RouterView, { store, route: '/?q=gato' });
       expect(gridCards(first.wrapper)).toHaveLength(1);
+      await first.router.push('/pedidos/abc');
+      await flushPromises();
       first.wrapper.unmount();
       const second = await renderWithStore(CollectionView, { store, route: '/?q=moka' });
       expect(second.wrapper.text()).toContain('Cargando obras');
       expect(gridCards(second.wrapper)).toHaveLength(0);
       expect(resultsStatus(second.wrapper).text()).toBe('');
+    });
+
+    describe('leaving the collection', () => {
+      async function searchedCollection() {
+        const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });
+        const api = fakeApi({
+          listProducts: vi.fn().mockResolvedValue(catalogOfEight()),
+          searchProducts: vi.fn().mockResolvedValue([gato]),
+          getProduct: vi.fn().mockResolvedValue(gato),
+        });
+        const { store } = aStore({ api });
+        const rendered = await renderWithStore(RouterView, { store, route: '/?q=gato' });
+        expect(store.state.search.results).toHaveLength(1);
+        return { ...rendered, store };
+      }
+
+      it('keeps the search results when going to a work', async () => {
+        const { router, store } = await searchedCollection();
+        await router.push('/obras/gato-barista');
+        await flushPromises();
+        expect(store.state.search.results).toHaveLength(1);
+      });
+
+      it('resets the search results when going anywhere else', async () => {
+        const { router, store } = await searchedCollection();
+        await router.push('/pedidos/abc');
+        await flushPromises();
+        expect(store.state.search.results).toBeNull();
+      });
     });
 
     it('unmounting aborts the in-flight search', async () => {
