@@ -229,10 +229,13 @@ export async function expectNoOverflow(page: Page): Promise<void> {
 }
 
 export async function openSearch(page: Page): Promise<Locator> {
+  const bar = page.getByTestId('mobile-search');
+  const mobileField = bar.getByRole('searchbox', { name: 'Buscar obra' });
+  if (await bar.isVisible()) return mobileField;
   const toggle = page.getByTestId('mobile-search-toggle');
   if (await toggle.isVisible()) {
     await toggle.click();
-    return page.getByTestId('mobile-search').getByRole('searchbox', { name: 'Buscar obra' });
+    return mobileField;
   }
   return page.getByTestId('header-search').getByRole('searchbox', { name: 'Buscar obra' });
 }
