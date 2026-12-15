@@ -20,3 +20,21 @@ export interface PaymentState {
   payAttempted: boolean;
   confirming: boolean;
 }
+
+export function initialPaymentState(): PaymentState {
+  return {
+    acceptance: null,
+    providerName: null,
+    cardToken: null,
+    idempotencyKey: null,
+    transactionId: null,
+    reference: null,
+    status: null,
+    transaction: null,
+    polling: 'idle',
+    busy: null,
+    error: null,
+    payAttempted: false,
+    confirming: false,
+  };
+}
