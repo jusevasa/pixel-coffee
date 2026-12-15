@@ -6,6 +6,12 @@ import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
 import { orderNotice, workLine } from '@/domain/order/copies';
 import { declinedStatusOf } from '@/domain/order/declined-status';
+import {
+  copiesInOrder,
+  orderMessage,
+  reviewMessage,
+  worksLabel,
+} from '@/domain/order/order-message';
 import { orderView } from '@/domain/order/order-view';
 import { DECLINED_REASON, ORDER_VIEW_COPY, STATUS_LABEL } from '@/domain/order/order-view.map';
 import { useAppStore } from '@/store';
@@ -28,6 +34,10 @@ const view = computed(() =>
 const copy = computed(() => ORDER_VIEW_COPY[view.value]);
 
 const items = computed(() => transaction.value?.items ?? []);
+const copyCount = computed(() => copiesInOrder(items.value));
+const message = computed(() => orderMessage(view.value, copyCount.value));
+const reviewText = computed(() => reviewMessage(copyCount.value));
+const worksTitle = computed(() => worksLabel(items.value.length));
 
 const awaitingReview = computed(
   () =>
@@ -115,7 +125,7 @@ async function retryWithNewCard() {
 
     <template v-else-if="view === 'notFound'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <p class="text-sm">{{ copy.message }}</p>
+      <p class="text-sm">{{ message }}</p>
       <Button type="button" size="lg" class="w-full" @click="goHome">{{ copy.buttons.back }}</Button>
     </template>
 
@@ -136,25 +146,23 @@ async function retryWithNewCard() {
       </div>
       <template v-if="view === 'pending'">
         <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-        <p class="text-sm">{{ copy.message }}</p>
+        <p class="text-sm">{{ message }}</p>
         <span class="border-2 border-border bg-paper px-3 py-1 text-xs">Pedido {{ transaction?.reference }} · Pendiente</span>
       </template>
       <template v-else>
         <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-        <p class="text-sm">{{ copy.message }} Pedido {{ transaction?.reference }}.</p>
+        <p class="text-sm">{{ message }} Pedido {{ transaction?.reference }}.</p>
         <Button type="button" data-testid="recheck" @click="recheck">{{ copy.buttons.recheck }}</Button>
       </template>
     </template>
 
     <template v-else-if="view === 'approved'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <p v-if="awaitingReview" class="text-sm">
-        Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.
-      </p>
-      <p v-else class="text-sm">{{ copy.message }}</p>
+      <p v-if="awaitingReview" class="text-sm">{{ reviewText }}</p>
+      <p v-else class="text-sm">{{ message }}</p>
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
-          <dt class="shrink-0">Obra</dt>
+          <dt class="shrink-0">{{ worksTitle }}</dt>
           <dd class="min-w-0 text-right font-semibold break-words">
             <p v-for="line in workLines" :key="line.key" data-testid="order-item">{{ line.text }}</p>
           </dd>
@@ -182,7 +190,7 @@ async function retryWithNewCard() {
     <template v-else-if="view === 'declined'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ declinedReason }}</p>
-      <p class="text-sm">{{ copy.message }}</p>
+      <p class="text-sm">{{ message }}</p>
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
           <dt>Pedido</dt>
@@ -201,12 +209,12 @@ async function retryWithNewCard() {
 
     <template v-else-if="view === 'error'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <p class="text-sm">{{ copy.message }}</p>
+      <p class="text-sm">{{ message }}</p>
     </template>
 
     <template v-else-if="view === 'expired'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <p class="text-sm">{{ copy.message }}</p>
+      <p class="text-sm">{{ message }}</p>
     </template>
 
     <div v-if="closing" class="flex w-full flex-col gap-2">

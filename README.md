@@ -43,7 +43,6 @@ Para comprobar que las llaves de Wompi funcionan: `pnpm --filter backend wompi:c
 ### Si ya tenías el proyecto
 
 - Corre `pnpm run db:migrate`: aplica la migración `NeutralPaymentGateway`.
-- Las entradas `VITE_WOMPI_*` del `.env` de la raíz ya no se usan y puedes borrarlas.
 
 ## Variables de entorno
 
@@ -411,7 +410,7 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 771 tests en 95 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 785 tests en 96 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |

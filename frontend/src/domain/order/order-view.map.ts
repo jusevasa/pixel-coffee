@@ -68,6 +68,19 @@ export const ORDER_VIEW_COPY: Readonly<Record<OrderViewKind, OrderViewCopy>> = {
   },
 };
 
+export const MANY_COPIES_MESSAGE: Readonly<Partial<Record<OrderViewKind, string>>> = {
+  approved: 'Tus láminas ya tienen dueño. Guarda tu número de pedido.',
+  declined: 'No se hizo ningún cobro y las copias siguen disponibles para ti.',
+  expired: 'Pasaron 15 minutos sin confirmar el pago y las copias volvieron a la tienda.',
+};
+
+export const REVIEW_MESSAGE = {
+  one: 'Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.',
+  many: 'Tu pago se aprobó, pero las últimas copias se vendieron mientras pagabas. Tu pedido quedó en revisión.',
+} as const;
+
+export const WORKS_LABEL = { one: 'Obra', many: 'Obras' } as const;
+
 export const DECLINED_REASON: Readonly<Record<'DECLINED' | 'VOIDED', string>> = {
   DECLINED: 'Tu banco no aprobó la transacción',
   VOIDED: 'La transacción fue anulada',

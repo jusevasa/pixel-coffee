@@ -106,6 +106,63 @@ describe('OrderResult renders each status', () => {
     expect(text).toContain('15113-1702-89');
     expect(text).toContain('Calle 1 # 2-3, Bogotá');
     expect(text).toContain('Volver a la tienda');
+    expect(wrapper.get('dl dt').text()).toBe('Obra');
+  });
+
+  it('APPROVED with several works speaks in plural and labels them Obras', async () => {
+    const { wrapper } = await render({
+      status: 'APPROVED',
+      items: [
+        aTransactionItemView({ assignedCopies: [4] }),
+        aTransactionItemView({
+          product: { ...aTransactionItemView().product, id: 'p2', name: 'Moka' },
+          assignedCopies: [7],
+        }),
+      ],
+    });
+    expect(wrapper.text()).toContain('Tus láminas ya tienen dueño. Guarda tu número de pedido.');
+    expect(wrapper.text()).not.toContain('Tu lámina ya tiene dueño');
+    expect(wrapper.get('dl dt').text()).toBe('Obras');
+  });
+
+  it('APPROVED with several copies of one work speaks in plural and keeps Obra', async () => {
+    const { wrapper } = await render({
+      status: 'APPROVED',
+      items: [aTransactionItemView({ quantity: 2, assignedCopies: [4, 5] })],
+    });
+    expect(wrapper.text()).toContain('Tus láminas ya tienen dueño. Guarda tu número de pedido.');
+    expect(wrapper.get('dl dt').text()).toBe('Obra');
+  });
+
+  it('APPROVED with needsReview and several copies names the last copies', async () => {
+    const { wrapper } = await render({
+      status: 'APPROVED',
+      needsReview: true,
+      items: [aTransactionItemView({ quantity: 2 })],
+    });
+    expect(wrapper.text()).toContain(
+      'Tu pago se aprobó, pero las últimas copias se vendieron mientras pagabas. Tu pedido quedó en revisión.',
+    );
+  });
+
+  it('DECLINED with several copies says the copies are still available', async () => {
+    const { wrapper } = await render({
+      status: 'DECLINED',
+      items: [aTransactionItemView({ quantity: 3 })],
+    });
+    expect(wrapper.text()).toContain(
+      'No se hizo ningún cobro y las copias siguen disponibles para ti.',
+    );
+  });
+
+  it('EXPIRED with several copies says the copies went back to the store', async () => {
+    const { wrapper } = await render({
+      status: 'EXPIRED',
+      items: [aTransactionItemView({ quantity: 2 })],
+    });
+    expect(wrapper.text()).toContain(
+      'Pasaron 15 minutos sin confirmar el pago y las copias volvieron a la tienda.',
+    );
   });
 
   it('APPROVED with needsReview and no copies shows the review notice', async () => {
