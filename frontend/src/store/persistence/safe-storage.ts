@@ -1,16 +1,16 @@
 import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
 
-export function safeGetItem(storage: Storage | null): string | null {
+export function safeGetItem(storage: Storage | null, key: string = STORAGE_KEY): string | null {
   try {
-    return storage?.getItem(STORAGE_KEY) ?? null;
+    return storage?.getItem(key) ?? null;
   } catch {
     return null;
   }
 }
 
-export function safeSetItem(storage: Storage, value: string): void {
+export function safeSetItem(storage: Storage, value: string, key: string = STORAGE_KEY): void {
   try {
-    storage.setItem(STORAGE_KEY, value);
+    storage.setItem(key, value);
   } catch {
     return;
   }
