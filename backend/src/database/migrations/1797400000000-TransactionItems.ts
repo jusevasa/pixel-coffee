@@ -17,6 +17,9 @@ export class TransactionItems1797400000000 implements MigrationInterface {
         CONSTRAINT transaction_items_quantity_check CHECK (quantity BETWEEN 1 AND 5)
       )
     `);
+    await queryRunner.query(
+      `CREATE INDEX transaction_items_product_id_idx ON transaction_items (product_id)`,
+    );
     await queryRunner.query(`
       INSERT INTO transaction_items
         (id, transaction_id, product_id, quantity, unit_price_in_cents, subtotal_in_cents, created_at)
@@ -50,6 +53,9 @@ export class TransactionItems1797400000000 implements MigrationInterface {
       `ALTER TABLE assigned_copies ALTER COLUMN transaction_item_id SET NOT NULL`,
     );
     await queryRunner.query(`ALTER TABLE assigned_copies DROP COLUMN transaction_id`);
+    await queryRunner.query(
+      `CREATE INDEX assigned_copies_transaction_item_id_idx ON assigned_copies (transaction_item_id)`,
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
@@ -74,6 +80,7 @@ export class TransactionItems1797400000000 implements MigrationInterface {
       WHERE i.id = c.transaction_item_id
     `);
     await queryRunner.query(`ALTER TABLE assigned_copies ALTER COLUMN transaction_id SET NOT NULL`);
+    await queryRunner.query(`DROP INDEX assigned_copies_transaction_item_id_idx`);
     await queryRunner.query(`ALTER TABLE assigned_copies DROP COLUMN transaction_item_id`);
 
     await queryRunner.query(`
@@ -100,6 +107,7 @@ export class TransactionItems1797400000000 implements MigrationInterface {
       `CREATE INDEX transactions_product_id_idx ON transactions (product_id)`,
     );
 
+    await queryRunner.query(`DROP INDEX transaction_items_product_id_idx`);
     await queryRunner.query(`DROP TABLE transaction_items`);
   }
 }

@@ -209,6 +209,25 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
       expect((await deliveryRow()).status).toBe('CANCELLED');
     });
 
+    it('approve after EXPIRED with both works in stock reserves both and assigns copies to each item', async () => {
+      await setupTwo(2, 1);
+      await useCase.execute({ transactionId, outcome: { kind: 'expire' } });
+      expect((await productRow(first.id)).stock).toBe(5);
+      expect((await productRow(second.id)).stock).toBe(6);
+
+      const result = await useCase.execute({ transactionId, outcome: APPROVED });
+
+      expect(result.ok && result.value.transaction.status).toBe('APPROVED');
+      const row = await transactionRow();
+      expect(row.status).toBe('APPROVED');
+      expect(row.needs_review).toBe(false);
+      expect(await productRow(first.id)).toEqual({ stock: 3, next_copy_number: 6 });
+      expect(await productRow(second.id)).toEqual({ stock: 5, next_copy_number: 3 });
+      expect(await copiesOf(first.id)).toEqual([4, 5]);
+      expect(await copiesOf(second.id)).toEqual([2]);
+      expect((await deliveryRow()).status).toBe('ASSIGNED');
+    });
+
     it('late approval with one work short goes to review and touches no stock', async () => {
       await setupTwo(2, 1);
       await useCase.execute({ transactionId, outcome: { kind: 'expire' } });

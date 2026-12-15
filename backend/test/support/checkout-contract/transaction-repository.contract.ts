@@ -153,6 +153,12 @@ export function describeTransactionRepositoryContract(
       });
 
       const details = await transactions().findDetails(created.id);
+      expect(details?.transaction.amounts).toEqual({
+        subtotalInCents: 34500000,
+        baseFeeInCents: 300000,
+        deliveryFeeInCents: 800000,
+        totalInCents: 35600000,
+      });
       expect(details?.items).toEqual([
         {
           item: { ...avenaItem, transactionId: created.id },

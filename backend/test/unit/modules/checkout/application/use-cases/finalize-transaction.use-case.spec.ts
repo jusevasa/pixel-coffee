@@ -1,3 +1,4 @@
+import { FakeInventoryRepository } from '@test/fakes/checkout/fake-inventory.repository';
 import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction.repository';
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
@@ -155,6 +156,23 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.value.items[0].assignedCopies).toEqual([]);
     expect(nextCopy()).toBe(4);
     expect(stock()).toBe(0);
+  });
+
+  it('late approval rolls back with OutOfStock when a reservation fails after the stock check', async () => {
+    await run({ kind: 'expire' });
+    const reserve = jest
+      .spyOn(FakeInventoryRepository.prototype, 'reserveStock')
+      .mockResolvedValue(false);
+
+    const result = await run(gateway('APPROVED'));
+    reserve.mockRestore();
+
+    expect(result).toEqual(err(AppErrors.outOfStock()));
+    expect(status()).toBe('EXPIRED');
+    expect(stock()).toBe(7);
+    expect(nextCopy()).toBe(4);
+    expect(db.copies.size).toBe(0);
+    expect(deliveryOf()?.status).toBe('CANCELLED');
   });
 
   it('approved with an exhausted edition returns Conflict and stays PENDING', async () => {

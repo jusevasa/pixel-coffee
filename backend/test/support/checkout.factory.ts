@@ -3,7 +3,10 @@ import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { NewTransactionItem } from '@/modules/checkout/domain/records/new-transaction-item';
 
-type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: number };
+export type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: number };
+
+const BASE_FEE_IN_CENTS = 300000;
+const DELIVERY_FEE_IN_CENTS = 800000;
 
 export function buildNewTransactionItem(
   productId: string,
@@ -27,18 +30,20 @@ export function buildNewTransaction(
   overrides: NewTransactionOverrides = {},
 ): NewTransaction {
   const { quantity = 2, ...rest } = overrides;
+  const items = rest.items ?? [buildNewTransactionItem(productId, { quantity })];
+  const subtotalInCents = items.reduce((sum, item) => sum + item.subtotalInCents, 0);
   return {
     id: randomUUID(),
     reference: `PXL-${randomUUID().slice(0, 8)}`,
     idempotencyKey: randomUUID(),
     requestFingerprint: 'a'.repeat(64),
     customerId,
-    items: [buildNewTransactionItem(productId, { quantity })],
+    items,
     amounts: {
-      subtotalInCents: 18000000,
-      baseFeeInCents: 300000,
-      deliveryFeeInCents: 800000,
-      totalInCents: 19100000,
+      subtotalInCents,
+      baseFeeInCents: BASE_FEE_IN_CENTS,
+      deliveryFeeInCents: DELIVERY_FEE_IN_CENTS,
+      totalInCents: subtotalInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS,
     },
     cardBrand: 'VISA',
     cardLast4: '4242',

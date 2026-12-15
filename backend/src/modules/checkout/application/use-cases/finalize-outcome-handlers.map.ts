@@ -36,24 +36,30 @@ async function cancel(
   return ok(undefined);
 }
 
-async function reserveAgain(
-  { repos, current, now }: FinalizeContext,
+async function sendToReview({
+  repos,
+  current,
+  now,
+}: FinalizeContext): Promise<Result<void, AppError>> {
+  await repos.transactions.update(
+    current.id,
+    ['APPROVED'],
+    { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
+    now,
+  );
+  await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
+  return ok(undefined);
+}
+
+async function reserveAll(
+  { repos }: FinalizeContext,
   lines: readonly ItemLine[],
-): Promise<boolean> {
-  if (lines.some(({ item, product }) => product.stock < item.quantity)) {
-    await repos.transactions.update(
-      current.id,
-      ['APPROVED'],
-      { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
-      now,
-    );
-    await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
-    return false;
-  }
+): Promise<Result<void, AppError>> {
   for (const { item } of lines) {
-    await repos.inventory.reserveStock(item.productId, item.quantity);
+    const reserved = await repos.inventory.reserveStock(item.productId, item.quantity);
+    if (!reserved) return err(AppErrors.outOfStock());
   }
-  return true;
+  return ok(undefined);
 }
 
 async function assignAll(
@@ -85,7 +91,11 @@ async function approve(
   if (lines.length < items.length) return err(AppErrors.notFound('Product'));
   const updated = await repos.transactions.update(current.id, sourcesFor('APPROVED'), patch, now);
   if (!updated) return ok(undefined);
-  if (current.status === 'EXPIRED' && !(await reserveAgain(ctx, lines))) return ok(undefined);
+  if (current.status === 'EXPIRED') {
+    if (lines.some(({ item, product }) => product.stock < item.quantity)) return sendToReview(ctx);
+    const reserved = await reserveAll(ctx, lines);
+    if (!reserved.ok) return reserved;
+  }
   return assignAll(ctx, lines);
 }
 

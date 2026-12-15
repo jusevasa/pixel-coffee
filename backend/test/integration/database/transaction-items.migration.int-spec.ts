@@ -65,6 +65,14 @@ describe('TransactionItems migration', () => {
     return rows.map((row) => row.conname);
   };
 
+  const indexesOf = async (table: string): Promise<string[]> => {
+    const rows: { indexname: string }[] = await runner.query(
+      `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = $2`,
+      [SCHEMA, table],
+    );
+    return rows.map((row) => row.indexname);
+  };
+
   async function insertProduct(slug: string): Promise<string> {
     const [product]: { id: string }[] = await runner.query(
       `INSERT INTO products
@@ -142,6 +150,8 @@ describe('TransactionItems migration', () => {
     );
     expect(await constraintsOf('transactions')).not.toContain('transactions_quantity_check');
     expect(await constraintsOf('assigned_copies')).toContain('assigned_copies_pkey');
+    expect(await indexesOf('transaction_items')).toContain('transaction_items_product_id_idx');
+    expect(await indexesOf('assigned_copies')).toContain('assigned_copies_transaction_item_id_idx');
   });
 
   it('rejects a second item for the same work and a quantity outside 1 to 5', async () => {
@@ -184,7 +194,14 @@ describe('TransactionItems migration', () => {
     expect(await columnsOf(SCHEMA, 'transactions')).not.toContain('subtotal_in_cents');
     expect(await columnsOf(SCHEMA, 'assigned_copies')).not.toContain('transaction_item_id');
     expect(await columnsOf(SCHEMA, 'transaction_items')).toEqual([]);
-    expect(await constraintsOf('transactions')).toContain('transactions_quantity_check');
+    expect(await constraintsOf('transactions')).toEqual(
+      expect.arrayContaining(['transactions_quantity_check', 'transactions_product_id_fkey']),
+    );
+    expect(await constraintsOf('assigned_copies')).toContain('assigned_copies_transaction_id_fkey');
+    expect(await indexesOf('transactions')).toContain('transactions_product_id_idx');
+    expect(await indexesOf('assigned_copies')).not.toContain(
+      'assigned_copies_transaction_item_id_idx',
+    );
   });
 
   it('down refuses to run while a purchase has more than one item', async () => {
