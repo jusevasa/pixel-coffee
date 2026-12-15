@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex items-center">
-    <div data-testid="header-search" class="hidden w-58 md:flex">
+    <div data-testid="header-search" class="hidden w-58 md:flex lg:w-72">
       <SearchField :model-value="text" @update:model-value="onInput" @submit="onSubmit" />
     </div>
     <button

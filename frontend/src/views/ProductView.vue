@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner';
 import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
+import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
@@ -108,7 +109,8 @@ async function addToCart() {
   <NotFoundView v-if="notFound" />
   <main
     v-else-if="product"
-    class="mx-auto grid max-w-240 gap-4 px-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8"
+    class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
+    :class="PAGE_WIDTH_CLASS"
   >
     <div class="md:col-span-2">
       <RouterLink to="/" class="font-pixel text-xs uppercase">‹ Colección</RouterLink>
@@ -140,7 +142,7 @@ async function addToCart() {
       </div>
     </div>
   </main>
-  <main v-else-if="loadFailed" class="mx-auto flex max-w-240 flex-col items-start gap-3 p-4">
+  <main v-else-if="loadFailed" class="flex flex-col items-start gap-3 py-4" :class="PAGE_WIDTH_CLASS">
     <p>{{ loadError }}</p>
     <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
   </main>

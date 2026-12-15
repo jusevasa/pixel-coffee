@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { HERO_WORK_CLASSES } from '@/components/home/hero-work-classes.constants';
+import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/services/types/product';
 
@@ -19,15 +20,15 @@ const shelf = computed(() =>
 
 <template>
   <section data-testid="home-hero" class="bg-coffee text-paper">
-    <div class="mx-auto flex max-w-240 flex-col items-center px-4 pt-5 text-center">
-      <h1 class="font-pixel text-sm uppercase md:text-lg">Café en píxeles, para tu pared</h1>
-      <p v-if="countLine" class="mt-1.5 text-xs opacity-85">{{ countLine }}</p>
+    <div class="flex flex-col items-center pt-5 text-center lg:pt-8" :class="PAGE_WIDTH_CLASS">
+      <h1 class="font-pixel text-sm uppercase md:text-lg lg:text-2xl">Café en píxeles, para tu pared</h1>
+      <p v-if="countLine" class="mt-1.5 text-xs opacity-85 lg:text-sm">{{ countLine }}</p>
       <Button
         type="button"
         class="mt-3 border-2 border-border shadow-hard-ink"
         @click="emit('browse')"
       >Ver colección</Button>
-      <div class="mt-4 flex min-h-15 justify-center gap-2.5 md:min-h-18 md:gap-3.5">
+      <div class="mt-4 flex min-h-15 justify-center gap-2.5 md:min-h-18 md:gap-3.5 lg:mt-6 lg:min-h-32 lg:gap-5">
         <RouterLink v-for="item in shelf" :key="item.work.id" :to="item.to" :class="item.classes">
           <img
             :src="item.work.imageUrl"
