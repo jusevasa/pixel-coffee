@@ -6,7 +6,7 @@ import { ProductFilters } from '@/modules/catalog/domain/product-filters';
 
 function fold(value: string): string {
   return value
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 }

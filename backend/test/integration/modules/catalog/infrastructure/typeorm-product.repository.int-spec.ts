@@ -67,6 +67,8 @@ describe('TypeOrmProductRepository', () => {
     [{ text: '_' }, []],
     [{ text: '\\' }, []],
     [{ text: "o'" }, []],
+    [{ text: '％' }, []],
+    [{ text: '＿' }, []],
   ] satisfies [ProductFilters, string[]][])(
     'findMatching(%j) returns %j',
     async (filters, slugs) => {

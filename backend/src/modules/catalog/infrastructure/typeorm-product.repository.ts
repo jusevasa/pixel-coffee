@@ -5,7 +5,6 @@ import { ProductRepository } from '@/modules/catalog/application/ports/out/produ
 import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/catalog.constants';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { ProductFilters } from '@/modules/catalog/domain/product-filters';
-import { containsPattern } from '@/modules/catalog/infrastructure/contains-pattern';
 import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
 import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
 
@@ -18,8 +17,8 @@ export class TypeOrmProductRepository implements ProductRepository {
   async findMatching(filters: ProductFilters): Promise<ProductRecord[]> {
     const query = this.rows.createQueryBuilder('product');
     if (filters.text !== undefined) {
-      query.andWhere('unaccent(product.name) ILIKE unaccent(:pattern)', {
-        pattern: containsPattern(filters.text),
+      query.andWhere('strpos(lower(unaccent(product.name)), lower(unaccent(:text))) > 0', {
+        text: filters.text,
       });
     }
     if (filters.availability === 'available') {
