@@ -323,6 +323,21 @@ describe('ProductView', () => {
       await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/?q=gato'));
     });
 
+    it('leaves modified clicks to the browser', async () => {
+      const { wrapper, router } = await renderWithStore(ProductView, {
+        route: '/?q=gato',
+        store: storeWith(aProduct({ slug: 'gato-barista' })),
+        history: createWebHistory(),
+      });
+      await router.push('/obras/gato-barista');
+      await flushPromises();
+      const back = vi.spyOn(router, 'back');
+      await wrapper.get('a[href="/"]').trigger('click', { metaKey: true });
+      await flushPromises();
+      expect(back).not.toHaveBeenCalled();
+      expect(router.currentRoute.value.fullPath).toBe('/obras/gato-barista');
+    });
+
     it('links to the collection when the work was opened directly', async () => {
       const { wrapper, router } = await renderWithStore(ProductView, {
         route: '/obras/gato-barista',

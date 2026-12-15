@@ -95,7 +95,8 @@ function cameFromCollection() {
 }
 
 function backToCollection(event: MouseEvent) {
-  if (!cameFromCollection()) return;
+  const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  if (modified || event.button !== 0 || !cameFromCollection()) return;
   event.preventDefault();
   router.back();
 }
