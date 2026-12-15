@@ -28,13 +28,8 @@ const ids = {
 };
 
 const delivery = computed(() => store.state.checkout.delivery);
-const errors = computed(
-  () => store.getters['checkout/visibleDeliveryErrors'] as Partial<Record<DeliveryField, string>>,
-);
-const cities = computed(
-  () =>
-    store.getters['catalog/cities'] as { code: string; name: string; deliveryFeeInCents: number }[],
-);
+const errors = computed(() => store.getters['checkout/visibleDeliveryErrors']);
+const cities = computed(() => store.getters['catalog/cities']);
 const selectedCity = computed(() => delivery.value.cityCode || undefined);
 const CITY_PLACEHOLDER = 'Elige tu ciudad';
 const cityOptions = computed(() =>

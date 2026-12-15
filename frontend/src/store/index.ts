@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue';
-import { createStore, type Store, useStore } from 'vuex';
+import { createStore, useStore } from 'vuex';
 import { createCartModule } from '@/store/modules/cart';
 import { createCatalogModule } from '@/store/modules/catalog';
 import { createCheckoutModule } from '@/store/modules/checkout';
@@ -13,15 +13,17 @@ import { createCrossTabSyncPlugin } from '@/store/persistence/cross-tab-sync.plu
 import { createPersistencePlugin } from '@/store/persistence/persistence.plugin';
 import { readPersisted } from '@/store/persistence/read-persisted';
 import { safeGetItem } from '@/store/persistence/safe-storage';
+import type { AppStore } from '@/store/types/app-store';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
 
+export type { AppStore } from '@/store/types/app-store';
 export type { RootState } from '@/store/types/root-state';
 export type { StoreDeps } from '@/store/types/store-deps';
 
-export const storeKey: InjectionKey<Store<RootState>> = Symbol('app-store');
+export const storeKey: InjectionKey<AppStore> = Symbol('app-store');
 
-export function createAppStore(deps: StoreDeps): Store<RootState> {
+export function createAppStore(deps: StoreDeps): AppStore {
   const store = createStore<RootState>({
     modules: {
       catalog: createCatalogModule(deps),
@@ -53,6 +55,6 @@ export function createAppStore(deps: StoreDeps): Store<RootState> {
   return store;
 }
 
-export function useAppStore(): Store<RootState> {
+export function useAppStore(): AppStore {
   return useStore(storeKey);
 }

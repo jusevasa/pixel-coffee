@@ -11,7 +11,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import type { CartLine } from '@/domain/cart/cart-line';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 import { payGuard } from '@/store/resume/pay-guard';
@@ -23,12 +22,12 @@ const route = useRoute();
 
 const open = computed(() => store.state.ui.cartOpen);
 const frozen = computed(() => store.state.payment.payAttempted);
-const lines = computed(() => store.getters['cart/lines'] as CartLine[]);
-const isEmpty = computed(() => store.getters['cart/isEmpty'] as boolean);
-const subtotal = computed(() => formatCop(store.getters['cart/subtotalInCents'] as number));
+const lines = computed(() => store.getters['cart/lines']);
+const isEmpty = computed(() => store.getters['cart/isEmpty']);
+const subtotal = computed(() => formatCop(store.getters['cart/subtotalInCents']));
 
 function capFor(productId: string): number {
-  return store.getters['cart/capFor'](productId) as number;
+  return store.getters['cart/capFor'](productId);
 }
 
 function setQuantity(productId: string, quantity: number) {

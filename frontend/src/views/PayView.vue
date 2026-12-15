@@ -16,7 +16,6 @@ import PayViewSkeleton from '@/components/pay/PayViewSkeleton.vue';
 import ReviewStep from '@/components/pay/ReviewStep.vue';
 import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import type { CartLine } from '@/domain/cart/cart-line';
 import { cityNameOf } from '@/domain/checkout/city-name';
 import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
@@ -41,14 +40,14 @@ const unanswered = computed(
 );
 const step = computed(() => store.state.checkout.step);
 const completed = computed(() => store.state.checkout.completed);
-const lines = computed(() => store.getters['cart/lines'] as CartLine[]);
+const lines = computed(() => store.getters['cart/lines']);
 const quote = computed(() => store.state.checkout.quote);
-const fresh = computed(() => store.getters['checkout/quoteFresh'] as boolean);
+const fresh = computed(() => store.getters['checkout/quoteFresh']);
 const freshQuote = computed(() => (fresh.value ? quote.value : null));
 const baseFee = computed(() => store.state.catalog.delivery?.baseFeeInCents ?? null);
-const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
+const cities = computed(() => store.getters['catalog/cities']);
 const barTotal = computed(
-  () => freshQuote.value?.totalInCents ?? (store.getters['cart/subtotalInCents'] as number),
+  () => freshQuote.value?.totalInCents ?? store.getters['cart/subtotalInCents'],
 );
 const reviewing = computed(
   () => store.state.payment.busy === 'tokenizing' || store.state.checkout.quoting,
@@ -110,7 +109,7 @@ async function showNotice() {
 }
 
 async function redirectIfGuarded(): Promise<boolean> {
-  const target = payGuard(store.state, store.getters['cart/isEmpty'] as boolean);
+  const target = payGuard(store.state, store.getters['cart/isEmpty']);
   if (!target) return false;
   await router.replace(target);
   return true;

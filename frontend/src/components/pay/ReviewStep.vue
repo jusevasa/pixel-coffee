@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router';
 import BusyButton from '@/components/checkout/BusyButton.vue';
 import { ACTION_BAR_CLASS } from '@/components/pay/action-bar.constants';
 import { Button } from '@/components/ui/button';
-import type { CartLine } from '@/domain/cart/cart-line';
 import { cityNameOf } from '@/domain/checkout/city-name';
 import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
@@ -14,16 +13,16 @@ import { useAppStore } from '@/store';
 const store = useAppStore();
 const router = useRouter();
 
-const lines = computed(() => store.getters['cart/lines'] as CartLine[]);
+const lines = computed(() => store.getters['cart/lines']);
 const works = computed(() =>
   lines.value.map((line) => ({
     key: line.product.id,
     text: `${line.product.name} × ${line.quantity}`,
   })),
 );
-const fresh = computed(() => store.getters['checkout/quoteFresh'] as boolean);
+const fresh = computed(() => store.getters['checkout/quoteFresh']);
 const quote = computed(() => (fresh.value ? store.state.checkout.quote : null));
-const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
+const cities = computed(() => store.getters['catalog/cities']);
 const delivery = computed(() =>
   deliverySummary(
     store.state.checkout.delivery,
@@ -38,7 +37,7 @@ const total = computed(() => (quote.value ? formatCop(quote.value.totalInCents) 
 const payLabel = computed(() => (total.value ? `Pagar ${total.value}` : 'Pagar'));
 const navigating = ref(false);
 const paying = computed(() => store.state.payment.busy === 'paying' || navigating.value);
-const canPay = computed(() => store.getters['payment/canPay'] as boolean);
+const canPay = computed(() => store.getters['payment/canPay']);
 const quoting = computed(() => store.state.checkout.quoting);
 const busy = computed(() => paying.value || quoting.value);
 const message = computed(() =>

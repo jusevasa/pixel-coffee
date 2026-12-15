@@ -6,7 +6,17 @@ interface FailureCopy {
   byCode: Readonly<Partial<Record<ErrorCode, string>>>;
 }
 
-export const FAILURE_COPY: Readonly<Record<FailureContext, FailureCopy>> = {
+interface GuaranteedCodes<C extends ErrorCode> {
+  byCode: Readonly<Record<C, string>>;
+}
+
+type GuaranteedCopy = {
+  quote: GuaranteedCodes<'OUT_OF_STOCK'>;
+  pay: GuaranteedCodes<'OUT_OF_STOCK' | 'VALIDATION_ERROR' | 'IDEMPOTENCY_CONFLICT'>;
+};
+
+export const FAILURE_COPY: Readonly<Record<FailureContext, FailureCopy>> &
+  Readonly<GuaranteedCopy> = {
   loadCatalog: { fallback: 'No pudimos cargar la colección', byCode: {} },
   loadProduct: { fallback: 'No pudimos cargar la obra', byCode: {} },
   searchCatalog: { fallback: 'No pudimos buscar las obras. Intenta de nuevo.', byCode: {} },

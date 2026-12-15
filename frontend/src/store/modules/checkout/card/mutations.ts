@@ -1,15 +1,23 @@
-import type { MutationTree } from 'vuex';
 import type { CardField, CardInput } from '@/domain/card/card.types';
 import { type CardState, initialCardState } from '@/store/modules/checkout/card/state';
+import type { MutationHandlers } from '@/store/types/store-helpers';
 
-export const cardMutations: MutationTree<CardState> = {
-  PATCH(state, patch: Partial<CardInput>) {
+export interface CardMutations {
+  PATCH: (patch: Partial<CardInput>) => void;
+  TOUCH: (field: CardField) => void;
+  SET_SUBMITTED: (value: boolean) => void;
+  WIPE: () => void;
+  RESET: () => void;
+}
+
+export const cardMutations: MutationHandlers<CardState, CardMutations> = {
+  PATCH(state, patch) {
     Object.assign(state, patch);
   },
-  TOUCH(state, field: CardField) {
+  TOUCH(state, field) {
     state.touched = { ...state.touched, [field]: true };
   },
-  SET_SUBMITTED(state, value: boolean) {
+  SET_SUBMITTED(state, value) {
     state.submitted = value;
   },
   WIPE(state) {

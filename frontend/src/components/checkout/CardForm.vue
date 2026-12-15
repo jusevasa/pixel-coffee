@@ -25,10 +25,8 @@ const ids = {
 };
 
 const card = computed(() => store.state.checkout.card);
-const brand = computed(() => store.getters['checkout/card/brand'] as 'VISA' | 'MASTERCARD' | null);
-const errors = computed(
-  () => store.getters['checkout/card/visibleErrors'] as Partial<Record<CardField, string>>,
-);
+const brand = computed(() => store.getters['checkout/card/brand']);
+const errors = computed(() => store.getters['checkout/card/visibleErrors']);
 const ready = computed(
   () => Boolean(store.state.payment.cardToken) && !store.getters['checkout/card/hasSecrets'],
 );

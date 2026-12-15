@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import ConfirmingPayment from '@/components/pay/ConfirmingPayment.vue';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
+import type { AppActions } from '@/store/types/app-store';
 
 function replaying(results: (string | null)[]) {
   return async () => {
@@ -11,10 +12,13 @@ function replaying(results: (string | null)[]) {
     store.commit('payment/SET_PAY_ATTEMPTED', true);
     const real = store.dispatch.bind(store);
     const queue = [...results];
-    vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) =>
+    vi.spyOn(store, 'dispatch').mockImplementation((<K extends keyof AppActions>(
+      type: K,
+      ...args: Parameters<AppActions[K]>
+    ) =>
       type === 'payment/replayUntilSettled'
         ? Promise.resolve(queue.shift() ?? null)
-        : real(type, payload)) as typeof store.dispatch);
+        : real(type, ...args)) as typeof store.dispatch);
     return store;
   };
 }
@@ -32,12 +36,15 @@ describe('ConfirmingPayment', () => {
     store.commit('payment/SET_ERROR', 'Texto del error');
     let release: (value: string | null) => void = () => undefined;
     const real = store.dispatch;
-    vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) =>
+    vi.spyOn(store, 'dispatch').mockImplementation((<K extends keyof AppActions>(
+      type: K,
+      ...args: Parameters<AppActions[K]>
+    ) =>
       type === 'payment/replayUntilSettled'
-        ? new Promise((resolve) => {
+        ? new Promise<string | null>((resolve) => {
             release = resolve;
           })
-        : real(type, payload)) as typeof store.dispatch);
+        : real(type, ...args)) as typeof store.dispatch);
     const { wrapper } = await renderWithStore(ConfirmingPayment, { store });
     expect(wrapper.text()).toContain('Si cierras o recargas, retomamos donde ibas.');
     expect(wrapper.text()).not.toContain('No cierres esta página');
@@ -63,8 +70,11 @@ describe('ConfirmingPayment', () => {
     const { store } = await inCart();
     const real = store.dispatch.bind(store);
     store.commit('payment/SET_PAY_ATTEMPTED', true);
-    vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) => {
-      if (type !== 'payment/replayUntilSettled') return real(type, payload);
+    vi.spyOn(store, 'dispatch').mockImplementation((<K extends keyof AppActions>(
+      type: K,
+      ...args: Parameters<AppActions[K]>
+    ) => {
+      if (type !== 'payment/replayUntilSettled') return real(type, ...args);
       store.commit('payment/SET_PAY_ATTEMPTED', false);
       return Promise.resolve(null);
     }) as typeof store.dispatch);

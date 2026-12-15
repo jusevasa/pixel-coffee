@@ -1090,7 +1090,7 @@ describe('payment module', () => {
     });
 
     it('still retries and resets once the current transaction is final', async () => {
-      for (const action of ['payment/retryWithNewCard', 'checkout/resetFlow']) {
+      for (const action of ['payment/retryWithNewCard', 'checkout/resetFlow'] as const) {
         const createTransaction = vi
           .fn()
           .mockResolvedValue(aTransactionView({ id: 't2', status: 'DECLINED' }));
