@@ -32,6 +32,7 @@ const actionBar = ACTION_BAR_CLASS;
 const ready = ref(false);
 const summaryOpen = ref(false);
 const showPanel = ref(false);
+const leaving = ref(false);
 const summaryId = useId();
 
 const unanswered = computed(
@@ -54,6 +55,7 @@ const reviewing = computed(
 const cardMessage = computed(() =>
   paymentMessage(store.state.payment.error, store.state.checkout.quoteError),
 );
+const frozenTotal = ref(0);
 const summaryClass = computed(() => ({ 'hidden md:block': !summaryOpen.value }));
 
 const deliveryLine = computed(() =>
@@ -165,6 +167,15 @@ watch(
     if (emptied) return leaveEmptied();
   },
 );
+watch(
+  () => store.state.payment.transactionId,
+  (id) => {
+    if (!id || leaving.value) return;
+    frozenTotal.value = barTotal.value;
+    leaving.value = true;
+  },
+  { flush: 'sync' },
+);
 watch(unanswered, (now) => {
   if (now) showPanel.value = true;
 });
@@ -173,6 +184,12 @@ watch(unanswered, (now) => {
 <template>
   <main class="mx-auto flex max-w-240 flex-col gap-4 px-4 pt-4 pb-40 md:pb-8">
     <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
+    <section v-else-if="leaving" class="flex flex-col gap-4" aria-live="polite">
+      <OrderSummaryBar :total-in-cents="frozenTotal" :open="false" :controls="summaryId" />
+      <BusyButton type="button" size="lg" class="w-full" data-testid="pay" :busy="true" busy-label="Procesando…">
+        Pagar
+      </BusyButton>
+    </section>
     <template v-else-if="ready">
       <OrderSummaryBar :total-in-cents="barTotal" :open="summaryOpen" :controls="summaryId" @toggle="toggleSummary" />
       <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">

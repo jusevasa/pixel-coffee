@@ -134,6 +134,29 @@ describe('PayView', () => {
       expect(second[1]).toBe(first[1]);
     });
 
+    for (const status of ['APPROVED', 'DECLINED'] as const) {
+      it(`keeps showing Procesando and the same total until the order opens when it answers ${status}`, async () => {
+        const createTransaction = vi.fn().mockResolvedValue(aTransactionView({ id: 't8', status }));
+        const { store } = await atReview({ deps: { api: fakeApi({ createTransaction }) } });
+        const { wrapper, router } = await render(store);
+        let release: () => void = () => undefined;
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        router.beforeEach((to) => (to.name === 'order' ? held.then(() => true) : true));
+        await wrapper.get('[data-testid="pay"]').trigger('click');
+        await vi.waitFor(() => expect(store.state.payment.transactionId).toBe('t8'));
+        await flushPromises();
+        expect(router.currentRoute.value.name).toBe('pay');
+        expect(wrapper.get('[data-testid="pay"]').text()).toBe('Procesando…');
+        expect(wrapper.get('[data-testid="summary-toggle"]').text()).toContain('$105.000');
+        expect(wrapper.find('[data-testid="step-card"]').exists()).toBe(false);
+        expect(wrapper.find('input[autocomplete="cc-number"]').exists()).toBe(false);
+        release();
+        await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+      });
+    }
+
     for (const status of ['APPROVED', 'DECLINED', 'PENDING'] as const) {
       it(`goes to the order when a reload replay settles ${status}`, async () => {
         const createTransaction = vi.fn().mockResolvedValue(aTransactionView({ id: 't9', status }));
