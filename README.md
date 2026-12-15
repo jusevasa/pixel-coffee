@@ -338,6 +338,8 @@ El front vive en `frontend/` y es el segundo paquete del monorepo. Es una SPA co
 
 La portada (`/`) abre con un hero de café en píxeles, una franja de "¡Últimas copias!" con las obras que tienen de 1 a 3 copias, unos filtros y la colección. El encabezado lleva un letrero con promociones y un buscador (en el celular, un botón que abre una barra propia). La búsqueda ignora mayúsculas y acentos, mira solo el nombre de la obra y se refleja en la URL, por ejemplo `/?q=tinto&availability=low&maxPriceInCents=7000000`: al escribir espera 300 ms, con Enter busca al instante, y recargar o compartir el enlace conserva la búsqueda. Los filtros son «Todas», «Disponibles», «Últimas copias» y «Hasta $70.000»: «Disponibles» y «Últimas copias» se excluyen entre sí, «Hasta $70.000» se combina con cualquiera de las dos y «Todas» quita esos filtros sin borrar el texto buscado. Una URL con valores inválidos nunca rompe la portada: esos valores se ignoran. Mientras hay un texto buscado se ocultan el hero y la franja para dejar los resultados bajo el encabezado, y si no hay coincidencias aparece «Limpiar búsqueda».
 
+Al abrir una obra desde la colección, su imagen viaja hasta la ficha y crece hasta ocupar su lugar; al volver regresa a su card. «‹ Colección» vuelve a la colección como estaba (con sus filtros y su scroll) si se llegó desde ahí. Sin animación con «reducir movimiento» o en navegadores sin View Transitions.
+
 El flujo de compra va del carrito a la página de pago. En cada obra se agregan copias al carrito, un panel lateral con cada obra, su cantidad, el subtotal y "Continuar". `/pago` reúne la compra en un acordeón de tres pasos: Entrega, Tarjeta y Revisar y pagar, con el resumen del pedido y el total que calcula el backend. Al pagar se abre la pantalla del pedido con su estado final, y "Volver a la tienda" regresa con el stock actualizado. El front nunca calcula totales: muestra lo que devuelve `POST /transactions/quote`.
 
 ### Estructura
@@ -414,7 +416,7 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 790 tests en 98 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 823 tests en 100 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
@@ -437,10 +439,11 @@ Luego, con `pnpm run dev` corriendo en otra terminal:
 pnpm --filter frontend test:e2e
 ```
 
-Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma base. Las pruebas de desbordes solo corren en `iphone-se`. Son tres archivos:
+Corre en dos proyectos, `iphone-se` (375×667) y `desktop` (1280×800), con un solo worker porque ambos compran de la misma base. Las pruebas de desbordes solo corren en `iphone-se`. Son cuatro archivos:
 
 - `cart.e2e.ts`: agregar una obra desde su página, abrir el carrito lateral y seguir a `/pago`; un carrito guardado con más copias que el stock, que `/pago` baja y avisa (se salta si ninguna obra tiene entre 1 y 4 copias); y que el carrito abierto no se desborde en el iPhone SE.
 - `home.e2e.ts`: la búsqueda del encabezado sin acentos, que sigue ahí tras recargar; el estado vacío y «Limpiar búsqueda»; los filtros por chips y su reflejo en la URL; la franja de últimas copias solo con las obras de 1 a 3 copias; y que la portada con la búsqueda abierta no se desborde en el iPhone SE ni deje el botón de cerrar bajo el carrito, ni siquiera con el estado vacío de una búsqueda de 60 letras sin espacios. No compra nada ni usa stock.
+- `obra-transition.e2e.ts`: que la imagen de la card viaja hasta la obra y regresa a su card (con el enlace «‹ Colección» y con el botón atrás del navegador) y que el scroll vuelve a donde estaba; que los filtros sobreviven al volver; que con «reducir movimiento» no se anima nada; y que una obra abierta directamente enlaza a la colección. No compra nada ni usa stock.
 - `pay.e2e.ts`: la compra aprobada de dos obras (dos copias de una y una de la otra), con las copias numeradas en el pedido, el stock descontado y la tarjeta nunca guardada en `localStorage`, revisado antes y después de pagar; el rechazo con la tarjeta `4111 1111 1111 1111`, que ofrece otra tarjeta y conserva la entrega; la recarga durante el pago (con la tarjeta rechazada); la recarga en "Revisar y pagar", que vuelve a ese paso sin pedir la tarjeta ni cobrar; y que los tres pasos de `/pago` no se desborden en el iPhone SE.
 
 Cada prueba lee `GET /api/v1/products` al empezar y usa las obras con más stock en ese momento. Solo la compra aprobada consume stock (`home.e2e.ts` no consume nada): 3 copias por proyecto (2 de la obra con más stock y 1 de la siguiente), así que cada corrida completa gasta 6. Los rechazos devuelven las copias reservadas y las demás pruebas no pagan. `db:seed` no restablece el stock (inserta con `ON CONFLICT DO NOTHING`), así que, cuando no alcanza, las pruebas fallan de entrada con un mensaje que pide reiniciar la base local:

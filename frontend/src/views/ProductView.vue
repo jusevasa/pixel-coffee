@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
@@ -9,15 +9,18 @@ import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
+import { obraTransitionStyle } from '@/lib/obra-transition';
 import { useAppStore } from '@/store';
 import type { AddResult } from '@/store/modules/cart';
 import NotFoundView from './NotFoundView.vue';
 
 const store = useAppStore();
 const route = useRoute();
+const router = useRouter();
 
 const slug = computed(() => String(route.params.slug));
 const product = computed(() => store.getters['catalog/productBySlug'](slug.value));
+const transitionStyle = computed(() => obraTransitionStyle(slug.value));
 const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
 const cap = computed(() => (product.value ? store.getters['cart/capFor'](product.value.id) : 0));
 const chosen = ref(1);
@@ -86,6 +89,18 @@ watch(
 onBeforeUnmount(() => controller?.abort());
 watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 
+function cameFromCollection() {
+  const back = router.options.history.state.back;
+  return typeof back === 'string' && router.resolve(back).name === 'collection';
+}
+
+function backToCollection(event: MouseEvent) {
+  const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  if (modified || event.button !== 0 || !cameFromCollection()) return;
+  event.preventDefault();
+  router.back();
+}
+
 function setQuantity(value: number) {
   chosen.value = value;
 }
@@ -111,12 +126,13 @@ async function addToCart() {
     :class="PAGE_WIDTH_CLASS"
   >
     <div class="md:col-span-2">
-      <RouterLink to="/" class="font-pixel text-xs uppercase">‹ Colección</RouterLink>
+      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection">‹ Colección</RouterLink>
     </div>
     <div class="border-2 border-border bg-paper shadow-hard">
       <img
         :src="product.imageUrl"
         :alt="product.name"
+        :style="transitionStyle"
         width="512"
         height="512"
         loading="eager"

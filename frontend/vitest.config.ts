@@ -25,6 +25,7 @@ export default mergeConfig(
           test: {
             name: 'jsdom',
             environment: 'jsdom',
+            setupFiles: ['tests/support/jsdom-setup.ts'],
             include: ['tests/unit/**/*.spec.ts'],
             exclude: nodeSpecs,
           },

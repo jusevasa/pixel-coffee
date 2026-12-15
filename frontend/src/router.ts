@@ -5,6 +5,7 @@ import {
   type Router,
   type RouterHistory,
 } from 'vue-router';
+import { installObraTransitions } from '@/lib/view-transition';
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'collection', component: () => import('@/views/CollectionView.vue') },
@@ -24,5 +25,15 @@ export const routes: RouteRecordRaw[] = [
 ];
 
 export function createAppRouter(history: RouterHistory = createWebHistory()): Router {
-  return createRouter({ history, routes });
+  const router = createRouter({
+    history,
+    routes,
+    scrollBehavior(to, from, saved) {
+      if (saved) return saved;
+      if (to.name === 'product' && from.name !== 'product') return { top: 0 };
+      return false;
+    },
+  });
+  installObraTransitions(router);
+  return router;
 }

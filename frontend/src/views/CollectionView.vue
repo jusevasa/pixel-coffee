@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import CollectionSkeleton from '@/components/catalog/CollectionSkeleton.vue';
 import { COLLECTION_GRID_CLASS } from '@/components/catalog/collection-grid.constants';
@@ -130,7 +130,9 @@ watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 onBeforeUnmount(() => {
   controller?.abort();
   searchController?.abort();
-  void store.dispatch('search/reset');
+});
+onBeforeRouteLeave((to) => {
+  if (to.name !== 'product') void store.dispatch('search/reset');
 });
 </script>
 

@@ -124,3 +124,15 @@
 img.pixelated {
   image-rendering: pixelated;
 }
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.obra) {
+    animation-duration: 300ms;
+    animation-timing-function: ease-out;
+  }
+}

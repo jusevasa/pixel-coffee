@@ -4,7 +4,8 @@ import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { createWebHistory, type RouterHistory } from 'vue-router';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import ProductView from '@/views/ProductView.vue';
 
@@ -303,6 +304,83 @@ describe('ProductView', () => {
     });
     expect(wrapper.text()).not.toContain('resto del país');
     expect(wrapper.get('h1').text()).toBe('Aurora');
+  });
+
+  describe('back link', () => {
+    const histories: RouterHistory[] = [];
+
+    async function renderBack(route: string) {
+      const rendered = await renderWithStore(ProductView, {
+        route,
+        store: storeWith(aProduct({ slug: 'gato-barista' })),
+        history: createWebHistory(),
+        attach: true,
+      });
+      histories.push(rendered.router.options.history);
+      return rendered;
+    }
+
+    function recordClick(wrapper: VueWrapper) {
+      const seen: { defaultPrevented: boolean }[] = [];
+      const record = (event: Event) => {
+        seen.push({ defaultPrevented: event.defaultPrevented });
+        event.preventDefault();
+      };
+      document.addEventListener('click', record);
+      onTestFinished(() => document.removeEventListener('click', record));
+      onTestFinished(() => wrapper.unmount());
+      return seen;
+    }
+
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    afterEach(() => {
+      while (histories.length > 0) histories.pop()?.destroy();
+    });
+
+    it('returns to the collection through history when it came from there', async () => {
+      const { wrapper, router } = await renderBack('/?q=gato');
+      await router.push('/obras/gato-barista');
+      await flushPromises();
+      await wrapper.get('a[href="/"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/?q=gato'));
+    });
+
+    it('leaves modified clicks to the browser', async () => {
+      const { wrapper, router } = await renderBack('/?q=gato');
+      await router.push('/obras/gato-barista');
+      await flushPromises();
+      const back = vi.spyOn(router, 'back');
+      const clicks = recordClick(wrapper);
+      await wrapper.get('a[href="/"]').trigger('click', { metaKey: true });
+      await flushPromises();
+      expect(clicks).toEqual([{ defaultPrevented: false }]);
+      expect(back).not.toHaveBeenCalled();
+      expect(router.currentRoute.value.fullPath).toBe('/obras/gato-barista');
+    });
+
+    it('leaves non-primary buttons to the browser', async () => {
+      const { wrapper, router } = await renderBack('/?q=gato');
+      await router.push('/obras/gato-barista');
+      await flushPromises();
+      const back = vi.spyOn(router, 'back');
+      const clicks = recordClick(wrapper);
+      await wrapper.get('a[href="/"]').trigger('click', { button: 1 });
+      await flushPromises();
+      expect(clicks).toEqual([{ defaultPrevented: false }]);
+      expect(back).not.toHaveBeenCalled();
+      expect(router.currentRoute.value.fullPath).toBe('/obras/gato-barista');
+    });
+
+    it('links to the collection when the work was opened directly', async () => {
+      const { wrapper, router } = await renderBack('/obras/gato-barista');
+      const back = vi.spyOn(router, 'back');
+      await wrapper.get('a[href="/"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
+      expect(back).not.toHaveBeenCalled();
+    });
   });
 
   describe('cancellation', () => {
