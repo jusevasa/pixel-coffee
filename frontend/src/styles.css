@@ -125,8 +125,8 @@ img.pixelated {
   image-rendering: pixelated;
 }
 
-::view-transition-old(.obra),
-::view-transition-new(.obra) {
+::view-transition-old(*),
+::view-transition-new(*) {
   image-rendering: pixelated;
 }
 
