@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/store';
 import CartButton from './CartButton.vue';
+import HeaderSearch from './HeaderSearch.vue';
 import PixelLogo from './PixelLogo.vue';
+import PromoTicker from './PromoTicker.vue';
 
 const store = useAppStore();
 const copies = computed(() => store.getters['cart/totalCopies'] as number);
@@ -14,13 +16,12 @@ function openCart() {
 </script>
 
 <template>
+  <PromoTicker />
   <header class="border-b-2 border-border bg-cream">
-    <div class="mx-auto flex max-w-240 items-center justify-between px-4 py-3">
-      <RouterLink to="/" aria-label="Pixel Coffee, ir a la colección"><PixelLogo /></RouterLink>
-      <nav class="flex items-center gap-5 font-pixel text-xs uppercase">
-        <RouterLink to="/" class="hidden underline-offset-4 hover:underline md:inline">Colección</RouterLink>
-        <CartButton :count="copies" @open="openCart" />
-      </nav>
+    <div class="relative mx-auto flex max-w-240 items-center gap-3 px-4 py-3">
+      <RouterLink to="/" class="mr-auto" aria-label="Pixel Coffee, ir a la colección"><PixelLogo /></RouterLink>
+      <HeaderSearch />
+      <CartButton :count="copies" @open="openCart" />
     </div>
   </header>
 </template>

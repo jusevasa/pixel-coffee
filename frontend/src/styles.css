@@ -19,6 +19,16 @@
   --shadow-hard-lift: 7px 7px 0 var(--color-coffee);
   --animate-opacity-in: opacity-in 150ms ease-out;
   --animate-opacity-out: opacity-out 150ms ease-in;
+  --animate-marquee: marquee 16s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
 
   @keyframes opacity-in {
     from {

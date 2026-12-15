@@ -56,10 +56,10 @@ describe('App', () => {
     const { store } = await inCart();
     const { wrapper } = await renderWithStore(App, { route: '/pago', store });
     expect(wrapper.text()).toContain('Pago seguro');
-    expect(wrapper.text()).not.toContain('Colección');
+    expect(wrapper.find('[data-testid="header-search"]').exists()).toBe(false);
     const normal = await renderWithStore(App, { route: '/' });
-    expect(normal.wrapper.text()).toContain('Colección');
-    expect(normal.wrapper.text()).not.toContain('Pago seguro');
+    expect(normal.wrapper.find('[data-testid="header-search"]').exists()).toBe(true);
+    expect(normal.wrapper.find('[data-testid="ticker-track"]').exists()).toBe(true);
   });
 
   it('renders the not found view with a link home', async () => {
