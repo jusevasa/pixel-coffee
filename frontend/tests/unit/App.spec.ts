@@ -1,6 +1,7 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { aStore } from '@tests/support/factories/store.factory';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import { inCart } from '@tests/support/pay-flow.fixtures';
 import { renderWithStore } from '@tests/support/render';
 import { describe, expect, it, vi } from 'vitest';
 import App from '@/App.vue';
@@ -37,6 +38,16 @@ describe('App', () => {
   it('shows the notices at the top center so they never cover the pay bar', async () => {
     const { wrapper } = await renderWithStore(App, { route: '/' });
     expect(wrapper.findComponent(Toaster).props('position')).toBe('top-center');
+  });
+
+  it('swaps the header for the secure payment header on the pay page', async () => {
+    const { store } = await inCart();
+    const { wrapper } = await renderWithStore(App, { route: '/pago', store });
+    expect(wrapper.text()).toContain('Pago seguro');
+    expect(wrapper.text()).not.toContain('Colección');
+    const normal = await renderWithStore(App, { route: '/' });
+    expect(normal.wrapper.text()).toContain('Colección');
+    expect(normal.wrapper.text()).not.toContain('Pago seguro');
   });
 
   it('renders the not found view with a link home', async () => {

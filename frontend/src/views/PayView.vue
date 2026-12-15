@@ -1,0 +1,204 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { toast } from 'vue-sonner';
+import BusyButton from '@/components/checkout/BusyButton.vue';
+import CardForm from '@/components/checkout/CardForm.vue';
+import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
+import TermsField from '@/components/checkout/TermsField.vue';
+import { ACTION_BAR_CLASS } from '@/components/pay/action-bar.constants';
+import ConfirmingPayment from '@/components/pay/ConfirmingPayment.vue';
+import OrderSummary from '@/components/pay/OrderSummary.vue';
+import OrderSummaryBar from '@/components/pay/OrderSummaryBar.vue';
+import PayStepItem from '@/components/pay/PayStepItem.vue';
+import ReviewStep from '@/components/pay/ReviewStep.vue';
+import { Accordion } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import type { CartLine } from '@/domain/cart/cart-line';
+import { cityNameOf } from '@/domain/checkout/city-name';
+import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
+import { useAppStore } from '@/store';
+import { payGuard } from '@/store/resume/pay-guard';
+import type { PayStep } from '@/store/types/pay-step';
+
+type StepState = 'open' | 'done' | 'locked';
+
+const store = useAppStore();
+const router = useRouter();
+const actionBar = ACTION_BAR_CLASS;
+
+const ready = ref(false);
+const summaryOpen = ref(false);
+
+const attempted = computed(() => store.state.payment.payAttempted);
+const step = computed(() => store.state.checkout.step);
+const completed = computed(() => store.state.checkout.completed);
+const lines = computed(() => store.getters['cart/lines'] as CartLine[]);
+const quote = computed(() => store.state.checkout.quote);
+const fresh = computed(() => store.getters['checkout/quoteFresh'] as boolean);
+const freshQuote = computed(() => (fresh.value ? quote.value : null));
+const baseFee = computed(() => store.state.catalog.delivery?.baseFeeInCents ?? null);
+const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
+const barTotal = computed(
+  () => freshQuote.value?.totalInCents ?? (store.getters['cart/subtotalInCents'] as number),
+);
+const reviewing = computed(
+  () => store.state.payment.busy === 'tokenizing' || store.state.checkout.quoting,
+);
+const cardMessage = computed(() => store.state.payment.error ?? store.state.checkout.quoteError);
+const summaryClass = computed(() => ({ 'hidden md:block': !summaryOpen.value }));
+
+const deliveryLine = computed(() =>
+  deliverySummary(
+    store.state.checkout.delivery,
+    cityNameOf(cities.value, store.state.checkout.delivery.cityCode),
+  ),
+);
+const cardLine = computed(() => {
+  const meta = store.state.checkout.cardMeta;
+  return meta ? cardSummary(meta) : '';
+});
+
+const STEP_ORDER: PayStep[] = ['delivery', 'card', 'review'];
+
+function stateOf(value: PayStep): StepState {
+  if (step.value === value) return 'open';
+  if (value === 'review') return 'locked';
+  const reachable = completed.value[value] && completed.value.delivery;
+  return reachable ? 'done' : 'locked';
+}
+
+const states = computed(
+  () =>
+    Object.fromEntries(STEP_ORDER.map((value) => [value, stateOf(value)])) as Record<
+      PayStep,
+      StepState
+    >,
+);
+
+function editStep(value: PayStep) {
+  return store.dispatch('checkout/editStep', value);
+}
+
+function continueToCard() {
+  return store.dispatch('checkout/completeDelivery');
+}
+
+function reviewOrder() {
+  return store.dispatch('checkout/reviewOrder');
+}
+
+function toggleSummary() {
+  summaryOpen.value = !summaryOpen.value;
+}
+
+async function showNotice() {
+  if (store.state.ui.pendingNotice === null) return;
+  const text = await store.dispatch('ui/takeNotice');
+  if (text) toast(text);
+}
+
+async function redirectIfGuarded(): Promise<boolean> {
+  const target = payGuard(store.state, store.getters['cart/isEmpty'] as boolean);
+  if (!target) return false;
+  await router.replace(target);
+  return true;
+}
+
+async function ensureProducts() {
+  if (!store.state.catalog.listed) await store.dispatch('catalog/fetchProducts');
+}
+
+async function ensureCities() {
+  if (store.state.catalog.delivery) return;
+  try {
+    await store.dispatch('catalog/fetchDeliveryOptions');
+  } catch {
+    return;
+  }
+}
+
+async function prepare() {
+  if (await redirectIfGuarded()) return;
+  if (store.state.payment.payAttempted) return;
+  await ensureProducts();
+  const adjusted: string | null = await store.dispatch('cart/reconcile');
+  if (adjusted) toast(adjusted);
+  if (await redirectIfGuarded()) return;
+  await ensureCities();
+  if (!store.state.payment.acceptance) await store.dispatch('payment/loadAcceptanceLinks');
+  if (store.state.checkout.step === 'review') await store.dispatch('checkout/enterReview');
+  ready.value = true;
+}
+
+async function settled(id: string) {
+  await router.replace({ name: 'order', params: { id } });
+}
+
+async function leaveEmptied() {
+  await showNotice();
+  await store.dispatch('checkout/clearCartEmptied');
+  await router.replace({ name: 'collection' });
+}
+
+onMounted(prepare);
+watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
+watch(
+  () => store.state.checkout.cartEmptied,
+  (emptied) => {
+    if (emptied) return leaveEmptied();
+  },
+);
+watch(attempted, (now, before) => {
+  if (before && !now) return prepare();
+});
+</script>
+
+<template>
+  <main class="mx-auto flex max-w-240 flex-col gap-4 px-4 pt-4 pb-40 md:pb-8">
+    <ConfirmingPayment v-if="attempted" @settled="settled" />
+    <template v-else-if="ready">
+      <OrderSummaryBar :total-in-cents="barTotal" :open="summaryOpen" @toggle="toggleSummary" />
+      <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
+        <Accordion type="single" :model-value="step" class="flex flex-col gap-3 md:col-span-2">
+          <PayStepItem value="delivery" :number="1" title="Entrega" :state="states.delivery" :summary="deliveryLine" @edit="editStep('delivery')">
+            <div class="flex flex-col gap-4 pb-4">
+              <DeliveryForm />
+              <div :class="actionBar">
+                <Button type="button" size="lg" class="w-full" data-testid="continue-card" @click="continueToCard">
+                  Continuar a la tarjeta
+                </Button>
+              </div>
+            </div>
+          </PayStepItem>
+          <PayStepItem value="card" :number="2" title="Tarjeta" :state="states.card" :summary="cardLine" @edit="editStep('card')">
+            <div class="flex flex-col gap-4 pb-4">
+              <CardForm />
+              <TermsField />
+              <p v-if="cardMessage" role="alert" class="text-sm font-medium text-destructive">{{ cardMessage }}</p>
+              <div :class="actionBar">
+                <BusyButton
+                  type="button"
+                  size="lg"
+                  class="w-full"
+                  data-testid="review-order"
+                  :busy="reviewing"
+                  busy-label="Validando tarjeta…"
+                  @click="reviewOrder"
+                >
+                  Revisar pedido
+                </BusyButton>
+              </div>
+            </div>
+          </PayStepItem>
+          <PayStepItem value="review" :number="3" title="Revisar y pagar" :state="states.review" summary="">
+            <ReviewStep />
+          </PayStepItem>
+        </Accordion>
+        <aside data-testid="order-summary" class="md:sticky md:top-4" :class="summaryClass">
+          <OrderSummary :lines="lines" :quote="freshQuote" :base-fee-in-cents="baseFee" />
+        </aside>
+      </div>
+    </template>
+  </main>
+</template>

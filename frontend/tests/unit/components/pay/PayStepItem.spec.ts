@@ -1,0 +1,82 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
+import PayStepItem from '@/components/pay/PayStepItem.vue';
+import { Accordion } from '@/components/ui/accordion';
+
+type Props = {
+  value: 'delivery' | 'card' | 'review';
+  number: number;
+  title: string;
+  state: 'open' | 'done' | 'locked';
+  summary: string;
+};
+
+function render(props: Props, open = 'card') {
+  const Host = defineComponent({
+    render: () =>
+      h(Accordion, { type: 'single', modelValue: open }, () =>
+        h(PayStepItem, props, { default: () => h('p', { id: 'inside' }, 'contenido') }),
+      ),
+  });
+  return mount(Host, { attachTo: document.body });
+}
+
+describe('PayStepItem', () => {
+  it('opens the current step and shows its content', () => {
+    const wrapper = render({
+      value: 'card',
+      number: 2,
+      title: 'Tarjeta',
+      state: 'open',
+      summary: '',
+    });
+    const item = wrapper.get('[data-testid="step-card"]');
+    expect(item.attributes('data-state')).toBe('open');
+    expect(item.attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.text()).toContain('Tarjeta');
+    expect(wrapper.find('#inside').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="edit-card"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('locks a future step', () => {
+    const wrapper = render(
+      { value: 'review', number: 3, title: 'Revisar y pagar', state: 'locked', summary: '' },
+      'card',
+    );
+    const item = wrapper.get('[data-testid="step-review"]');
+    expect(item.attributes('aria-disabled')).toBe('true');
+    expect(item.attributes('data-state')).toBe('closed');
+    expect(wrapper.find('#inside').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('shows the summary of a done step and emits edit', async () => {
+    const wrapper = render(
+      { value: 'delivery', number: 1, title: 'Entrega', state: 'done', summary: 'Calle 1, Bogotá' },
+      'card',
+    );
+    expect(wrapper.text()).toContain('Calle 1, Bogotá');
+    expect(wrapper.find('#inside').exists()).toBe(false);
+    const edit = wrapper.get('[data-testid="edit-delivery"]');
+    expect(edit.text()).toBe('Editar');
+    await edit.trigger('click');
+    expect(wrapper.findComponent(PayStepItem).emitted('edit')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('does not move when the user prefers reduced motion', () => {
+    const wrapper = render({
+      value: 'card',
+      number: 2,
+      title: 'Tarjeta',
+      state: 'open',
+      summary: '',
+    });
+    expect(wrapper.get('[data-testid="step-card"]').classes().join(' ')).toContain(
+      'motion-reduce:animate-none',
+    );
+    wrapper.unmount();
+  });
+});

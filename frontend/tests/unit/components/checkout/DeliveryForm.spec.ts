@@ -1,8 +1,9 @@
+import { fakeApi } from '@tests/support/factories/api.fake';
 import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
 
 const mounted: { unmount: () => void }[] = [];
@@ -193,5 +194,29 @@ describe('DeliveryForm', () => {
     store.commit('checkout/SET_SERVER_ERRORS', { email: 'Ese correo no es válido' });
     await flushPromises();
     expect(wrapper.text()).toContain('Ese correo no es válido');
+  });
+
+  it('says the rates could not load and retries under the city field', async () => {
+    const getDeliveryOptions = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementation(() => fakeApi().getDeliveryOptions());
+    const { store } = aStore({ api: fakeApi({ getDeliveryOptions }) });
+    const { wrapper } = await renderForm(store);
+    const failure = wrapper.get('[data-testid="cities-failed"]');
+    expect(failure.text()).toContain('No pudimos cargar las tarifas');
+    const retry = wrapper.get('[data-testid="cities-retry"]');
+    expect(retry.text()).toBe('Reintentar');
+    await retry.trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="cities-failed"]').exists()).toBe(false);
+    expect(store.getters['catalog/cities']).toHaveLength(2);
+  });
+
+  it('gives the city options the check colour class', async () => {
+    const { wrapper } = await renderForm();
+    await openCities(wrapper);
+    const option = document.body.querySelector('[role="option"]');
+    expect(option?.className).toContain("[&_svg:not([class*='text-'])]:text-muted-foreground");
   });
 });

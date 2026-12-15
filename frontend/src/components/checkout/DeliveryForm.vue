@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useId } from 'vue';
+import { computed, onMounted, ref, useId } from 'vue';
 import { Input } from '@/components/ui/input';
 import {
   SelectContent,
@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 import CityOption from './CityOption.vue';
@@ -45,14 +46,20 @@ const triggerLabel = computed(() => {
   const chosen = cityOptions.value.find((city) => city.code === selectedCity.value);
   return chosen ? `${chosen.name} · ${chosen.fee}` : CITY_PLACEHOLDER;
 });
-onMounted(async () => {
+const citiesFailed = ref(false);
+const citiesFailedCopy = FAILURE_COPY.loadDelivery.fallback;
+
+async function loadCities() {
   if (store.state.catalog.delivery) return;
+  citiesFailed.value = false;
   try {
     await store.dispatch('catalog/fetchDeliveryOptions');
   } catch {
-    return;
+    citiesFailed.value = true;
   }
-});
+}
+
+onMounted(loadCities);
 
 function errorId(field: DeliveryField): string {
   return `${ids[field]}-error`;
@@ -167,6 +174,17 @@ async function onCityOpen(open: boolean) {
           />
         </SelectContent>
       </SelectRoot>
+      <p v-if="citiesFailed" data-testid="cities-failed" class="text-xs">
+        {{ citiesFailedCopy }}.
+        <button
+          type="button"
+          class="underline underline-offset-2 hover:text-primary"
+          data-testid="cities-retry"
+          @click="loadCities"
+        >
+          Reintentar
+        </button>
+      </p>
       <p v-if="errors.cityCode" :id="errorId('cityCode')" :class="errorClass">{{ errors.cityCode }}</p>
     </div>
     <div class="flex flex-col gap-1">
