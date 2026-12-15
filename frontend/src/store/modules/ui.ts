@@ -9,7 +9,6 @@ export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
     state: (): UiState => ({
       detailsOpen: false,
       detailsTab: 'card',
-      shippingOpen: false,
       pendingNotice: null,
     }),
     mutations: {
@@ -19,9 +18,6 @@ export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
       },
       SET_TAB(state, tab: DetailsTab) {
         state.detailsTab = tab;
-      },
-      SET_SHIPPING(state, open: boolean) {
-        state.shippingOpen = open;
       },
       SET_NOTICE(state, text: string | null) {
         state.pendingNotice = text;
@@ -36,12 +32,6 @@ export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
       },
       setDetailsTab({ commit }, tab: DetailsTab) {
         commit('SET_TAB', tab);
-      },
-      openShipping({ commit }) {
-        commit('SET_SHIPPING', true);
-      },
-      closeShipping({ commit }) {
-        commit('SET_SHIPPING', false);
       },
       queueNotice({ commit }, text: string) {
         commit('SET_NOTICE', text);

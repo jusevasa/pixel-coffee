@@ -25,16 +25,8 @@ describe('ui module', () => {
     expect(store.state.ui.detailsOpen).toBe(false);
   });
 
-  it('openShipping opens shipping', async () => {
+  it('starts with details closed on the card tab and no notice', () => {
     const { store } = aStore();
-    await store.dispatch('ui/openShipping');
-    expect(store.state.ui.shippingOpen).toBe(true);
-  });
-
-  it('closeShipping closes shipping after it was opened', async () => {
-    const { store } = aStore();
-    await store.dispatch('ui/openShipping');
-    await store.dispatch('ui/closeShipping');
-    expect(store.state.ui.shippingOpen).toBe(false);
+    expect(store.state.ui).toEqual({ detailsOpen: false, detailsTab: 'card', pendingNotice: null });
   });
 });

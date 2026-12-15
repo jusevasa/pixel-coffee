@@ -11,17 +11,10 @@ describe('AppHeader', () => {
     expect(wrapper.text()).toContain('Colección');
   });
 
-  it('opens the shipping dialog with the base fee and the cities', async () => {
-    const { wrapper, store } = await renderWithStore(AppHeader);
+  it('has no shipping button', async () => {
+    const { wrapper } = await renderWithStore(AppHeader);
     const shipping = wrapper.findAll('button').find((button) => button.text() === 'Envíos');
-    await shipping?.trigger('click');
-    expect(store.state.ui.shippingOpen).toBe(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const body = document.body.textContent ?? '';
-    expect(body).toContain('Tarifa base $5.000');
-    expect(body).toContain('Bogotá');
-    expect(body).toContain('$10.000');
-    expect(body).toContain('Medellín');
-    expect(body).toContain('$12.000');
+    expect(shipping).toBeUndefined();
+    expect(wrapper.text()).not.toContain('Envíos');
   });
 });
