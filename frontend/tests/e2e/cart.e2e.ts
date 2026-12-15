@@ -21,9 +21,13 @@ test('adds a work from its page, opens the cart sheet and goes on to pay', async
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText('Tu carrito', { exact: true })).toBeVisible();
   await expect(sheet).toContainText(work.name);
-  await sheet.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page).toHaveURL(/\/pago$/);
+  await sheet.getByRole('button', { name: 'Seguir comprando' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(cartButton(page)).toHaveAccessibleName('Carrito, 1 copia');
+  await cartButton(page).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/pago$/);
+  await expect(cartButton(page)).toHaveCount(0);
 });
 
 test('lowers a stale cart on /pago and tells the buyer', async ({ page, request }) => {

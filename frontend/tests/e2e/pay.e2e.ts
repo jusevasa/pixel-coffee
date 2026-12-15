@@ -38,9 +38,12 @@ test('buys two works with an approved card and never stores card data', async ({
   await page.getByRole('button', { name: 'Seguir comprando' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await addToCart(page, second);
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page).toHaveURL(/\/pago$/);
+  await page.getByRole('button', { name: 'Seguir comprando' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(cartButton(page)).toHaveAccessibleName('Carrito, 3 copias');
+  await cartButton(page).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/pago$/);
   await reachReview(page, APPROVED_CARD);
   const beforePaying = await readStorage(page);
   expect(beforePaying[FLOW_KEY], 'No hay progreso guardado en localStorage').toBeDefined();
