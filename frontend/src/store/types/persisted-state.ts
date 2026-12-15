@@ -1,7 +1,7 @@
 import type { DeliveryInput } from '@/domain/delivery/delivery.types';
 import type { Quote } from '@/services/types/quote';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
-import type { CardMeta, CheckoutState } from '@/store/types/checkout-state';
+import type { CardMeta, CheckoutState } from '@/store/modules/checkout/state';
 import type { PayStep } from '@/store/types/pay-step';
 
 export interface PersistedState {

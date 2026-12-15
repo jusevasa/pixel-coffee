@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapServerFields } from '@/store/modules/map-server-fields';
+import { mapServerFields } from '@/store/modules/payment/map-server-fields';
 
 describe('mapServerFields', () => {
   it('maps each known server field to its delivery field', () => {

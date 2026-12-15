@@ -15,7 +15,7 @@ import { NetworkError } from '@/services/api/network.error';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 import { TokenizationUnavailableError } from '@/services/payments/tokenization-unavailable.error';
-import { REPLAY_ATTEMPTS, REPLAY_INTERVAL_MS } from '@/store/modules/payment.constants';
+import { REPLAY_ATTEMPTS, REPLAY_INTERVAL_MS } from '@/store/modules/payment/payment.constants';
 import { bootTarget } from '@/store/resume/boot-target';
 import { resumeTarget } from '@/store/resume/resume-target';
 

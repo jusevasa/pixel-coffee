@@ -1,7 +1,7 @@
 import { anApiError, anOutOfStockError } from '@tests/support/factories/api-error.factory';
 import { describe, expect, it, vi } from 'vitest';
-import { PAY_ERROR_REACTIONS } from '@/store/modules/pay-error-reactions.map';
-import type { PaymentCtx } from '@/store/modules/payment.types';
+import { PAY_ERROR_REACTIONS } from '@/store/modules/payment/pay-error-reactions.map';
+import type { PaymentCtx } from '@/store/modules/payment/payment.types';
 
 type Call = [string, string, unknown?, unknown?];
 

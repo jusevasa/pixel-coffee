@@ -371,6 +371,8 @@ Los componentes solo leen getters y despachan acciones; las mutaciones son la ú
 - `payment`: tokenización de la tarjeta, tokens de aceptación, `Idempotency-Key`, creación de la transacción y consulta de estado.
 - `ui`: si el carrito lateral está abierto y el aviso pendiente que se muestra al volver a la tienda.
 
+Cada módulo vive en su propia carpeta bajo `store/modules/`, con `state.ts`, `mutations.ts`, `actions.ts` e `index.ts` (y `getters.ts` cuando el módulo tiene getters), más los ayudantes de ese módulo.
+
 ### Persistencia
 
 El carrito y el pago se guardan en `localStorage` con claves separadas, cada una con su `version`.
@@ -410,14 +412,14 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 785 tests en 96 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 786 tests en 97 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 99,15 %   | 80 %       |
-| Funciones  | 98,74 %   | 80 %       |
-| Ramas      | 95,64 %   | 75 %       |
-| Sentencias | 98,81 %   | sin umbral |
+| Líneas     | 99,17 %   | 80 %       |
+| Funciones  | 98,77 %   | 80 %       |
+| Ramas      | 95,73 %   | 75 %       |
+| Sentencias | 98,83 %   | sin umbral |
 
 ### E2E con Playwright
 

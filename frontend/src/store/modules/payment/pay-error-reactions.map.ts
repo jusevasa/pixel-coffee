@@ -1,8 +1,8 @@
 import type { ErrorCode } from '@/domain/errors/error-code.types';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import type { ApiError } from '@/services/api/api.error';
-import { mapServerFields } from '@/store/modules/map-server-fields';
-import type { PaymentCtx } from '@/store/modules/payment.types';
+import { mapServerFields } from '@/store/modules/payment/map-server-fields';
+import type { PaymentCtx } from '@/store/modules/payment/payment.types';
 
 async function handleOutOfStock(
   { state, commit, dispatch }: PaymentCtx,

@@ -7,3 +7,7 @@ export interface SearchState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: string | null;
 }
+
+export function initialSearchState(): SearchState {
+  return { query: null, results: null, status: 'idle', error: null };
+}

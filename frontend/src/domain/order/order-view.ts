@@ -1,7 +1,7 @@
 import { STATUS_VIEW } from '@/domain/order/order-view.map';
 import type { OrderViewKind } from '@/domain/order/order-view.types';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
-import type { PaymentPolling } from '@/store/types/payment-state';
+import type { PaymentPolling } from '@/store/modules/payment/state';
 
 export function orderView(input: {
   polling: PaymentPolling;

@@ -26,3 +26,33 @@ export interface CheckoutState {
   quoting: boolean;
   cartEmptied: boolean;
 }
+
+function emptyDelivery(): DeliveryInput {
+  return {
+    fullName: '',
+    email: '',
+    phone: '',
+    cityCode: '',
+    addressLine: '',
+    addressDetail: '',
+  };
+}
+
+export function initialCheckoutState(): CheckoutState {
+  return {
+    step: 'delivery',
+    completed: { delivery: false, card: false },
+    delivery: emptyDelivery(),
+    deliveryTouched: {},
+    deliverySubmitted: false,
+    serverErrors: {},
+    acceptedTerms: false,
+    termsTouched: false,
+    cardMeta: null,
+    quote: null,
+    quotedFor: null,
+    quoteError: null,
+    quoting: false,
+    cartEmptied: false,
+  };
+}

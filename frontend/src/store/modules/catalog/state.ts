@@ -12,3 +12,15 @@ export interface CatalogState {
   error: string | null;
   notFound: boolean;
 }
+
+export function initialCatalogState(): CatalogState {
+  return {
+    products: [],
+    listed: false,
+    current: null,
+    delivery: null,
+    status: 'idle',
+    error: null,
+    notFound: false,
+  };
+}

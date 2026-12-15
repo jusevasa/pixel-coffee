@@ -9,3 +9,15 @@ export interface CardState {
   touched: Partial<Record<CardField, boolean>>;
   submitted: boolean;
 }
+
+export function initialCardState(): CardState {
+  return {
+    number: '',
+    holder: '',
+    expiry: '',
+    cvc: '',
+    installments: 1,
+    touched: {},
+    submitted: false,
+  };
+}
