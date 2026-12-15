@@ -416,10 +416,10 @@ Son 786 tests en 97 archivos, con Vitest y Vue Test Utils (el dominio y los serv
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 99,15 %   | 80 %       |
-| Funciones  | 98,74 %   | 80 %       |
-| Ramas      | 95,64 %   | 75 %       |
-| Sentencias | 98,81 %   | sin umbral |
+| Líneas     | 99,17 %   | 80 %       |
+| Funciones  | 98,77 %   | 80 %       |
+| Ramas      | 95,73 %   | 75 %       |
+| Sentencias | 98,83 %   | sin umbral |
 
 ### E2E con Playwright
 
