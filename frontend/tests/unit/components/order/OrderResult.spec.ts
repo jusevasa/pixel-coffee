@@ -108,12 +108,13 @@ describe('OrderResult renders each status', () => {
   it('DECLINED shows the bank message, the receipt and both buttons', async () => {
     const { wrapper } = await render({
       status: 'DECLINED',
-      statusMessage: 'Fondos insuficientes',
+      statusMessage: 'La transacción fue rechazada (Sandbox)',
       card: { brand: 'VISA', last4: '1111', installments: 1 },
     });
     const text = wrapper.text();
     expect(text).toContain('Pago rechazado');
-    expect(text).toContain('Fondos insuficientes');
+    expect(text).toContain('Tu banco no aprobó la transacción');
+    expect(text).not.toContain('Sandbox');
     expect(text).toContain('No se hizo ningún cobro y la obra sigue disponible para ti.');
     expect(text).toContain('PC-0001');
     expect(text).toContain('Declinada');
@@ -122,10 +123,11 @@ describe('OrderResult renders each status', () => {
     expect(text).toContain('Volver a la tienda');
   });
 
-  it('VOIDED falls back to the default reason', async () => {
-    const { wrapper } = await render({ status: 'VOIDED', statusMessage: null });
+  it('VOIDED shows its own reason', async () => {
+    const { wrapper } = await render({ status: 'VOIDED', statusMessage: 'raw gateway text' });
     expect(wrapper.text()).toContain('Pago rechazado');
-    expect(wrapper.text()).toContain('Tu banco no aprobó la transacción');
+    expect(wrapper.text()).toContain('La transacción fue anulada');
+    expect(wrapper.text()).not.toContain('raw gateway text');
     expect(wrapper.text()).toContain('Anulada');
   });
 

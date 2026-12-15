@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { Button } from '@/components/ui/button';
+import BusyButton from '@/components/checkout/BusyButton.vue';
 import { installmentsLabel } from '@/domain/card/installments-label';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
@@ -16,10 +16,9 @@ const product = computed(() => store.getters['checkout/product']);
 const paying = computed(() => store.state.payment.busy === 'paying');
 const error = computed(() => store.state.payment.error);
 
-const payLabel = computed(() => {
-  if (!quote.value) return '';
-  return paying.value ? 'Procesando…' : `Pagar ${formatCop(quote.value.totalInCents)}`;
-});
+const payAmountLabel = computed(() =>
+  quote.value ? `Pagar ${formatCop(quote.value.totalInCents)}` : '',
+);
 
 const cardLine = computed(() => {
   const meta = cardMeta.value;
@@ -119,9 +118,17 @@ function editDetails() {
       </p>
     </div>
     <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:mx-auto md:mb-8 md:max-w-120 md:border-0 md:bg-transparent md:p-0">
-      <Button type="button" size="lg" class="w-full" data-testid="summary-pay" :disabled="paying" @click="pay">
-        {{ payLabel }}
-      </Button>
+      <BusyButton
+        type="button"
+        size="lg"
+        class="w-full"
+        data-testid="summary-pay"
+        :busy="paying"
+        busy-label="Procesando…"
+        @click="pay"
+      >
+        {{ payAmountLabel }}
+      </BusyButton>
     </div>
   </section>
 </template>

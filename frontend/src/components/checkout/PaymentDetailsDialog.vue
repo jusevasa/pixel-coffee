@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
+import BusyButton from '@/components/checkout/BusyButton.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -29,7 +30,6 @@ const cardError = computed(() => {
 const quoteError = computed(() => store.state.checkout.quoteError);
 const submitting = ref(false);
 const cardTabLabel = computed(() => (hasToken.value ? '1 Tarjeta ✓' : '1 Tarjeta'));
-const summaryLabel = computed(() => (tokenizing.value ? 'Validando tarjeta…' : 'Ver resumen'));
 const showQuoteError = computed(() => Boolean(quoteError.value) && tab.value === 'delivery');
 
 const dialogClass =
@@ -125,9 +125,18 @@ async function onSummary() {
         <Button v-if="tab === 'card'" type="button" size="lg" class="w-full" @click="onContinue">
           Continuar a entrega
         </Button>
-        <Button v-else type="button" size="lg" class="w-full" :disabled="tokenizing || submitting" @click="onSummary">
-          {{ summaryLabel }}
-        </Button>
+        <BusyButton
+          v-else
+          type="button"
+          size="lg"
+          class="w-full"
+          :busy="tokenizing"
+          busy-label="Validando tarjeta…"
+          :disabled="submitting"
+          @click="onSummary"
+        >
+          Ver resumen
+        </BusyButton>
       </div>
     </DialogContent>
   </Dialog>

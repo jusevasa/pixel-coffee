@@ -43,3 +43,8 @@ export const ORDER_VIEW_COPY: Readonly<
     message: 'Pasaron 15 minutos sin confirmar el pago y la copia volvió a la tienda.',
   },
 };
+
+export const DECLINED_REASON: Readonly<Record<'DECLINED' | 'VOIDED', string>> = {
+  DECLINED: 'Tu banco no aprobó la transacción',
+  VOIDED: 'La transacción fue anulada',
+};
