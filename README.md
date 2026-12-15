@@ -371,7 +371,7 @@ Los componentes solo leen getters y despachan acciones; las mutaciones son la ú
 - `payment`: tokenización de la tarjeta, tokens de aceptación, `Idempotency-Key`, creación de la transacción y consulta de estado.
 - `ui`: si el carrito lateral está abierto y el aviso pendiente que se muestra al volver a la tienda.
 
-Cada módulo vive en su propia carpeta bajo `store/modules/`, con `state.ts`, `getters.ts`, `mutations.ts`, `actions.ts` e `index.ts`, más los ayudantes de ese módulo.
+Cada módulo vive en su propia carpeta bajo `store/modules/`, con `state.ts`, `mutations.ts`, `actions.ts` e `index.ts` (y `getters.ts` cuando el módulo tiene getters), más los ayudantes de ese módulo.
 
 ### Persistencia
 
