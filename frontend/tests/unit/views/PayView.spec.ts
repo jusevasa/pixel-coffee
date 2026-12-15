@@ -80,10 +80,105 @@ describe('PayView', () => {
     it('returns to the steps when the attempt was cleared', async () => {
       const { store } = await atReview();
       store.commit('payment/SET_PAY_ATTEMPTED', true);
-      stubDispatch(store, { 'payment/replayUntilSettled': null });
+      const real = store.dispatch.bind(store);
+      vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) => {
+        if (type !== 'payment/replayUntilSettled') return real(type, payload);
+        store.commit('payment/SET_PAY_ATTEMPTED', false);
+        return Promise.resolve(null);
+      }) as typeof store.dispatch);
       const { wrapper } = await render(store);
-      store.commit('payment/SET_PAY_ATTEMPTED', false);
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-testid="step-delivery"]').exists()).toBe(true),
+      );
+      expect(wrapper.text()).not.toContain('Estamos confirmando');
+    });
+  });
+
+  describe('paying with the real store', () => {
+    function deferred() {
+      let resolve: (view: ReturnType<typeof aTransactionView>) => void = () => undefined;
+      const promise = new Promise<ReturnType<typeof aTransactionView>>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    }
+
+    it('keeps the pay button, busy as Procesando, while the first POST is in flight', async () => {
+      const post = deferred();
+      const createTransaction = vi.fn().mockReturnValue(post.promise);
+      const { store } = await atReview({ deps: { api: fakeApi({ createTransaction }) } });
+      const { wrapper, router } = await render(store);
+      await wrapper.get('[data-testid="pay"]').trigger('click');
       await flushPromises();
+      expect(store.state.payment.payAttempted).toBe(true);
+      expect(wrapper.get('[data-testid="pay"]').text()).toBe('Procesando…');
+      expect(wrapper.text()).not.toContain('Estamos confirmando tu pago anterior');
+      expect(wrapper.find('[data-testid="replay-retry"]').exists()).toBe(false);
+      post.resolve(aTransactionView({ id: 't7', status: 'PENDING' }));
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+      expect(router.currentRoute.value.params.id).toBe('t7');
+      expect(createTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('replays by itself after a network failure and ends on the order', async () => {
+      const createTransaction = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValue(aTransactionView({ id: 't7', status: 'PENDING' }));
+      const { store } = await atReview({ deps: { api: fakeApi({ createTransaction }) } });
+      const { wrapper, router } = await render(store);
+      await wrapper.get('[data-testid="pay"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+      expect(createTransaction).toHaveBeenCalledTimes(2);
+      const [first, second] = createTransaction.mock.calls;
+      expect(second[1]).toBe(first[1]);
+    });
+
+    for (const status of ['APPROVED', 'DECLINED', 'PENDING'] as const) {
+      it(`goes to the order when a reload replay settles ${status}`, async () => {
+        const createTransaction = vi.fn().mockResolvedValue(aTransactionView({ id: 't9', status }));
+        const { store } = await atReview({ deps: { api: fakeApi({ createTransaction }) } });
+        store.commit('payment/SET_PAY_ATTEMPTED', true);
+        const { router } = await render(store);
+        await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+        expect(router.currentRoute.value.params.id).toBe('t9');
+        expect(createTransaction).toHaveBeenCalledTimes(1);
+      });
+
+      it(`goes to the order when the first payment answers ${status} at once`, async () => {
+        const createTransaction = vi.fn().mockResolvedValue(aTransactionView({ id: 't8', status }));
+        const { store } = await atReview({ deps: { api: fakeApi({ createTransaction }) } });
+        const { wrapper, router } = await render(store);
+        await wrapper.get('[data-testid="pay"]').trigger('click');
+        await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+        expect(router.currentRoute.value.params.id).toBe('t8');
+        expect(createTransaction).toHaveBeenCalledTimes(1);
+      });
+    }
+  });
+
+  describe('loading', () => {
+    it('shows a page-shaped skeleton while it loads', async () => {
+      const { store, deps } = await inCart();
+      let release: (value: never) => void = () => undefined;
+      vi.mocked(deps.api.getAcceptanceTokens).mockReturnValue(
+        new Promise((resolve) => {
+          release = resolve as typeof release;
+        }),
+      );
+      const rendering = render(store);
+      const { wrapper } = await rendering;
+      const status = wrapper.get('[role="status"]');
+      expect(status.attributes('aria-busy')).toBe('true');
+      expect(status.text()).toBe('Cargando tu pedido…');
+      expect(wrapper.find('[data-testid="step-delivery"]').exists()).toBe(false);
+      release({
+        acceptanceToken: 'a',
+        acceptancePermalink: 'https://example.com/a',
+        personalAuthToken: 'p',
+        personalAuthPermalink: 'https://example.com/p',
+      } as never);
+      await vi.waitFor(() => expect(wrapper.find('[role="status"]').exists()).toBe(false));
       expect(wrapper.find('[data-testid="step-delivery"]').exists()).toBe(true);
     });
   });
@@ -94,9 +189,9 @@ describe('PayView', () => {
       const { wrapper } = await render(store);
       expect(step(wrapper, 'delivery').attributes('data-state')).toBe('open');
       expect(step(wrapper, 'card').attributes('data-state')).toBe('closed');
-      expect(step(wrapper, 'card').attributes('aria-disabled')).toBe('true');
-      expect(step(wrapper, 'review').attributes('aria-disabled')).toBe('true');
-      expect(step(wrapper, 'delivery').attributes('aria-disabled')).toBeUndefined();
+      expect(step(wrapper, 'card').get('button').attributes('disabled')).toBeDefined();
+      expect(step(wrapper, 'review').get('button').attributes('disabled')).toBeDefined();
+      expect(step(wrapper, 'delivery').get('button').attributes('disabled')).toBeUndefined();
       expect(wrapper.text()).toContain('Entrega');
       expect(wrapper.text()).toContain('Tarjeta');
       expect(wrapper.text()).toContain('Revisar y pagar');
@@ -151,6 +246,13 @@ describe('PayView', () => {
       store.commit('checkout/SET_QUOTING', true);
       await flushPromises();
       expect(button.text()).toBe('Validando tarjeta…');
+    });
+
+    it('shows a failed terms load once, in the terms field', async () => {
+      const getAcceptanceTokens = vi.fn().mockRejectedValue(new Error('down'));
+      const { store } = await atCard({ deps: { api: fakeApi({ getAcceptanceTokens }) } });
+      const { wrapper } = await render(store);
+      expect(wrapper.text().split('No pudimos cargar los términos')).toHaveLength(2);
     });
 
     it('shows the terms in the card step', async () => {
@@ -248,6 +350,10 @@ describe('PayView', () => {
       await bar.trigger('click');
       expect(summary.classes()).not.toContain('hidden');
       expect(summary.classes()).toContain('md:sticky');
+      expect(summary.classes()).toContain('order-first');
+      expect(summary.classes()).toContain('md:order-none');
+      expect(bar.attributes('aria-controls')).toBe(summary.attributes('id'));
+      expect(bar.attributes('aria-expanded')).toBe('true');
     });
 
     it('uses the fresh quote total in the bar and the summary', async () => {

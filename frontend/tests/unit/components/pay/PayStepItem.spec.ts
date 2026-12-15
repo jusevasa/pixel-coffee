@@ -33,7 +33,7 @@ describe('PayStepItem', () => {
     });
     const item = wrapper.get('[data-testid="step-card"]');
     expect(item.attributes('data-state')).toBe('open');
-    expect(item.attributes('aria-disabled')).toBeUndefined();
+    expect(item.find('button[disabled]').exists()).toBe(false);
     expect(wrapper.text()).toContain('Tarjeta');
     expect(wrapper.find('#inside').exists()).toBe(true);
     expect(wrapper.find('[data-testid="edit-card"]').exists()).toBe(false);
@@ -46,7 +46,8 @@ describe('PayStepItem', () => {
       'card',
     );
     const item = wrapper.get('[data-testid="step-review"]');
-    expect(item.attributes('aria-disabled')).toBe('true');
+    expect(item.attributes('aria-disabled')).toBeUndefined();
+    expect(item.get('button').attributes('disabled')).toBeDefined();
     expect(item.attributes('data-state')).toBe('closed');
     expect(wrapper.find('#inside').exists()).toBe(false);
     wrapper.unmount();
@@ -61,6 +62,8 @@ describe('PayStepItem', () => {
     expect(wrapper.find('#inside').exists()).toBe(false);
     const edit = wrapper.get('[data-testid="edit-delivery"]');
     expect(edit.text()).toBe('Editar');
+    expect(edit.attributes('aria-label')).toBe('Editar entrega');
+    expect(wrapper.get('[data-testid="step-delivery"]').find('svg').exists()).toBe(false);
     await edit.trigger('click');
     expect(wrapper.findComponent(PayStepItem).emitted('edit')).toHaveLength(1);
     wrapper.unmount();

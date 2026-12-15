@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { formatCop } from '@/domain/money';
 
-const props = defineProps<{ totalInCents: number; open: boolean }>();
+const props = defineProps<{ totalInCents: number; open: boolean; controls: string }>();
 
 defineEmits<{ toggle: [] }>();
 
@@ -17,6 +17,7 @@ const iconClass = computed(() => ({ 'rotate-180': props.open }));
     data-testid="summary-toggle"
     class="flex w-full items-center justify-between border-2 border-border bg-paper px-4 py-3 font-pixel text-xs uppercase shadow-hard md:hidden"
     :aria-expanded="open"
+    :aria-controls="controls"
     @click="$emit('toggle')"
   >
     {{ label }}

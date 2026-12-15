@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { useAppStore } from '@/store';
 
-const emit = defineEmits<{ settled: [id: string] }>();
+const emit = defineEmits<{ settled: [id: string]; released: [] }>();
 
 const store = useAppStore();
 const running = ref(false);
@@ -22,7 +22,8 @@ async function replay() {
   const id: string | null = await store.dispatch('payment/replayUntilSettled');
   running.value = false;
   if (id) emit('settled', id);
-  else stalled.value = true;
+  else if (store.state.payment.payAttempted) stalled.value = true;
+  else emit('released');
 }
 
 onMounted(replay);

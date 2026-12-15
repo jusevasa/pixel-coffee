@@ -16,9 +16,10 @@ defineEmits<{ edit: [] }>();
 
 const testId = computed(() => `step-${props.value}`);
 const editId = computed(() => `edit-${props.value}`);
+const editLabel = computed(() => `Editar ${props.title.toLowerCase()}`);
 const locked = computed(() => props.state === 'locked');
-const ariaDisabled = computed(() => (locked.value ? 'true' : undefined));
 const done = computed(() => props.state === 'done');
+const closed = computed(() => props.state !== 'open');
 const itemClass = computed(() => [
   'border-2 border-border bg-paper shadow-hard last:border-b-2 [&_[data-slot=accordion-content]]:motion-reduce:animate-none!',
   { 'opacity-60': locked.value },
@@ -26,21 +27,27 @@ const itemClass = computed(() => [
 </script>
 
 <template>
-  <AccordionItem
-    :value="value"
-    :disabled="state !== 'open'"
-    :data-testid="testId"
-    :aria-disabled="ariaDisabled"
-    :class="itemClass"
-  >
+  <AccordionItem :value="value" :disabled="closed" :data-testid="testId" :class="itemClass">
     <div class="flex items-center gap-2 px-4">
-      <AccordionTrigger class="items-center font-pixel text-xs uppercase hover:no-underline disabled:opacity-100">
-        <span class="flex items-center gap-3">
-          <span class="grid size-6 place-content-center border-2 border-border bg-butter text-[10px]">{{ number }}</span>
-          {{ title }}
-        </span>
-      </AccordionTrigger>
-      <Button v-if="done" type="button" variant="outline" size="sm" :data-testid="editId" @click="$emit('edit')">
+      <div class="min-w-0 flex-1">
+        <AccordionTrigger class="items-center font-pixel text-xs uppercase hover:no-underline disabled:opacity-100">
+          <span class="flex items-center gap-3">
+            <span class="grid size-6 place-content-center border-2 border-border bg-butter text-[10px]">{{ number }}</span>
+            {{ title }}
+          </span>
+          <template #icon><span aria-hidden="true" /></template>
+        </AccordionTrigger>
+      </div>
+      <Button
+        v-if="done"
+        type="button"
+        variant="outline"
+        size="sm"
+        class="ml-auto"
+        :data-testid="editId"
+        :aria-label="editLabel"
+        @click="$emit('edit')"
+      >
         Editar
       </Button>
     </div>

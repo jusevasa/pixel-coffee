@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import BusyButton from '@/components/checkout/BusyButton.vue';
 import { ACTION_BAR_CLASS } from '@/components/pay/action-bar.constants';
 import { Button } from '@/components/ui/button';
 import type { CartLine } from '@/domain/cart/cart-line';
 import { cityNameOf } from '@/domain/checkout/city-name';
+import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
@@ -20,8 +21,8 @@ const works = computed(() =>
     text: `${line.product.name} × ${line.quantity}`,
   })),
 );
-const quote = computed(() => store.state.checkout.quote);
 const fresh = computed(() => store.getters['checkout/quoteFresh'] as boolean);
+const quote = computed(() => (fresh.value ? store.state.checkout.quote : null));
 const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
 const delivery = computed(() =>
   deliverySummary(
@@ -35,17 +36,22 @@ const card = computed(() => {
 });
 const total = computed(() => (quote.value ? formatCop(quote.value.totalInCents) : ''));
 const payLabel = computed(() => `Pagar ${total.value}`);
-const paying = computed(() => store.state.payment.busy === 'paying');
+const navigating = ref(false);
+const paying = computed(() => store.state.payment.busy === 'paying' || navigating.value);
 const canPay = computed(() => store.getters['payment/canPay'] as boolean);
 const quoting = computed(() => store.state.checkout.quoting);
-const message = computed(() => store.state.payment.error ?? store.state.checkout.quoteError);
+const message = computed(() =>
+  paymentMessage(store.state.payment.error, store.state.checkout.quoteError),
+);
 const staleQuote = computed(() => !fresh.value && !quoting.value);
 const payDisabled = computed(() => !canPay.value);
 const actionBar = ACTION_BAR_CLASS;
 
 async function pay() {
   const id: string | null = await store.dispatch('payment/pay');
-  if (id) await router.replace({ name: 'order', params: { id } });
+  if (!id) return;
+  navigating.value = true;
+  await router.replace({ name: 'order', params: { id } });
 }
 
 function requote() {
@@ -88,7 +94,7 @@ function requote() {
         class="w-full"
         data-testid="pay"
         :busy="paying"
-        busy-label="Pagando…"
+        busy-label="Procesando…"
         :disabled="payDisabled"
         @click="pay"
       >

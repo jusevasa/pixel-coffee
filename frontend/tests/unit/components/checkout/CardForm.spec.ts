@@ -131,12 +131,14 @@ describe('CardForm', () => {
     const { wrapper, store } = await renderForm();
     store.commit('payment/SET_CARD_TOKEN', 'tok_1');
     store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
+    store.commit('checkout/SET_COMPLETED', { delivery: true });
     await flushPromises();
     expect(wrapper.text()).toContain('Tarjeta VISA •••• 4242 lista');
     expect(wrapper.find('input').exists()).toBe(false);
     await wrapper.get('[data-testid="use-another-card"]').trigger('click');
     await flushPromises();
     expect(store.state.payment.cardToken).toBeNull();
+    expect(store.state.checkout.step).toBe('card');
     expect(wrapper.find('input[autocomplete="cc-number"]').exists()).toBe(true);
   });
 

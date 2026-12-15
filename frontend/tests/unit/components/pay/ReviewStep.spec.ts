@@ -55,4 +55,39 @@ describe('ReviewStep', () => {
     expect(store.getters['checkout/quoteFresh']).toBe(true);
     expect(wrapper.get('[data-testid="pay"]').attributes('disabled')).toBeUndefined();
   });
+
+  it('stays busy as Procesando while paying and until the order is shown', async () => {
+    let release: (view: ReturnType<typeof aTransactionView>) => void = () => undefined;
+    const createTransaction = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const { wrapper, router } = await review(createTransaction);
+    await wrapper.get('[data-testid="pay"]').trigger('click');
+    await flushPromises();
+    const pay = wrapper.get('[data-testid="pay"]');
+    expect(pay.text()).toBe('Procesando…');
+    expect(pay.attributes('disabled')).toBeDefined();
+    release(aTransactionView({ id: 't7' }));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('order'));
+    expect(wrapper.get('[data-testid="pay"]').text()).toBe('Procesando…');
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the total and the pay label from the fresh quote only', async () => {
+    const { wrapper, store } = await review();
+    store.commit('checkout/PATCH_DELIVERY', { cityCode: 'MDE' });
+    await flushPromises();
+    expect(store.getters['checkout/quoteFresh']).toBe(false);
+    expect(wrapper.text()).not.toContain('$105.000');
+    expect(wrapper.get('[data-testid="pay"]').text()).toBe('Pagar');
+  });
+
+  it('leaves a failed terms load to the terms field', async () => {
+    const { wrapper, store } = await review();
+    store.commit('payment/SET_ERROR', 'No pudimos cargar los términos');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
 });

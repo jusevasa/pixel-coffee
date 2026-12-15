@@ -98,7 +98,7 @@ async function onInstallmentsOpen(open: boolean) {
 }
 
 function useAnother() {
-  return store.dispatch('payment/retryWithNewCard');
+  return store.dispatch('checkout/editStep', 'card');
 }
 </script>
 

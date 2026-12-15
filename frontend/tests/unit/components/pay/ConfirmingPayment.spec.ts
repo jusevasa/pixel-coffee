@@ -8,6 +8,7 @@ import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 function replaying(results: (string | null)[]) {
   return async () => {
     const { store } = await inCart();
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
     const real = store.dispatch.bind(store);
     const queue = [...results];
     vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) =>
@@ -54,6 +55,20 @@ describe('ConfirmingPayment', () => {
     await retry.trigger('click');
     await flushPromises();
     expect(wrapper.emitted('settled')).toEqual([['t5']]);
+  });
+
+  it('tells the view it can leave when the attempt was cleared without an order', async () => {
+    const { store } = await inCart();
+    const real = store.dispatch.bind(store);
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    vi.spyOn(store, 'dispatch').mockImplementation(((type: string, payload?: unknown) => {
+      if (type !== 'payment/replayUntilSettled') return real(type, payload);
+      store.commit('payment/SET_PAY_ATTEMPTED', false);
+      return Promise.resolve(null);
+    }) as typeof store.dispatch);
+    const { wrapper } = await renderWithStore(ConfirmingPayment, { store });
+    expect(wrapper.emitted('released')).toHaveLength(1);
+    expect(wrapper.emitted('settled')).toBeUndefined();
   });
 
   it('shows the idempotency conflict copy above the retry button', async () => {

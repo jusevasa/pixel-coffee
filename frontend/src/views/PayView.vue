@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, useId, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import BusyButton from '@/components/checkout/BusyButton.vue';
@@ -11,11 +11,13 @@ import ConfirmingPayment from '@/components/pay/ConfirmingPayment.vue';
 import OrderSummary from '@/components/pay/OrderSummary.vue';
 import OrderSummaryBar from '@/components/pay/OrderSummaryBar.vue';
 import PayStepItem from '@/components/pay/PayStepItem.vue';
+import PayViewSkeleton from '@/components/pay/PayViewSkeleton.vue';
 import ReviewStep from '@/components/pay/ReviewStep.vue';
 import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { CartLine } from '@/domain/cart/cart-line';
 import { cityNameOf } from '@/domain/checkout/city-name';
+import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
 import { useAppStore } from '@/store';
 import { payGuard } from '@/store/resume/pay-guard';
@@ -29,8 +31,12 @@ const actionBar = ACTION_BAR_CLASS;
 
 const ready = ref(false);
 const summaryOpen = ref(false);
+const showPanel = ref(false);
+const summaryId = useId();
 
-const attempted = computed(() => store.state.payment.payAttempted);
+const unanswered = computed(
+  () => store.state.payment.payAttempted && store.state.payment.busy !== 'paying',
+);
 const step = computed(() => store.state.checkout.step);
 const completed = computed(() => store.state.checkout.completed);
 const lines = computed(() => store.getters['cart/lines'] as CartLine[]);
@@ -45,7 +51,9 @@ const barTotal = computed(
 const reviewing = computed(
   () => store.state.payment.busy === 'tokenizing' || store.state.checkout.quoting,
 );
-const cardMessage = computed(() => store.state.payment.error ?? store.state.checkout.quoteError);
+const cardMessage = computed(() =>
+  paymentMessage(store.state.payment.error, store.state.checkout.quoteError),
+);
 const summaryClass = computed(() => ({ 'hidden md:block': !summaryOpen.value }));
 
 const deliveryLine = computed(() =>
@@ -120,7 +128,10 @@ async function ensureCities() {
 
 async function prepare() {
   if (await redirectIfGuarded()) return;
-  if (store.state.payment.payAttempted) return;
+  if (unanswered.value) {
+    showPanel.value = true;
+    return;
+  }
   await ensureProducts();
   const adjusted: string | null = await store.dispatch('cart/reconcile');
   if (adjusted) toast(adjusted);
@@ -133,6 +144,11 @@ async function prepare() {
 
 async function settled(id: string) {
   await router.replace({ name: 'order', params: { id } });
+}
+
+function released() {
+  showPanel.value = false;
+  return prepare();
 }
 
 async function leaveEmptied() {
@@ -149,16 +165,16 @@ watch(
     if (emptied) return leaveEmptied();
   },
 );
-watch(attempted, (now, before) => {
-  if (before && !now) return prepare();
+watch(unanswered, (now) => {
+  if (now) showPanel.value = true;
 });
 </script>
 
 <template>
   <main class="mx-auto flex max-w-240 flex-col gap-4 px-4 pt-4 pb-40 md:pb-8">
-    <ConfirmingPayment v-if="attempted" @settled="settled" />
+    <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
     <template v-else-if="ready">
-      <OrderSummaryBar :total-in-cents="barTotal" :open="summaryOpen" @toggle="toggleSummary" />
+      <OrderSummaryBar :total-in-cents="barTotal" :open="summaryOpen" :controls="summaryId" @toggle="toggleSummary" />
       <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
         <Accordion type="single" :model-value="step" class="flex flex-col gap-3 md:col-span-2">
           <PayStepItem value="delivery" :number="1" title="Entrega" :state="states.delivery" :summary="deliveryLine" @edit="editStep('delivery')">
@@ -195,10 +211,11 @@ watch(attempted, (now, before) => {
             <ReviewStep />
           </PayStepItem>
         </Accordion>
-        <aside data-testid="order-summary" class="md:sticky md:top-4" :class="summaryClass">
+        <aside :id="summaryId" data-testid="order-summary" class="order-first md:sticky md:top-4 md:order-none" :class="summaryClass">
           <OrderSummary :lines="lines" :quote="freshQuote" :base-fee-in-cents="baseFee" />
         </aside>
       </div>
     </template>
+    <PayViewSkeleton v-else />
   </main>
 </template>
