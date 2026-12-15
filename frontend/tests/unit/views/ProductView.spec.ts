@@ -5,6 +5,7 @@ import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createWebHistory } from 'vue-router';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import ProductView from '@/views/ProductView.vue';
 
@@ -303,6 +304,34 @@ describe('ProductView', () => {
     });
     expect(wrapper.text()).not.toContain('resto del país');
     expect(wrapper.get('h1').text()).toBe('Aurora');
+  });
+
+  describe('back link', () => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('returns to the collection through history when it came from there', async () => {
+      const { wrapper, router } = await renderWithStore(ProductView, {
+        route: '/?q=gato',
+        store: storeWith(aProduct({ slug: 'gato-barista' })),
+        history: createWebHistory(),
+      });
+      await router.push('/obras/gato-barista');
+      await flushPromises();
+      await wrapper.get('a[href="/"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/?q=gato'));
+    });
+
+    it('links to the collection when the work was opened directly', async () => {
+      const { wrapper, router } = await renderWithStore(ProductView, {
+        route: '/obras/gato-barista',
+        store: storeWith(aProduct({ slug: 'gato-barista' })),
+        history: createWebHistory(),
+      });
+      await wrapper.get('a[href="/"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
+    });
   });
 
   describe('cancellation', () => {

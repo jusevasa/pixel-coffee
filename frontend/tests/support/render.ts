@@ -1,7 +1,7 @@
 import { aStore } from '@tests/support/factories/store.factory';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { Component } from 'vue';
-import { createMemoryHistory } from 'vue-router';
+import { createMemoryHistory, type RouterHistory } from 'vue-router';
 import { createAppRouter } from '@/router';
 import { type AppStore, storeKey } from '@/store';
 
@@ -10,11 +10,12 @@ interface RenderOptions {
   route?: string;
   props?: Record<string, unknown>;
   attach?: boolean;
+  history?: RouterHistory;
 }
 
 export async function renderWithStore(component: Component, options: RenderOptions = {}) {
   const store = options.store ?? aStore().store;
-  const router = createAppRouter(createMemoryHistory());
+  const router = createAppRouter(options.history ?? createMemoryHistory());
   await router.push(options.route ?? '/');
   await router.isReady();
   const wrapper = mount(component, {
