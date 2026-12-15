@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { CardField } from '@/domain/card/card.types';
 import { formatExpiry } from '@/domain/card/card-expiry';
 import { formatCardNumber } from '@/domain/card/card-number';
@@ -82,8 +89,12 @@ async function onHolder(event: Event) {
   await update({ holder: (event.target as HTMLInputElement).value });
 }
 
-async function onInstallments(event: Event) {
-  await update({ installments: Number((event.target as HTMLSelectElement).value) });
+async function onInstallments(value: unknown) {
+  await update({ installments: Number(value) });
+}
+
+async function onInstallmentsOpen(open: boolean) {
+  if (!open) await touch('installments');
 }
 
 function useAnother() {
@@ -183,19 +194,25 @@ function useAnother() {
     </div>
     <div class="flex flex-col gap-1">
       <label :for="ids.installments" :class="labelClass">Cuotas</label>
-      <select
-        :id="ids.installments"
-        :class="fieldClass"
-        :value="card.installments"
-        :aria-invalid="invalid('installments')"
-        :aria-describedby="describedBy('installments')"
-        @change="onInstallments"
-        @blur="touch('installments')"
+      <Select
+        :model-value="String(card.installments)"
+        @update:model-value="onInstallments"
+        @update:open="onInstallmentsOpen"
       >
-        <option v-for="count in installmentOptions" :key="count" :value="count">
-          {{ installmentsLabel(count) }}
-        </option>
-      </select>
+        <SelectTrigger
+          :id="ids.installments"
+          :class="fieldClass"
+          :aria-invalid="invalid('installments')"
+          :aria-describedby="describedBy('installments')"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="count in installmentOptions" :key="count" :value="String(count)">
+            {{ installmentsLabel(count) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
       <p v-if="errors.installments" :id="errorId('installments')" :class="errorClass">{{ errors.installments }}</p>
     </div>
   </div>

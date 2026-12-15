@@ -3,8 +3,16 @@ import { computed, onMounted, useId } from 'vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
+import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
@@ -23,7 +31,11 @@ const delivery = computed(() => store.state.checkout.delivery);
 const errors = computed(
   () => store.getters['checkout/visibleDeliveryErrors'] as Partial<Record<DeliveryField, string>>,
 );
-const cities = computed(() => store.getters['catalog/cities'] as { code: string; name: string }[]);
+const cities = computed(
+  () =>
+    store.getters['catalog/cities'] as { code: string; name: string; deliveryFeeInCents: number }[],
+);
+const selectedCity = computed(() => delivery.value.cityCode || undefined);
 const acceptance = computed(() => store.state.payment.acceptance);
 const providerName = computed(() => store.state.payment.providerName ?? 'la pasarela de pago');
 const termsFailed = computed(
@@ -63,8 +75,16 @@ async function onText(field: Exclude<DeliveryField, 'acceptedTerms'>, value: str
   await update({ [field]: String(value) });
 }
 
-async function onCity(event: Event) {
-  await update({ cityCode: (event.target as HTMLSelectElement).value });
+async function onCity(value: unknown) {
+  await update({ cityCode: String(value ?? '') });
+}
+
+async function onCityOpen(open: boolean) {
+  if (!open) await touch('cityCode');
+}
+
+function cityOption(city: { name: string; deliveryFeeInCents: number }): string {
+  return `${city.name} · ${formatCop(city.deliveryFeeInCents)}`;
 }
 
 async function onTerms(value: boolean | 'indeterminate') {
@@ -78,7 +98,7 @@ function retryTerms() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <form class="flex flex-col gap-4" novalidate @submit.prevent>
     <div class="flex flex-col gap-1">
       <label :for="ids.fullName" :class="labelClass">Nombre completo</label>
       <Input
@@ -132,19 +152,25 @@ function retryTerms() {
     </div>
     <div class="flex flex-col gap-1">
       <label :for="ids.cityCode" :class="labelClass">Ciudad</label>
-      <select
-        :id="ids.cityCode"
+      <Select
+        name="cityCode"
         autocomplete="address-level2"
-        :class="fieldClass"
-        :value="delivery.cityCode"
-        :aria-invalid="invalid('cityCode')"
-        :aria-describedby="describedBy('cityCode')"
-        @change="onCity"
-        @blur="touch('cityCode')"
+        :model-value="selectedCity"
+        @update:model-value="onCity"
+        @update:open="onCityOpen"
       >
-        <option value="">Elige tu ciudad</option>
-        <option v-for="city in cities" :key="city.code" :value="city.code">{{ city.name }}</option>
-      </select>
+        <SelectTrigger
+          :id="ids.cityCode"
+          :class="fieldClass"
+          :aria-invalid="invalid('cityCode')"
+          :aria-describedby="describedBy('cityCode')"
+        >
+          <SelectValue placeholder="Elige tu ciudad" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="city in cities" :key="city.code" :value="city.code">{{ cityOption(city) }}</SelectItem>
+        </SelectContent>
+      </Select>
       <p v-if="errors.cityCode" :id="errorId('cityCode')" :class="errorClass">{{ errors.cityCode }}</p>
     </div>
     <div class="flex flex-col gap-1">
@@ -216,5 +242,5 @@ function retryTerms() {
       </p>
       <p v-if="errors.acceptedTerms" :id="errorId('acceptedTerms')" :class="errorClass">{{ errors.acceptedTerms }}</p>
     </div>
-  </div>
+  </form>
 </template>

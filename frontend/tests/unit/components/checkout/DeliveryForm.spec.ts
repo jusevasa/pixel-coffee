@@ -1,7 +1,7 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
-import { flushPromises } from '@vue/test-utils';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
 import { NetworkError } from '@/services/api/network.error';
@@ -11,6 +11,28 @@ const mounted: { unmount: () => void }[] = [];
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
 });
+
+function optionTexts(): string[] {
+  return [...document.body.querySelectorAll('[role="option"]')].map(
+    (item) => item.textContent?.trim() ?? '',
+  );
+}
+
+async function openCities(wrapper: VueWrapper) {
+  await wrapper
+    .get('[role="combobox"]')
+    .trigger('pointerdown', { button: 0, ctrlKey: false, pointerType: 'mouse' });
+  await flushPromises();
+}
+
+async function chooseOption(text: string) {
+  const option = [...document.body.querySelectorAll('[role="option"]')].find(
+    (item) => item.textContent?.trim() === text,
+  ) as HTMLElement;
+  option.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }));
+  option.click();
+  await flushPromises();
+}
 
 async function renderForm(store = aStore().store) {
   const ctx = await renderWithStore(DeliveryForm, { store });
@@ -107,15 +129,44 @@ describe('DeliveryForm', () => {
     expect(wrapper.find('[data-testid="terms-retry"]').exists()).toBe(false);
   });
 
-  it('lists the API cities in a select with autocomplete and writes the choice', async () => {
+  it('renders the city as a labelled combobox with a placeholder', async () => {
+    const { wrapper } = await renderForm();
+    const trigger = wrapper.get('[role="combobox"]');
+    expect(wrapper.get(`label[for="${trigger.attributes('id')}"]`).text()).toBe('Ciudad');
+    expect(trigger.text()).toBe('Elige tu ciudad');
+  });
+
+  it('keeps a hidden native select for autofill inside a form and writes its value', async () => {
     const { wrapper, store } = await renderForm();
     await flushPromises();
-    const city = wrapper.get('select[autocomplete="address-level2"]');
-    const options = city.findAll('option');
-    expect(options[0].text()).toBe('Elige tu ciudad');
-    expect(options.map((option) => option.text())).toContain('Medellín');
-    await city.setValue('MDE');
+    const native = wrapper.get('form select[name="cityCode"][autocomplete="address-level2"]');
+    (native.element as HTMLSelectElement).value = 'BOG';
+    await native.trigger('input');
+    await native.trigger('change');
+    expect(store.state.checkout.delivery.cityCode).toBe('BOG');
+  });
+
+  it('lists each city with its delivery fee and writes the chosen one', async () => {
+    const { wrapper, store } = await renderForm();
+    await openCities(wrapper);
+    expect(optionTexts()).toEqual(['Bogotá · $10.000', 'Medellín · $12.000']);
+    await chooseOption('Medellín · $12.000');
     expect(store.state.checkout.delivery.cityCode).toBe('MDE');
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Medellín · $12.000');
+  });
+
+  it('shows the city error only after the list closes with no city chosen', async () => {
+    const { wrapper } = await renderForm();
+    await openCities(wrapper);
+    expect(wrapper.text()).not.toContain('Elige una ciudad de la lista');
+    expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBeUndefined();
+    document.body
+      .querySelector('[role="listbox"]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    expect(wrapper.text()).toContain('Elige una ciudad de la lista');
+    expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBe('true');
   });
 
   it('labels every field, writes the other fields and toggles the terms', async () => {
@@ -131,7 +182,7 @@ describe('DeliveryForm', () => {
       addressLine: 'Calle 1 # 2-3',
       addressDetail: 'Apto 5',
     });
-    for (const input of wrapper.findAll('input:not([role="checkbox"]), select')) {
+    for (const input of wrapper.findAll('input:not([role="checkbox"]), button[role="combobox"]')) {
       expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true);
     }
     await wrapper.get('[data-testid="terms-checkbox"]').trigger('click');

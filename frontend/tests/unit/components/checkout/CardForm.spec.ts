@@ -72,7 +72,7 @@ describe('CardForm', () => {
     expect(cvc.attributes('type')).toBe('text');
     expect(cvc.attributes('inputmode')).toBe('numeric');
     expect(cvc.attributes('maxlength')).toBe('3');
-    for (const input of wrapper.findAll('input, select')) {
+    for (const input of wrapper.findAll('input, button[role="combobox"]')) {
       expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true);
     }
   });
@@ -99,14 +99,28 @@ describe('CardForm', () => {
     expect(store.getters['checkout/card/errors'].number).toBeUndefined();
   });
 
-  it('offers 1 to 36 installments', async () => {
+  it('shows the installments as a labelled combobox with 1 cuota by default', async () => {
+    const { wrapper } = await renderForm();
+    const trigger = wrapper.get('[role="combobox"]');
+    expect(wrapper.get(`label[for="${trigger.attributes('id')}"]`).text()).toBe('Cuotas');
+    expect(trigger.text()).toBe('1 cuota');
+  });
+
+  it('offers 1 to 36 installments and stores the chosen count', async () => {
     const { wrapper, store } = await renderForm();
-    const options = wrapper.findAll('select option');
+    await wrapper
+      .get('[role="combobox"]')
+      .trigger('pointerdown', { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    await flushPromises();
+    const options = [...document.body.querySelectorAll('[role="option"]')] as HTMLElement[];
     expect(options).toHaveLength(36);
-    expect(options[0].text()).toBe('1 cuota');
-    expect(options[1].text()).toBe('2 cuotas');
-    await wrapper.get('select').setValue('12');
-    expect(store.state.checkout.card.installments).toBe(12);
+    expect(options[0].textContent?.trim()).toBe('1 cuota');
+    const three = options.find((item) => item.textContent?.trim() === '3 cuotas') as HTMLElement;
+    three.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }));
+    three.click();
+    await flushPromises();
+    expect(store.state.checkout.card.installments).toBe(3);
+    expect(wrapper.get('[role="combobox"]').text()).toBe('3 cuotas');
   });
 
   it('keeps the cvc to digits', async () => {
