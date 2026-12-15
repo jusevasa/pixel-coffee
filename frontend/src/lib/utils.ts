@@ -4,7 +4,7 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      shadow: [{ shadow: ['hard', 'hard-lift'] }],
+      shadow: [{ shadow: ['hard', 'hard-lift', 'hard-ink'] }],
     },
   },
 });

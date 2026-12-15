@@ -23,13 +23,13 @@ describe('App', () => {
   it('renders the header and the collection view', async () => {
     const { wrapper } = await renderWithStore(App, { route: '/' });
     expect(wrapper.text()).toContain('Pixel Coffee');
-    expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
+    expect(wrapper.find('h1').text()).toBe('Café en píxeles, para tu pared');
   });
 
   it('renders the catalog when the payment config fails', async () => {
     const { store } = aStore({ paymentConfig: vi.fn().mockRejectedValue(new Error('down')) });
     const { wrapper } = await renderWithStore(App, { route: '/', store });
-    expect(wrapper.find('h1').text()).toBe('Ilustraciones curiosas de café');
+    expect(wrapper.find('h1').text()).toBe('Café en píxeles, para tu pared');
     expect(wrapper.text()).toContain('Aurora');
   });
 

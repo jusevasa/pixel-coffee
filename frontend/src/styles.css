@@ -13,13 +13,27 @@
   --color-coffee: #3b2418;
   --color-terracotta: #c8553d;
   --color-butter: #f2c14e;
+  --color-shelf: #5a3a28;
+  --color-shelf-edge: #2a170e;
   --font-pixel: "Silkscreen", monospace;
   --font-sans: "Inter Variable", sans-serif;
   --shadow-hard: 4px 4px 0 var(--color-coffee);
   --shadow-hard-lift: 7px 7px 0 var(--color-coffee);
+  --shadow-hard-ink: 3px 3px 0 #000;
   --animate-opacity-in: opacity-in 150ms ease-out;
   --animate-opacity-out: opacity-out 150ms ease-in;
   --animate-marquee: marquee 16s linear infinite;
+  --animate-bob: bob 2.4s steps(4) infinite;
+
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
 
   @keyframes marquee {
     from {

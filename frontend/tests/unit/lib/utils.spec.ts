@@ -13,4 +13,8 @@ describe('cn', () => {
   it('keeps shadows under different variants', () => {
     expect(cn('shadow-hard', 'hover:shadow-hard-lift')).toBe('shadow-hard hover:shadow-hard-lift');
   });
+
+  it('lets shadow-hard-ink replace shadow-hard', () => {
+    expect(cn('shadow-hard', 'shadow-hard-ink')).toBe('shadow-hard-ink');
+  });
 });
