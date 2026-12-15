@@ -84,7 +84,7 @@ describe('cart persistence', () => {
   it('a cart mutation does not change the flow snapshot', () => {
     const storage = memoryStorage();
     const { store } = aStore({ storage });
-    store.commit('checkout/SET_QUANTITY', 3);
+    store.commit('checkout/SET_STEP', 'card');
     const flowBefore = storage.getItem(STORAGE_KEY);
     store.commit('cart/SET_ITEMS', [{ productId: 'a', quantity: 2 }]);
     expect(storage.getItem(STORAGE_KEY)).toBe(flowBefore);

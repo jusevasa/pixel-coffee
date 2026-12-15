@@ -86,7 +86,7 @@ async function backToStore() {
       approvalNotice(first.assignedCopies, first.product.stock),
     );
   }
-  await store.dispatch('checkout/endFlow');
+  await store.dispatch('checkout/resetFlow');
   await router.push({ name: 'product', params: { slug: first.product.slug } });
 }
 

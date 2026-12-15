@@ -1,10 +1,9 @@
-import { fakeApi } from '@tests/support/factories/api.fake';
+import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import DeliveryForm from '@/components/checkout/DeliveryForm.vue';
-import { NetworkError } from '@/services/api/network.error';
 
 const mounted: { unmount: () => void }[] = [];
 
@@ -67,66 +66,6 @@ describe('DeliveryForm', () => {
     expect(store.state.checkout.delivery.phone).toBe(pasted);
     expect(wrapper.text()).not.toContain('Celular colombiano');
     expect(phone.attributes('aria-invalid')).toBeUndefined();
-  });
-
-  it('links the acceptance permalinks with rel noopener', async () => {
-    const { wrapper, store } = await renderForm();
-    await store.dispatch('payment/loadAcceptanceLinks');
-    await flushPromises();
-    const links = wrapper.findAll('[data-testid="terms-label"] a');
-    expect(links.map((link) => link.attributes('href'))).toEqual([
-      'https://example.com/acc',
-      'https://example.com/per',
-    ]);
-    for (const link of links) {
-      expect(link.attributes('target')).toBe('_blank');
-      expect(link.attributes('rel')).toBe('noopener noreferrer');
-    }
-    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
-      'autorización de datos personales de Wompi',
-    );
-  });
-
-  it('names the provider in the acceptance text', async () => {
-    const { wrapper, store } = await renderForm();
-    store.commit('payment/SET_PROVIDER_NAME', 'Wompi');
-    await flushPromises();
-    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
-      'Acepto los términos y condiciones y la autorización de datos personales de Wompi',
-    );
-  });
-
-  it('falls back to a neutral name', async () => {
-    const { wrapper, store } = await renderForm();
-    store.commit('payment/SET_PROVIDER_NAME', null);
-    await flushPromises();
-    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain(
-      'Acepto los términos y condiciones y la autorización de datos personales de la pasarela de pago',
-    );
-  });
-
-  it('renders the terms without links while they are missing and retries after a failure', async () => {
-    const getAcceptanceTokens = vi
-      .fn()
-      .mockRejectedValueOnce(new NetworkError())
-      .mockResolvedValue({
-        acceptanceToken: 'a',
-        acceptancePermalink: 'https://example.com/acc',
-        personalAuthToken: 'p',
-        personalAuthPermalink: 'https://example.com/per',
-      });
-    const { wrapper, store } = await renderForm(
-      aStore({ api: fakeApi({ getAcceptanceTokens }) }).store,
-    );
-    expect(wrapper.find('[data-testid="terms-label"] a').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="terms-label"]').text()).toContain('términos y condiciones');
-    await store.dispatch('payment/loadAcceptanceLinks');
-    await flushPromises();
-    expect(wrapper.text()).toContain('No pudimos cargar los términos.');
-    await wrapper.get('[data-testid="terms-retry"]').trigger('click');
-    await flushPromises();
-    expect(wrapper.findAll('[data-testid="terms-label"] a')).toHaveLength(2);
-    expect(wrapper.find('[data-testid="terms-retry"]').exists()).toBe(false);
   });
 
   it('renders the city as a labelled combobox with a placeholder', async () => {
@@ -209,7 +148,7 @@ describe('DeliveryForm', () => {
     expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBe('true');
   });
 
-  it('labels every field, writes the other fields and toggles the terms', async () => {
+  it('labels every field and writes each one', async () => {
     const { wrapper, store } = await renderForm();
     const name = wrapper.get('input[autocomplete="name"]');
     await name.setValue('Ana Pérez');
@@ -222,13 +161,31 @@ describe('DeliveryForm', () => {
       addressLine: 'Calle 1 # 2-3',
       addressDetail: 'Apto 5',
     });
-    for (const input of wrapper.findAll('input:not([role="checkbox"]), button[role="combobox"]')) {
+    for (const input of wrapper.findAll('input, button[role="combobox"]')) {
       expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true);
     }
-    await wrapper.get('[data-testid="terms-checkbox"]').trigger('click');
-    expect(store.state.checkout.delivery.acceptedTerms).toBe(true);
     await name.trigger('blur');
     expect(store.state.checkout.deliveryTouched.fullName).toBe(true);
+  });
+
+  it('leaves the terms to the card step', async () => {
+    const { wrapper } = await renderForm();
+    expect(wrapper.find('[role="checkbox"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('términos');
+  });
+
+  it('choosing a city quotes the cart for that city', async () => {
+    const { store, deps } = aStore();
+    store.commit('catalog/SET_PRODUCTS', [aProduct()]);
+    await store.dispatch('cart/add', { productId: 'p1', quantity: 2 });
+    const { wrapper } = await renderForm(store);
+    await openCities(wrapper);
+    await chooseOption('Medellín · $12.000');
+    expect(deps.api.quote).toHaveBeenCalledWith({
+      items: [{ productId: 'p1', quantity: 2 }],
+      cityCode: 'MDE',
+    });
+    expect(store.getters['checkout/quoteFresh']).toBe(true);
   });
 
   it('shows server errors under the field', async () => {

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, useId } from 'vue';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   SelectContent,
   Select as SelectRoot,
@@ -10,7 +8,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
-import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 import CityOption from './CityOption.vue';
@@ -25,7 +22,6 @@ const ids = {
   cityCode: useId(),
   addressLine: useId(),
   addressDetail: useId(),
-  acceptedTerms: useId(),
 };
 
 const delivery = computed(() => store.state.checkout.delivery);
@@ -49,12 +45,6 @@ const triggerLabel = computed(() => {
   const chosen = cityOptions.value.find((city) => city.code === selectedCity.value);
   return chosen ? `${chosen.name} · ${chosen.fee}` : CITY_PLACEHOLDER;
 });
-const acceptance = computed(() => store.state.payment.acceptance);
-const providerName = computed(() => store.state.payment.providerName ?? 'la pasarela de pago');
-const termsFailed = computed(
-  () => !acceptance.value && store.state.payment.error === FAILURE_COPY.loadTerms.fallback,
-);
-
 onMounted(async () => {
   if (store.state.catalog.delivery) return;
   try {
@@ -84,7 +74,7 @@ function touch(field: DeliveryField) {
   return store.dispatch('checkout/touchDelivery', field);
 }
 
-async function onText(field: Exclude<DeliveryField, 'acceptedTerms'>, value: string | number) {
+async function onText(field: DeliveryField, value: string | number) {
   await update({ [field]: String(value) });
 }
 
@@ -94,15 +84,6 @@ async function onCity(value: unknown) {
 
 async function onCityOpen(open: boolean) {
   if (!open) await touch('cityCode');
-}
-
-async function onTerms(value: boolean | 'indeterminate') {
-  await update({ acceptedTerms: value === true });
-  await touch('acceptedTerms');
-}
-
-function retryTerms() {
-  return store.dispatch('payment/loadAcceptanceLinks');
 }
 </script>
 
@@ -215,47 +196,6 @@ function retryTerms() {
         @blur="touch('addressDetail')"
       />
       <p v-if="errors.addressDetail" :id="errorId('addressDetail')" :class="errorClass">{{ errors.addressDetail }}</p>
-    </div>
-    <div class="flex flex-col gap-1">
-      <div class="flex items-start gap-3">
-        <Checkbox
-          :id="ids.acceptedTerms"
-          data-testid="terms-checkbox"
-          class="mt-0.5"
-          :model-value="delivery.acceptedTerms"
-          :aria-invalid="invalid('acceptedTerms')"
-          :aria-describedby="describedBy('acceptedTerms')"
-          @update:model-value="onTerms"
-        />
-        <Label
-          :for="ids.acceptedTerms"
-          data-testid="terms-label"
-          class="block text-sm leading-snug font-normal"
-        >
-          <template v-if="acceptance">
-            Acepto los
-            <a :href="acceptance.acceptancePermalink" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">términos y condiciones</a>
-            y la
-            <a :href="acceptance.personalAuthPermalink" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">autorización de datos personales</a>
-            de {{ providerName }}
-          </template>
-          <template v-else>
-            Acepto los términos y condiciones y la autorización de datos personales de {{ providerName }}
-          </template>
-        </Label>
-      </div>
-      <p v-if="termsFailed" class="text-xs">
-        {{ FAILURE_COPY.loadTerms.fallback }}.
-        <button
-          type="button"
-          class="underline underline-offset-2 hover:text-primary"
-          data-testid="terms-retry"
-          @click="retryTerms"
-        >
-          Reintentar
-        </button>
-      </p>
-      <p v-if="errors.acceptedTerms" :id="errorId('acceptedTerms')" :class="errorClass">{{ errors.acceptedTerms }}</p>
     </div>
   </form>
 </template>

@@ -1,15 +1,9 @@
 import type { RouteLocationRaw } from 'vue-router';
-import { isFinalStatus } from '@/domain/order/order-status';
+import { orderInProgress } from '@/store/resume/order-in-progress';
 import type { RootState } from '@/store/types/root-state';
 
 export function resumeTarget(state: RootState): RouteLocationRaw | null {
-  const { transactionId, status } = state.payment;
-  if (transactionId && !isFinalStatus(status)) {
-    return { name: 'order', params: { id: transactionId } };
-  }
-  const { slug, step } = state.checkout;
-  if (slug && (step === 'details' || step === 'summary')) {
-    return { name: 'product', params: { slug } };
-  }
-  return null;
+  const order = orderInProgress(state);
+  if (order) return order;
+  return state.payment.payAttempted ? { name: 'pay' } : null;
 }

@@ -1,18 +1,25 @@
-import type { ActionContext, Module } from 'vuex';
+import type { Module } from 'vuex';
+import { quoteKey } from '@/domain/checkout/quote-key';
+import { validateTerms } from '@/domain/checkout/terms';
 import type { DeliveryField, DeliveryInput } from '@/domain/delivery/delivery.types';
 import { validateDelivery } from '@/domain/delivery/delivery-validation';
+import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import type { FieldErrors } from '@/domain/field-errors.types';
+import { ApiError } from '@/services/api/api.error';
 import { describeFailure } from '@/services/errors/describe-failure';
-import type { Product } from '@/services/types/product';
+import type { OrderItemInput } from '@/services/types/order-item';
+import type { Quote } from '@/services/types/quote';
 import { pickVisible } from '@/store/modules/visible';
-import type { CardMeta, CheckoutState, CheckoutStep } from '@/store/types/checkout-state';
+import type { CardMeta, CheckoutState } from '@/store/types/checkout-state';
+import type { PayStep } from '@/store/types/pay-step';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
 import { createCardModule } from './card';
+import type { CheckoutCtx } from './checkout.types';
+import { EDIT_STEP } from './edit-step.map';
+import { STEP_GATES } from './step-gates.map';
 
-const MAX_PER_ORDER = 5;
-
-type Ctx = ActionContext<CheckoutState, RootState>;
+const QUOTE_RETRIES = 1;
 
 function emptyDelivery(): DeliveryInput {
   return {
@@ -22,104 +29,26 @@ function emptyDelivery(): DeliveryInput {
     cityCode: '',
     addressLine: '',
     addressDetail: '',
-    acceptedTerms: false,
   };
 }
 
 function initialCheckoutState(): CheckoutState {
   return {
-    productId: null,
-    slug: null,
-    quantity: 1,
-    step: 'product',
+    step: 'delivery',
+    completed: { delivery: false, card: false },
     delivery: emptyDelivery(),
     deliveryTouched: {},
     deliverySubmitted: false,
     serverErrors: {},
+    acceptedTerms: false,
+    termsTouched: false,
     cardMeta: null,
     quote: null,
+    quotedFor: null,
     quoteError: null,
+    quoting: false,
+    cartEmptied: false,
   };
-}
-
-async function ensureCities(ctx: Ctx): Promise<void> {
-  if (!ctx.rootState.catalog.delivery) {
-    await ctx.dispatch('catalog/fetchDeliveryOptions', undefined, { root: true });
-  }
-}
-
-async function requestQuote(ctx: Ctx, deps: StoreDeps): Promise<void> {
-  const { state, commit, dispatch } = ctx;
-  try {
-    const quote = await deps.api.quote({
-      items: [{ productId: state.productId ?? '', quantity: state.quantity }],
-      cityCode: state.delivery.cityCode,
-    });
-    commit('SET_QUOTE', quote);
-    commit('SET_STEP', 'summary');
-    await dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
-  } catch (error) {
-    commit('SET_STEP', 'details');
-    commit('SET_QUOTE_ERROR', describeFailure('quote', error));
-  }
-}
-
-async function goToSummary(ctx: Ctx, deps: StoreDeps): Promise<void> {
-  const { getters, commit, dispatch, rootState } = ctx;
-  commit('SET_QUOTE_ERROR', null);
-  try {
-    await ensureCities(ctx);
-  } catch (error) {
-    commit('SET_QUOTE_ERROR', describeFailure('quote', error));
-    return;
-  }
-  if (!getters.deliveryValid) {
-    commit('SET_DELIVERY_SUBMITTED', true);
-    await dispatch('ui/setDetailsTab', 'delivery', { root: true });
-    return;
-  }
-  if (!rootState.payment.cardToken) {
-    await dispatch('ui/setDetailsTab', 'card', { root: true });
-    return;
-  }
-  await requestQuote(ctx, deps);
-}
-
-async function endFlow({ commit, dispatch }: Ctx): Promise<void> {
-  await dispatch('payment/stopPolling', undefined, { root: true });
-  commit('RESET_PROGRESS');
-  commit('checkout/card/RESET', undefined, { root: true });
-  commit('payment/RESET', undefined, { root: true });
-  await dispatch('ui/closeDetails', undefined, { root: true });
-}
-
-function currentStep(ctx: Ctx): CheckoutStep {
-  return ctx.state.step;
-}
-
-async function restoreFlow(ctx: Ctx, deps: StoreDeps, slug: string): Promise<string | null> {
-  const { state, commit, dispatch, rootState, rootGetters } = ctx;
-  if (state.slug !== slug) return null;
-  if (state.step === 'summary' && rootGetters['payment/canReplay']) {
-    const orderId: string | null = await dispatch('payment/replayPayment', undefined, {
-      root: true,
-    });
-    if (orderId || currentStep(ctx) !== 'summary') return orderId;
-  }
-  if (currentStep(ctx) === 'summary' && rootState.payment.cardToken) {
-    await requestQuote(ctx, deps);
-    if (currentStep(ctx) === 'details') {
-      await dispatch('ui/openDetails', 'delivery', { root: true });
-    }
-    return null;
-  }
-  if (currentStep(ctx) === 'summary') {
-    commit('SET_STEP', 'details');
-    await dispatch('ui/openDetails', 'card', { root: true });
-    return null;
-  }
-  if (currentStep(ctx) === 'details') await dispatch('ui/openDetails', undefined, { root: true });
-  return null;
 }
 
 function withoutKeys(
@@ -131,19 +60,132 @@ function withoutKeys(
   return rest;
 }
 
+function isOutOfStock(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'OUT_OF_STOCK';
+}
+
+function forgetCard(state: CheckoutState): void {
+  state.cardMeta = null;
+  state.quote = null;
+  state.quotedFor = null;
+  state.acceptedTerms = false;
+  state.termsTouched = false;
+  state.completed = { ...state.completed, card: false };
+}
+
+function furthestOpenStep(ctx: CheckoutCtx): PayStep {
+  return ctx.getters.canOpen('card') ? 'card' : 'delivery';
+}
+
 export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, RootState> {
+  let quoteRun = 0;
+
+  async function absorbShortages(ctx: CheckoutCtx, error: ApiError): Promise<void> {
+    const notice: string | null = await ctx.dispatch('cart/applyShortages', error.shortages, {
+      root: true,
+    });
+    await ctx.dispatch('ui/queueNotice', notice ?? FAILURE_COPY.quote.byCode.OUT_OF_STOCK, {
+      root: true,
+    });
+  }
+
+  async function quoteOnce(ctx: CheckoutCtx, mine: number, retries: number): Promise<void> {
+    const items: OrderItemInput[] = ctx.rootGetters['cart/orderItems'];
+    const { cityCode } = ctx.state.delivery;
+    ctx.commit('SET_QUOTE_ERROR', null);
+    if (items.length === 0) {
+      ctx.commit('CLEAR_QUOTE');
+      ctx.commit('SET_CART_EMPTIED', true);
+      return;
+    }
+    if (!cityCode) {
+      ctx.commit('CLEAR_QUOTE');
+      return;
+    }
+    try {
+      const quote = await deps.api.quote({ items, cityCode });
+      if (mine === quoteRun) {
+        ctx.commit('SET_QUOTE', { quote, quotedFor: quoteKey(items, cityCode) });
+      }
+    } catch (error) {
+      if (mine !== quoteRun) return;
+      ctx.commit('CLEAR_QUOTE');
+      ctx.commit('SET_QUOTE_ERROR', describeFailure('quote', error));
+      if (!isOutOfStock(error)) return;
+      await absorbShortages(ctx, error);
+      if (ctx.rootGetters['cart/isEmpty']) ctx.commit('SET_CART_EMPTIED', true);
+      else if (retries > 0) await quoteOnce(ctx, mine, retries - 1);
+    }
+  }
+
+  async function requestQuote(ctx: CheckoutCtx): Promise<void> {
+    quoteRun += 1;
+    const mine = quoteRun;
+    ctx.commit('SET_QUOTING', true);
+    try {
+      await quoteOnce(ctx, mine, QUOTE_RETRIES);
+    } finally {
+      if (mine === quoteRun) ctx.commit('SET_QUOTING', false);
+    }
+  }
+
+  async function enterReview(ctx: CheckoutCtx): Promise<boolean> {
+    if (!ctx.getters.canOpen('review')) {
+      ctx.commit('SET_STEP', furthestOpenStep(ctx));
+      return false;
+    }
+    ctx.commit('SET_STEP', 'review');
+    await requestQuote(ctx);
+    await ctx.dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
+    return ctx.getters.quoteFresh;
+  }
+
+  async function completeDelivery(ctx: CheckoutCtx): Promise<boolean> {
+    const { state, getters, commit, rootState } = ctx;
+    if (!getters.deliveryValid) {
+      commit('SET_DELIVERY_SUBMITTED', true);
+      return false;
+    }
+    commit('SET_COMPLETED', { delivery: true });
+    if (state.completed.card && rootState.payment.cardToken) {
+      await enterReview(ctx);
+      return true;
+    }
+    commit('SET_STEP', 'card');
+    return true;
+  }
+
+  async function reviewOrder(ctx: CheckoutCtx): Promise<boolean> {
+    const { getters, commit, dispatch } = ctx;
+    if (!getters.canOpen('card')) return false;
+    if (getters.termsError) {
+      commit('TOUCH_TERMS');
+      return false;
+    }
+    const tokenized: boolean = await dispatch('payment/tokenizeCard', undefined, { root: true });
+    if (!tokenized) return false;
+    await requestQuote(ctx);
+    if (!getters.quoteFresh) return false;
+    commit('SET_COMPLETED', { card: true });
+    await dispatch('payment/ensureIdempotencyKey', undefined, { root: true });
+    commit('SET_STEP', 'review');
+    return true;
+  }
+
+  async function resetFlow({ commit, dispatch, rootState }: CheckoutCtx): Promise<boolean> {
+    if (rootState.payment.payAttempted) return false;
+    await dispatch('payment/stopPolling', undefined, { root: true });
+    commit('RESET_PROGRESS');
+    commit('checkout/card/RESET', undefined, { root: true });
+    commit('payment/RESET', undefined, { root: true });
+    return true;
+  }
+
   return {
     namespaced: true,
     state: initialCheckoutState,
     modules: { card: createCardModule(deps) },
     getters: {
-      product: (state, _getters, rootState): Product | null => {
-        const { products, current } = rootState.catalog;
-        const found = products.find((item) => item.id === state.productId);
-        if (found) return found;
-        return current?.id === state.productId ? current : null;
-      },
-      maxQuantity: (_state, getters) => Math.min(MAX_PER_ORDER, getters.product?.stock ?? 0),
       deliveryErrors: (state, _getters, rootState) =>
         validateDelivery(
           state.delivery,
@@ -159,24 +201,19 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
             state.deliverySubmitted,
           ),
         }) as FieldErrors<DeliveryField>,
+      termsError: (state) => validateTerms(state.acceptedTerms),
+      quoteFresh: (state, _getters, _rootState, rootGetters) =>
+        state.quote !== null &&
+        state.quotedFor === quoteKey(rootGetters['cart/orderItems'], state.delivery.cityCode),
+      canOpen: (state, _getters, rootState) => (step: PayStep) =>
+        STEP_GATES[step](state, rootState),
     },
     mutations: {
-      SET_PRODUCT(state, payload: { id: string; slug: string }) {
-        if (state.productId !== payload.id) {
-          state.quantity = 1;
-          state.step = 'product';
-          state.quote = null;
-          state.quoteError = null;
-          state.serverErrors = {};
-        }
-        state.productId = payload.id;
-        state.slug = payload.slug;
-      },
-      SET_QUANTITY(state, quantity: number) {
-        state.quantity = quantity;
-      },
-      SET_STEP(state, step: CheckoutState['step']) {
+      SET_STEP(state, step: PayStep) {
         state.step = step;
+      },
+      SET_COMPLETED(state, patch: Partial<CheckoutState['completed']>) {
+        state.completed = { ...state.completed, ...patch };
       },
       PATCH_DELIVERY(state, patch: Partial<DeliveryInput>) {
         Object.assign(state.delivery, patch);
@@ -191,58 +228,76 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
       SET_DELIVERY_SUBMITTED(state, value: boolean) {
         state.deliverySubmitted = value;
       },
+      SET_TERMS(state, value: boolean) {
+        state.acceptedTerms = value;
+      },
+      TOUCH_TERMS(state) {
+        state.termsTouched = true;
+      },
       SET_CARD_META(state, meta: CardMeta | null) {
         state.cardMeta = meta;
       },
-      SET_QUOTE(state, quote: CheckoutState['quote']) {
-        state.quote = quote;
+      SET_QUOTE(state, payload: { quote: Quote; quotedFor: string }) {
+        state.quote = payload.quote;
+        state.quotedFor = payload.quotedFor;
+      },
+      CLEAR_QUOTE(state) {
+        state.quote = null;
+        state.quotedFor = null;
       },
       SET_QUOTE_ERROR(state, message: string | null) {
         state.quoteError = message;
       },
+      SET_QUOTING(state, value: boolean) {
+        state.quoting = value;
+      },
+      SET_CART_EMPTIED(state, value: boolean) {
+        state.cartEmptied = value;
+      },
+      REOPEN_CARD(state) {
+        forgetCard(state);
+        state.step = 'card';
+      },
       SETTLE(state) {
-        state.cardMeta = null;
-        state.quote = null;
-        state.delivery.acceptedTerms = false;
+        forgetCard(state);
+        state.step = state.completed.delivery ? 'card' : 'delivery';
       },
       RESET_PROGRESS(state) {
-        const delivery = { ...state.delivery, acceptedTerms: false };
+        const delivery = { ...state.delivery };
         Object.assign(state, initialCheckoutState(), { delivery });
       },
     },
     actions: {
-      async selectProduct({ state, commit, dispatch }, product: Product) {
-        const changed = state.productId !== product.id;
-        commit('SET_PRODUCT', { id: product.id, slug: product.slug });
-        if (changed) await dispatch('ui/closeDetails', undefined, { root: true });
+      openStep(ctx, step: PayStep): boolean | Promise<boolean> {
+        if (!ctx.getters.canOpen(step)) return false;
+        if (step === 'review') return enterReview(ctx);
+        ctx.commit('SET_STEP', step);
+        return true;
       },
-      setQuantity({ commit, getters }, quantity: number) {
-        commit('SET_QUANTITY', Math.max(1, Math.min(quantity, getters.maxQuantity)));
-      },
-      async startDetails({ commit, dispatch }) {
-        commit('SET_STEP', 'details');
-        await dispatch('ui/openDetails', undefined, { root: true });
-      },
-      updateDelivery({ commit }, patch: Partial<DeliveryInput>) {
-        commit('PATCH_DELIVERY', patch);
+      async updateDelivery(ctx, patch: Partial<DeliveryInput>) {
+        const cityChanged =
+          patch.cityCode !== undefined && patch.cityCode !== ctx.state.delivery.cityCode;
+        ctx.commit('PATCH_DELIVERY', patch);
+        if (cityChanged) await requestQuote(ctx);
       },
       touchDelivery({ commit }, field: DeliveryField) {
         commit('TOUCH_DELIVERY', field);
       },
-      goToSummary: (ctx) => goToSummary(ctx, deps),
-      async editDetails({ commit, dispatch }) {
-        commit('SET_STEP', 'details');
-        await dispatch('ui/openDetails', undefined, { root: true });
+      setTerms({ commit }, value: boolean) {
+        commit('SET_TERMS', value);
       },
-      async backToProduct({ commit, dispatch }) {
-        commit('SET_STEP', 'product');
-        await dispatch('ui/closeDetails', undefined, { root: true });
+      touchTerms({ commit }) {
+        commit('TOUCH_TERMS');
       },
-      setCardMeta({ commit }, meta: CardMeta | null) {
-        commit('SET_CARD_META', meta);
+      clearCartEmptied({ commit }) {
+        commit('SET_CART_EMPTIED', false);
       },
-      restoreFlow: (ctx, slug: string) => restoreFlow(ctx, deps, slug),
-      endFlow,
+      completeDelivery,
+      requestQuote,
+      reviewOrder,
+      enterReview,
+      editStep: (ctx, step: PayStep) => EDIT_STEP[step](ctx),
+      resetFlow,
     },
   };
 }

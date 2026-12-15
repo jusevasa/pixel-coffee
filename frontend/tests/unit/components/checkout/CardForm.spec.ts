@@ -1,9 +1,7 @@
-import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import CardForm from '@/components/checkout/CardForm.vue';
-import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
 
 const mounted: { unmount: () => void }[] = [];
 
@@ -142,22 +140,15 @@ describe('CardForm', () => {
     expect(wrapper.find('input[autocomplete="cc-number"]').exists()).toBe(true);
   });
 
-  it('shows every error when continuing with an empty form, and does not change tab', async () => {
-    const { store } = aStore();
-    const { wrapper } = await renderWithStore(PaymentDetailsDialog, { store });
-    mounted.push(wrapper);
-    await store.dispatch('ui/openDetails');
+  it('shows every error once the card form is submitted empty', async () => {
+    const { wrapper, store } = await renderForm();
+    expect(wrapper.text()).not.toContain('Escribe el número de la tarjeta');
+    await store.dispatch('checkout/card/submit');
     await flushPromises();
-    const button = [...document.body.querySelectorAll('button')].find(
-      (item) => item.textContent?.trim() === 'Continuar a entrega',
-    );
-    button?.click();
-    await flushPromises();
-    const text = document.body.textContent ?? '';
+    const text = wrapper.text();
     expect(text).toContain('Escribe el número de la tarjeta');
     expect(text).toContain('Escribe el nombre como aparece en la tarjeta');
     expect(text).toContain('Usa el formato MM/AA');
     expect(text).toContain('El CVC tiene 3 dígitos');
-    expect(store.state.ui.detailsTab).toBe('card');
   });
 });

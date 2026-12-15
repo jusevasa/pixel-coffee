@@ -1,7 +1,6 @@
 import type { Module } from 'vuex';
 import { parseExpiry } from '@/domain/card/card-expiry';
 import { detectBrand, normalizeCardNumber } from '@/domain/card/card-number';
-import { normalizePhone } from '@/domain/delivery/phone';
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { ApiError } from '@/services/api/api.error';
@@ -9,21 +8,27 @@ import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { RequestOptions } from '@/services/api/request-options.types';
 import { describeFailure } from '@/services/errors/describe-failure';
 import { errorCodeOf } from '@/services/errors/error-code-of';
-import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
 import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { TransactionView } from '@/services/types/transaction-view';
 import { PAY_ERROR_REACTIONS } from '@/store/modules/pay-error-reactions.map';
+import {
+  MAX_POLLS,
+  POLL_INTERVAL_MS,
+  POLL_WINDOW_MS,
+  REPLAY_ATTEMPTS,
+  REPLAY_INTERVAL_MS,
+} from '@/store/modules/payment.constants';
 import type { PaymentCtx } from '@/store/modules/payment.types';
+import { buildTransactionInput } from '@/store/modules/transaction-input';
 import type { CardMeta } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
 
-const POLL_INTERVAL_MS = 2000;
-const POLL_WINDOW_MS = 60_000;
-const MAX_POLLS = 30;
-
-type Ctx = PaymentCtx;
+interface ReplayOutcome {
+  done: boolean;
+  id: string | null;
+}
 
 function initialPaymentState(): PaymentState {
   return {
@@ -39,6 +44,7 @@ function initialPaymentState(): PaymentState {
     busy: null,
     error: null,
     payAttempted: false,
+    confirming: false,
   };
 }
 
@@ -46,50 +52,32 @@ function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-function markMissing({ state, commit }: Ctx, id: string): void {
+function markMissing({ state, commit }: PaymentCtx, id: string): void {
   commit('SET_POLLING', 'notFound');
   if (state.transactionId === id) commit('CLEAR_TRANSACTION');
 }
 
-function buildInput(root: RootState, tokens: AcceptanceTokens): CreateTransactionInput {
-  const { checkout, payment } = root;
-  const { delivery, cardMeta } = checkout;
-  const detail = delivery.addressDetail.trim();
-  return {
-    items: [{ productId: checkout.productId ?? '', quantity: checkout.quantity }],
-    customer: {
-      email: delivery.email.trim().toLowerCase(),
-      fullName: delivery.fullName.trim(),
-      phone: normalizePhone(delivery.phone),
-    },
-    delivery: {
-      cityCode: delivery.cityCode,
-      addressLine: delivery.addressLine.trim(),
-      ...(detail ? { addressDetail: detail } : {}),
-    },
-    payment: {
-      cardToken: payment.cardToken ?? '',
-      installments: cardMeta?.installments ?? 1,
-      brand: cardMeta?.brand ?? 'VISA',
-      last4: cardMeta?.last4 ?? '',
-      acceptanceToken: tokens.acceptanceToken,
-      personalAuthToken: tokens.personalAuthToken,
-    },
-  };
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
-async function applyView({ commit, dispatch }: Ctx, view: TransactionView): Promise<void> {
-  commit('SET_TRANSACTION_ID', view.id);
+async function trackCurrent({ commit, dispatch }: PaymentCtx, view: TransactionView) {
   commit('SET_REFERENCE', view.reference);
   commit('SET_STATUS', view.status);
-  commit('SET_TRANSACTION', view);
-  if (isFinalStatus(view.status)) {
-    commit('SETTLE');
-    commit('checkout/SETTLE', undefined, { root: true });
-  }
+  if (!isFinalStatus(view.status)) return;
+  commit('SETTLE');
+  commit('checkout/SETTLE', undefined, { root: true });
+  if (view.status === 'APPROVED') await dispatch('cart/clear', undefined, { root: true });
+}
+
+async function applyView(ctx: PaymentCtx, view: TransactionView): Promise<void> {
+  ctx.commit('SET_TRANSACTION', view);
+  if (view.id === ctx.state.transactionId) await trackCurrent(ctx, view);
   await Promise.all(
     view.items.map(({ product }) =>
-      dispatch(
+      ctx.dispatch(
         'catalog/applyStock',
         { productId: product.id, stock: product.stock },
         { root: true },
@@ -98,10 +86,21 @@ async function applyView({ commit, dispatch }: Ctx, view: TransactionView): Prom
   );
 }
 
-async function handlePayError(ctx: Ctx, error: unknown): Promise<null> {
-  const reaction = error instanceof ApiError ? PAY_ERROR_REACTIONS[errorCodeOf(error)] : undefined;
-  if (reaction && error instanceof ApiError) await reaction(ctx, error);
-  else ctx.commit('SET_ERROR', describeFailure('pay', error));
+async function adopt(ctx: PaymentCtx, view: TransactionView): Promise<string> {
+  ctx.commit('SET_TRANSACTION_ID', view.id);
+  await applyView(ctx, view);
+  return view.id;
+}
+
+async function handlePayError(ctx: PaymentCtx, error: unknown): Promise<null> {
+  if (error instanceof ApiError) {
+    const reaction = PAY_ERROR_REACTIONS[errorCodeOf(error)];
+    if (reaction) {
+      await reaction(ctx, error);
+      return null;
+    }
+  }
+  ctx.commit('SET_ERROR', describeFailure('pay', error));
   return null;
 }
 
@@ -110,7 +109,7 @@ function isKnownRejection(error: unknown): boolean {
 }
 
 async function postTransaction(
-  { state, commit }: Ctx,
+  { state, commit }: PaymentCtx,
   deps: StoreDeps,
   input: CreateTransactionInput,
 ): Promise<TransactionView> {
@@ -125,16 +124,18 @@ async function postTransaction(
   }
 }
 
-async function submitTransaction(ctx: Ctx, deps: StoreDeps): Promise<string | null> {
-  const { commit, rootState } = ctx;
+async function sendTransaction(ctx: PaymentCtx, deps: StoreDeps): Promise<string> {
+  const tokens = await deps.api.getAcceptanceTokens();
+  const input = buildTransactionInput(ctx.rootState, ctx.rootGetters['cart/orderItems'], tokens);
+  return adopt(ctx, await postTransaction(ctx, deps, input));
+}
+
+async function submitTransaction(ctx: PaymentCtx, deps: StoreDeps): Promise<string | null> {
+  const { commit } = ctx;
   commit('SET_BUSY', 'paying');
   commit('SET_ERROR', null);
   try {
-    const tokens = await deps.api.getAcceptanceTokens();
-    const view = await postTransaction(ctx, deps, buildInput(rootState, tokens));
-    await applyView(ctx, view);
-    commit('checkout/SET_STEP', 'result', { root: true });
-    return view.id;
+    return await sendTransaction(ctx, deps);
   } catch (error) {
     return await handlePayError(ctx, error);
   } finally {
@@ -142,14 +143,36 @@ async function submitTransaction(ctx: Ctx, deps: StoreDeps): Promise<string | nu
   }
 }
 
-function pay(ctx: Ctx, deps: StoreDeps): Promise<string | null> {
-  if (!ctx.getters.canPay || ctx.state.busy) return Promise.resolve(null);
+function pay(ctx: PaymentCtx, deps: StoreDeps): Promise<string | null> {
+  const { getters, state } = ctx;
+  if (!getters.canPay || state.busy || state.confirming) return Promise.resolve(null);
   return submitTransaction(ctx, deps);
 }
 
-function replayPayment(ctx: Ctx, deps: StoreDeps): Promise<string | null> {
-  if (!ctx.getters.canReplay || ctx.state.busy) return Promise.resolve(null);
-  return submitTransaction(ctx, deps);
+async function replayOnce(ctx: PaymentCtx, deps: StoreDeps): Promise<ReplayOutcome> {
+  try {
+    return { done: true, id: await sendTransaction(ctx, deps) };
+  } catch (error) {
+    await handlePayError(ctx, error);
+    return { done: !ctx.state.payAttempted, id: null };
+  }
+}
+
+async function replayUntilSettled(ctx: PaymentCtx, deps: StoreDeps): Promise<string | null> {
+  const { getters, state, commit } = ctx;
+  if (!getters.canReplay || state.busy || state.confirming) return null;
+  commit('SET_CONFIRMING', true);
+  commit('SET_ERROR', null);
+  try {
+    for (let attempt = 0; attempt < REPLAY_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) await wait(REPLAY_INTERVAL_MS);
+      const outcome = await replayOnce(ctx, deps);
+      if (outcome.done) return outcome.id;
+    }
+    return null;
+  } finally {
+    commit('SET_CONFIRMING', false);
+  }
 }
 
 function prepareCard(rootState: RootState) {
@@ -171,22 +194,24 @@ function prepareCard(rootState: RootState) {
   };
 }
 
-async function storeToken({ commit, dispatch }: Ctx, token: string, meta: CardMeta): Promise<void> {
+async function storeToken(
+  { commit, dispatch }: PaymentCtx,
+  token: string,
+  meta: CardMeta,
+): Promise<void> {
   commit('SET_CARD_TOKEN', token);
   commit('checkout/SET_CARD_META', meta, { root: true });
   commit('SET_IDEMPOTENCY_KEY', null);
   await dispatch('checkout/card/clear', undefined, { root: true });
 }
 
-async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
+async function tokenizeCard(ctx: PaymentCtx, deps: StoreDeps): Promise<boolean> {
   const { state, commit, dispatch, rootGetters, rootState } = ctx;
+  if (state.payAttempted) return false;
   if (!rootGetters['checkout/card/hasSecrets'] && state.cardToken) return true;
   const valid = await dispatch('checkout/card/submit', undefined, { root: true });
   const prepared = valid ? prepareCard(rootState) : null;
-  if (!prepared) {
-    await dispatch('ui/setDetailsTab', 'card', { root: true });
-    return false;
-  }
+  if (!prepared) return false;
   commit('SET_BUSY', 'tokenizing');
   commit('SET_ERROR', null);
   try {
@@ -204,6 +229,27 @@ async function tokenizeCard(ctx: Ctx, deps: StoreDeps): Promise<boolean> {
   } finally {
     commit('SET_BUSY', null);
   }
+}
+
+async function discardCard({ state, commit, dispatch }: PaymentCtx): Promise<boolean> {
+  if (state.payAttempted) return false;
+  commit('SET_CARD_TOKEN', null);
+  commit('SET_IDEMPOTENCY_KEY', null);
+  commit('checkout/SET_CARD_META', null, { root: true });
+  await dispatch('checkout/card/clear', undefined, { root: true });
+  return true;
+}
+
+async function retryWithNewCard({ state, commit, dispatch }: PaymentCtx): Promise<boolean> {
+  if (state.payAttempted) return false;
+  const { acceptance, providerName } = state;
+  await dispatch('stopPolling');
+  commit('RESET');
+  commit('SET_ACCEPTANCE', acceptance);
+  commit('SET_PROVIDER_NAME', providerName);
+  commit('checkout/REOPEN_CARD', undefined, { root: true });
+  commit('checkout/card/RESET', undefined, { root: true });
+  return true;
 }
 
 export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootState> {
@@ -229,7 +275,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
   }
 
   async function fetchOnce(
-    ctx: Ctx,
+    ctx: PaymentCtx,
     id: string,
     mine: number,
     signal: AbortSignal,
@@ -245,19 +291,19 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
     }
   }
 
-  async function runPoll(ctx: Ctx, id: string): Promise<void> {
-    generation += 1;
-    const mine = generation;
-    pollController?.abort();
-    const controller = new AbortController();
-    pollController = controller;
+  async function pollLoop(
+    ctx: PaymentCtx,
+    id: string,
+    mine: number,
+    signal: AbortSignal,
+  ): Promise<void> {
     const deadline = deps.now().getTime() + POLL_WINDOW_MS;
     ctx.commit('SET_POLLING', 'polling');
     for (let attempt = 0; attempt < MAX_POLLS; attempt += 1) {
-      if (attempt > 0) await sleep(controller.signal);
+      if (attempt > 0) await sleep(signal);
       if (mine !== generation) return;
       if (deps.now().getTime() >= deadline) break;
-      const view = await fetchOnce(ctx, id, mine, controller.signal);
+      const view = await fetchOnce(ctx, id, mine, signal);
       if (!view) return;
       await applyView(ctx, view);
       if (isFinalStatus(view.status)) {
@@ -268,26 +314,40 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
     ctx.commit('SET_POLLING', 'timeout');
   }
 
+  async function runPoll(ctx: PaymentCtx, id: string): Promise<void> {
+    generation += 1;
+    const mine = generation;
+    pollController?.abort();
+    const controller = new AbortController();
+    pollController = controller;
+    try {
+      await pollLoop(ctx, id, mine, controller.signal);
+    } finally {
+      if (pollController === controller) pollController = null;
+    }
+  }
+
   return {
     namespaced: true,
     state: initialPaymentState,
     getters: {
       isFinal: (state) => isFinalStatus(state.status),
-      canPay: (state, _getters, rootState) =>
+      canPay: (state, _getters, rootState, rootGetters) =>
         Boolean(
           state.cardToken &&
             state.idempotencyKey &&
-            rootState.checkout.quote &&
+            rootGetters['checkout/quoteFresh'] &&
             rootState.checkout.cardMeta &&
-            rootState.checkout.productId,
+            rootState.checkout.acceptedTerms &&
+            !rootGetters['cart/isEmpty'],
         ),
-      canReplay: (state, _getters, rootState) =>
+      canReplay: (state, _getters, rootState, rootGetters) =>
         Boolean(
           state.payAttempted &&
             state.cardToken &&
             state.idempotencyKey &&
             rootState.checkout.cardMeta &&
-            rootState.checkout.productId,
+            !rootGetters['cart/isEmpty'],
         ),
     },
     mutations: {
@@ -327,6 +387,9 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       SET_PAY_ATTEMPTED(state, value: boolean) {
         state.payAttempted = value;
       },
+      SET_CONFIRMING(state, value: boolean) {
+        state.confirming = value;
+      },
       CLEAR_TRANSACTION(state) {
         state.transactionId = null;
         state.reference = null;
@@ -344,7 +407,8 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
     },
     actions: {
       ensureIdempotencyKey({ state, commit }) {
-        if (!state.idempotencyKey) commit('SET_IDEMPOTENCY_KEY', deps.newId());
+        if (state.payAttempted || state.idempotencyKey) return;
+        commit('SET_IDEMPOTENCY_KEY', deps.newId());
       },
       async loadAcceptanceLinks({ state, commit }) {
         if (state.error === FAILURE_COPY.loadTerms.fallback) commit('SET_ERROR', null);
@@ -360,8 +424,9 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
         else commit('SET_ERROR', FAILURE_COPY.loadTerms.fallback);
       },
       tokenizeCard: (ctx) => tokenizeCard(ctx, deps),
+      discardCard,
       pay: (ctx) => pay(ctx, deps),
-      replayPayment: (ctx) => replayPayment(ctx, deps),
+      replayUntilSettled: (ctx) => replayUntilSettled(ctx, deps),
       async loadTransaction(ctx, payload: { id: string } & RequestOptions) {
         const { id, signal } = payload;
         const mine = generation;
@@ -391,18 +456,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
         pollController = null;
         if (state.polling === 'polling') commit('SET_POLLING', 'idle');
       },
-      async retryWithNewCard({ state, commit, dispatch }) {
-        const { acceptance, providerName } = state;
-        await dispatch('stopPolling');
-        commit('RESET');
-        commit('SET_ACCEPTANCE', acceptance);
-        commit('SET_PROVIDER_NAME', providerName);
-        commit('checkout/SET_CARD_META', null, { root: true });
-        commit('checkout/SET_QUOTE', null, { root: true });
-        commit('checkout/SET_STEP', 'details', { root: true });
-        commit('checkout/card/RESET', undefined, { root: true });
-        await dispatch('ui/openDetails', 'card', { root: true });
-      },
+      retryWithNewCard,
       async reset({ commit, dispatch }) {
         await dispatch('stopPolling');
         commit('RESET');

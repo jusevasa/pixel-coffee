@@ -1,38 +1,20 @@
 import type { Module } from 'vuex';
 import type { RootState } from '@/store/types/root-state';
 import type { StoreDeps } from '@/store/types/store-deps';
-import type { DetailsTab, UiState } from '@/store/types/ui-state';
+import type { UiState } from '@/store/types/ui-state';
 
 export function createUiModule(_deps: StoreDeps): Module<UiState, RootState> {
   return {
     namespaced: true,
     state: (): UiState => ({
-      detailsOpen: false,
-      detailsTab: 'card',
       pendingNotice: null,
     }),
     mutations: {
-      SET_DETAILS(state, payload: { open: boolean; tab?: DetailsTab }) {
-        state.detailsOpen = payload.open;
-        if (payload.tab) state.detailsTab = payload.tab;
-      },
-      SET_TAB(state, tab: DetailsTab) {
-        state.detailsTab = tab;
-      },
       SET_NOTICE(state, text: string | null) {
         state.pendingNotice = text;
       },
     },
     actions: {
-      openDetails({ commit }, tab: DetailsTab = 'card') {
-        commit('SET_DETAILS', { open: true, tab });
-      },
-      closeDetails({ commit }) {
-        commit('SET_DETAILS', { open: false });
-      },
-      setDetailsTab({ commit }, tab: DetailsTab) {
-        commit('SET_TAB', tab);
-      },
       queueNotice({ commit }, text: string) {
         commit('SET_NOTICE', text);
       },

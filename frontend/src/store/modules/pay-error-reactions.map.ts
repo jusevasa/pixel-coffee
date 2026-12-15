@@ -4,14 +4,14 @@ import type { ApiError } from '@/services/api/api.error';
 import { mapServerFields } from '@/store/modules/map-server-fields';
 import type { PaymentCtx } from '@/store/modules/payment.types';
 
-async function handleOutOfStock({ commit, dispatch, rootState }: PaymentCtx): Promise<void> {
-  commit('checkout/SET_STEP', 'product', { root: true });
-  commit('checkout/SET_QUOTE', null, { root: true });
-  await dispatch('ui/closeDetails', undefined, { root: true });
-  await dispatch('ui/queueNotice', FAILURE_COPY.pay.byCode.OUT_OF_STOCK, { root: true });
-  const slug = rootState.checkout.slug;
-  if (slug) await dispatch('catalog/fetchProduct', { slug }, { root: true });
-  await dispatch('checkout/setQuantity', rootState.checkout.quantity, { root: true });
+async function handleOutOfStock({ commit, dispatch }: PaymentCtx, error: ApiError): Promise<void> {
+  const notice: string | null = await dispatch('cart/applyShortages', error.shortages, {
+    root: true,
+  });
+  await dispatch('ui/queueNotice', notice ?? FAILURE_COPY.pay.byCode.OUT_OF_STOCK, { root: true });
+  commit('SET_IDEMPOTENCY_KEY', null);
+  await dispatch('checkout/requestQuote', undefined, { root: true });
+  await dispatch('ensureIdempotencyKey');
 }
 
 async function handleValidation({ commit, dispatch }: PaymentCtx, error: ApiError): Promise<void> {
@@ -21,8 +21,7 @@ async function handleValidation({ commit, dispatch }: PaymentCtx, error: ApiErro
     return;
   }
   commit('checkout/SET_SERVER_ERRORS', mapped, { root: true });
-  commit('checkout/SET_STEP', 'details', { root: true });
-  await dispatch('ui/openDetails', 'delivery', { root: true });
+  await dispatch('checkout/editStep', 'delivery', { root: true });
 }
 
 async function handleIdempotencyConflict({ commit }: PaymentCtx): Promise<void> {

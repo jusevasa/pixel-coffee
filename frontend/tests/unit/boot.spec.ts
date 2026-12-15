@@ -87,13 +87,24 @@ describe('boot', () => {
     expect(target.innerHTML).not.toBe('');
   });
 
-  it('resumes an unfinished purchase from the saved storage', async () => {
+  it('resumes an order in progress from the saved storage', async () => {
+    const storage = memoryStorage();
+    const { store } = await filledStore(storage);
+    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/SET_STATUS', 'PENDING');
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { router } = await bootInto(target, fetchFn, '/', storage);
+    expect(router.currentRoute.value.name).toBe('order');
+    expect(router.currentRoute.value.params.id).toBe('t1');
+  });
+
+  it('stays on the collection when the stored payment page is only half done', async () => {
     const storage = memoryStorage();
     await filledStore(storage);
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
     const { router } = await bootInto(target, fetchFn, '/', storage);
-    expect(router.currentRoute.value.name).toBe('product');
-    expect(router.currentRoute.value.params.slug).toBe('aurora');
+    expect(router.currentRoute.value.name).toBe('collection');
   });
 });

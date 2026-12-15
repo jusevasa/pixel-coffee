@@ -74,7 +74,7 @@ describe('OrderResult renders each status', () => {
     await wrapper.get('[data-testid="recheck"]').trigger('click');
     await flushPromises();
     expect(getTransaction).toHaveBeenCalledWith('t1', { signal: expect.any(AbortSignal) });
-    expect(store.state.payment.status).toBe('APPROVED');
+    expect(store.state.payment.transaction?.status).toBe('APPROVED');
     expect(wrapper.text()).toContain('¡Pago aprobado!');
   });
 

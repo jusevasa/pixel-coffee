@@ -1,7 +1,10 @@
+import { type Dict, isDict } from '@/store/persistence/persisted-value';
 import { FLOW_TTL_MS } from '@/store/persistence/persistence.constants';
+import { restoreQuote } from '@/store/persistence/restore-quote';
 import type { RestoredState } from '@/store/types/persisted-state';
 
-const STEPS = ['product', 'details', 'summary', 'result'];
+const VERSION = 2;
+const STEPS = ['delivery', 'card', 'review'];
 const STATUSES = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'];
 const BRANDS = ['VISA', 'MASTERCARD'];
 const DELIVERY_TEXT_FIELDS = [
@@ -12,12 +15,10 @@ const DELIVERY_TEXT_FIELDS = [
   'addressLine',
   'addressDetail',
 ];
+const PAYMENT_TEXT_FIELDS = ['cardToken', 'idempotencyKey', 'transactionId', 'reference'];
 
-type Dict = Record<string, unknown>;
-
-function isDict(value: unknown): value is Dict {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+type RestoredCheckout = RestoredState['checkout'];
+type RestoredPayment = RestoredState['payment'];
 
 function isStringOrNull(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
@@ -27,10 +28,12 @@ function isIntBetween(value: unknown, min: number, max: number): boolean {
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
-function isValidDelivery(value: unknown): boolean {
-  if (!isDict(value)) return false;
-  const texts = DELIVERY_TEXT_FIELDS.every((field) => typeof value[field] === 'string');
-  return texts && typeof value.acceptedTerms === 'boolean';
+function isValidDelivery(value: unknown): value is Dict {
+  return isDict(value) && DELIVERY_TEXT_FIELDS.every((field) => typeof value[field] === 'string');
+}
+
+function isValidCompleted(value: unknown): value is Dict {
+  return isDict(value) && typeof value.delivery === 'boolean' && typeof value.card === 'boolean';
 }
 
 function isValidCardMeta(value: unknown): boolean {
@@ -41,36 +44,32 @@ function isValidCardMeta(value: unknown): boolean {
   return brandOk && last4Ok && isIntBetween(value.installments, 1, 36);
 }
 
-function isValidCheckout(value: unknown): value is RestoredState['checkout'] {
+function isValidCheckout(value: unknown): value is RestoredCheckout {
   if (!isDict(value)) return false;
-  const ids = isStringOrNull(value.productId) && isStringOrNull(value.slug);
   const step = typeof value.step === 'string' && STEPS.includes(value.step);
   return (
-    ids &&
     step &&
-    isIntBetween(value.quantity, 1, 5) &&
+    isValidCompleted(value.completed) &&
     isValidDelivery(value.delivery) &&
-    isValidCardMeta(value.cardMeta)
+    typeof value.acceptedTerms === 'boolean' &&
+    isValidCardMeta(value.cardMeta) &&
+    isStringOrNull(value.quotedFor)
   );
 }
 
-function isValidPayment(value: unknown): value is RestoredState['payment'] {
+function isValidPayment(value: unknown): value is RestoredPayment {
   if (!isDict(value)) return false;
-  const texts = ['cardToken', 'idempotencyKey', 'transactionId', 'reference'].every((key) =>
-    isStringOrNull(value[key]),
-  );
+  const texts = PAYMENT_TEXT_FIELDS.every((key) => isStringOrNull(value[key]));
   const status = value.status === null || STATUSES.includes(value.status as string);
-  const attempted = value.payAttempted === undefined || typeof value.payAttempted === 'boolean';
-  return texts && status && attempted;
+  return texts && status && typeof value.payAttempted === 'boolean';
 }
 
-function pickCheckout(value: RestoredState['checkout']): RestoredState['checkout'] {
-  const { delivery, cardMeta } = value;
+function pickCheckout(value: RestoredCheckout): RestoredCheckout {
+  const { delivery, cardMeta, completed } = value;
+  const quote = restoreQuote(value.quote);
   return {
-    productId: value.productId,
-    slug: value.slug,
-    quantity: value.quantity,
     step: value.step,
+    completed: { delivery: completed.delivery, card: completed.card },
     delivery: {
       fullName: delivery.fullName,
       email: delivery.email,
@@ -78,22 +77,24 @@ function pickCheckout(value: RestoredState['checkout']): RestoredState['checkout
       cityCode: delivery.cityCode,
       addressLine: delivery.addressLine,
       addressDetail: delivery.addressDetail,
-      acceptedTerms: delivery.acceptedTerms,
     },
+    acceptedTerms: value.acceptedTerms,
     cardMeta: cardMeta
       ? { brand: cardMeta.brand, last4: cardMeta.last4, installments: cardMeta.installments }
       : null,
+    quote,
+    quotedFor: quote ? value.quotedFor : null,
   };
 }
 
-function pickPayment(value: RestoredState['payment']): RestoredState['payment'] {
+function pickPayment(value: RestoredPayment): RestoredPayment {
   return {
     cardToken: value.cardToken,
     idempotencyKey: value.idempotencyKey,
     transactionId: value.transactionId,
     reference: value.reference,
     status: value.status,
-    payAttempted: value.payAttempted === true,
+    payAttempted: value.payAttempted,
   };
 }
 
@@ -114,7 +115,7 @@ function isFresh(savedAt: unknown, now: Date): boolean {
 export function readPersisted(raw: string | null, now: Date): RestoredState | null {
   if (raw === null) return null;
   const data = parseJson(raw);
-  if (!isDict(data) || data.version !== 1 || !isFresh(data.savedAt, now)) return null;
+  if (!isDict(data) || data.version !== VERSION || !isFresh(data.savedAt, now)) return null;
   if (!isValidCheckout(data.checkout) || !isValidPayment(data.payment)) return null;
   return { checkout: pickCheckout(data.checkout), payment: pickPayment(data.payment) };
 }
