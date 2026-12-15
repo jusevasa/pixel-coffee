@@ -26,4 +26,7 @@ export interface PersistedState {
   };
 }
 
-export type RestoredState = Pick<PersistedState, 'checkout' | 'payment'>;
+export type RestoredState = {
+  checkout: Partial<PersistedState['checkout']>;
+  payment: Partial<PersistedState['payment']>;
+};

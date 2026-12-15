@@ -10,6 +10,7 @@ import { describeFailure } from '@/services/errors/describe-failure';
 import { errorCodeOf } from '@/services/errors/error-code-of';
 import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { TransactionView } from '@/services/types/transaction-view';
+import { ATTEMPT_RELEASING_CODES } from '@/store/modules/attempt-releasing-codes.constants';
 import { PAY_ERROR_REACTIONS } from '@/store/modules/pay-error-reactions.map';
 import {
   MAX_POLLS,
@@ -110,9 +111,7 @@ function keepsAttempt(error: unknown): boolean {
 }
 
 function releasesAttempt(error: unknown): boolean {
-  return (
-    error instanceof ApiError && error.status >= 400 && error.status < 500 && !keepsAttempt(error)
-  );
+  return error instanceof ApiError && ATTEMPT_RELEASING_CODES.includes(errorCodeOf(error));
 }
 
 async function postTransaction(

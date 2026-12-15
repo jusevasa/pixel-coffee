@@ -15,3 +15,11 @@ export function safeSetItem(storage: Storage, value: string, key: string = STORA
     return;
   }
 }
+
+export function safeRemoveItem(storage: Storage | null, key: string): void {
+  try {
+    storage?.removeItem(key);
+  } catch {
+    return;
+  }
+}

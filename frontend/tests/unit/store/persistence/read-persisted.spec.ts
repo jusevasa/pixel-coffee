@@ -2,7 +2,7 @@ import { memoryStorage } from '@tests/support/factories/storage.fakes';
 import { aStore } from '@tests/support/factories/store.factory';
 import { delivery, NOW, rawAt, rawV1At, storedQuote } from '@tests/support/persistence.fixtures';
 import { describe, expect, it } from 'vitest';
-import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
+import { FLOW_TTL_MS, STORAGE_KEY } from '@/store/persistence/persistence.constants';
 import { readPersisted } from '@/store/persistence/read-persisted';
 
 const base = JSON.parse(rawAt(NOW));
@@ -121,6 +121,36 @@ describe('read persisted', () => {
     const restored = readPersisted(raw, NOW);
     expect(restored?.checkout.cardMeta).toBeNull();
     expect(restored?.payment.status).toBe('APPROVED');
+  });
+
+  it('an expired flow keeps only the payment-resolution subset, never the card secrets', () => {
+    const expired = new Date(NOW.getTime() + FLOW_TTL_MS + 1);
+    const attempt = readPersisted(
+      withPayment({ payAttempted: true, transactionId: 't1', status: 'PENDING' }),
+      expired,
+    );
+    expect(attempt).toEqual({
+      checkout: { delivery, cardMeta: { brand: 'VISA', last4: '4242', installments: 3 } },
+      payment: {
+        transactionId: 't1',
+        status: 'PENDING',
+        payAttempted: true,
+        idempotencyKey: 'k1',
+        cardToken: 'tok_1',
+      },
+    });
+    expect(JSON.stringify(attempt)).not.toMatch(/"(number|cvc|expiry)"/);
+    expect(readPersisted(withPayment({ transactionId: 't1', status: 'PENDING' }), expired)).toEqual(
+      { checkout: {}, payment: { transactionId: 't1', status: 'PENDING' } },
+    );
+    expect(readPersisted(withPayment({ payAttempted: true }), expired)?.payment).not.toHaveProperty(
+      'transactionId',
+    );
+    expect(readPersisted(withPayment({ transactionId: 't1', status: 'DECLINED' }), expired)).toBe(
+      null,
+    );
+    expect(readPersisted(rawAt(NOW), expired)).toBeNull();
+    expect(readPersisted(JSON.stringify({ ...base, savedAt: 'ayer' }), NOW)).toBeNull();
   });
 
   it('ignores a v1 payload, under either key', () => {

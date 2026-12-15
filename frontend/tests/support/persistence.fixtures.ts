@@ -1,8 +1,11 @@
 import { aQuote, aQuoteItem } from '@tests/support/factories/quote.factory';
 import { atReview, payDelivery } from '@tests/support/pay-flow.fixtures';
 import { quoteKey } from '@/domain/checkout/quote-key';
+import { FLOW_TTL_MS } from '@/store/persistence/persistence.constants';
 
 export const NOW = new Date('2026-12-14T12:00:00Z');
+
+export const EXPIRED = new Date(NOW.getTime() - FLOW_TTL_MS - 1000);
 
 export const delivery = payDelivery;
 
@@ -51,6 +54,19 @@ export function rawAt(savedAt: Date, patch: Record<string, unknown> = {}): strin
       payAttempted: false,
     },
     ...patch,
+  });
+}
+
+export function rawWithPayment(payment: Record<string, unknown>, savedAt = EXPIRED): string {
+  const base = JSON.parse(rawAt(savedAt));
+  return JSON.stringify({ ...base, payment: { ...base.payment, ...payment } });
+}
+
+export function cartRaw(): string {
+  return JSON.stringify({
+    version: 1,
+    changedAt: NOW.toISOString(),
+    items: [{ productId: 'p1', quantity: 2 }],
   });
 }
 

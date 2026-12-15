@@ -5,11 +5,13 @@ import { memoryStorage, throwingStorage } from '@tests/support/factories/storage
 import { aStore } from '@tests/support/factories/store.factory';
 import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
 import {
+  cartRaw,
   delivery,
   filledStore,
   NOW,
   rawAt,
   rawV1At,
+  rawWithPayment,
   storedQuote,
 } from '@tests/support/persistence.fixtures';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,14 +19,8 @@ import { NetworkError } from '@/services/api/network.error';
 import { CART_STORAGE_KEY } from '@/store/persistence/cart-persistence';
 import { FLOW_TTL_MS, STORAGE_KEY } from '@/store/persistence/persistence.constants';
 import { readPersisted } from '@/store/persistence/read-persisted';
-
-function cartRaw(): string {
-  return JSON.stringify({
-    version: 1,
-    changedAt: NOW.toISOString(),
-    items: [{ productId: 'p1', quantity: 2 }],
-  });
-}
+import { payGuard } from '@/store/resume/pay-guard';
+import { resumeTarget } from '@/store/resume/resume-target';
 
 describe('app store restore', () => {
   it('restore within 30 minutes brings back the step, the card summary and the quote', () => {
@@ -80,6 +76,81 @@ describe('app store restore', () => {
     expect(store.state.checkout.delivery.email).toBe('');
     expect(store.state.checkout.quote).toBeNull();
     expect(store.state.payment.cardToken).toBeNull();
+  });
+
+  describe('an expired flow', () => {
+    it('with an unanswered attempt keeps only what resolves it and replays the same fingerprint with the same key', async () => {
+      const storage = memoryStorage({
+        [STORAGE_KEY]: rawWithPayment({ payAttempted: true }),
+        [CART_STORAGE_KEY]: cartRaw(),
+      });
+      const { store } = aStore({ storage, api: fakeApi({ createTransaction: vi.fn() }) });
+      const { checkout, payment } = store.state;
+      expect(payment.payAttempted).toBe(true);
+      expect(payment.idempotencyKey).toBe('k1');
+      expect(payment.cardToken).toBe('tok_1');
+      expect(checkout.cardMeta).toEqual({ brand: 'VISA', last4: '4242', installments: 3 });
+      expect(checkout.delivery).toEqual(delivery);
+      expect(checkout.step).toBe('delivery');
+      expect(checkout.completed).toEqual({ delivery: false, card: false });
+      expect(checkout.acceptedTerms).toBe(false);
+      expect(checkout.quote).toBeNull();
+      expect(checkout.quotedFor).toBeNull();
+      expect(payment.transactionId).toBeNull();
+      expect(resumeTarget(store.state)).toEqual({ name: 'pay' });
+      expect(payGuard(store.state, false)).toBeNull();
+
+      const replay = async (raw: string) => {
+        const createTransaction = vi.fn().mockResolvedValue(aTransactionView());
+        const ctx = aStore({
+          storage: memoryStorage({ [STORAGE_KEY]: raw, [CART_STORAGE_KEY]: cartRaw() }),
+          api: fakeApi({ createTransaction }),
+        });
+        expect(await ctx.store.dispatch('payment/replayUntilSettled')).toBe('t1');
+        return createTransaction.mock.calls[0];
+      };
+      const [expiredInput, expiredKey] = await replay(rawWithPayment({ payAttempted: true }));
+      const [freshInput, freshKey] = await replay(rawWithPayment({ payAttempted: true }, NOW));
+      expect(expiredKey).toBe('k1');
+      expect(freshKey).toBe('k1');
+      expect(expiredInput).toEqual(freshInput);
+    });
+
+    it('with an order still in progress keeps only that order and lands on it', () => {
+      for (const status of ['PENDING', null]) {
+        const storage = memoryStorage({
+          [STORAGE_KEY]: rawWithPayment({ transactionId: 't1', reference: 'PC-1', status }),
+        });
+        const { store } = aStore({ storage });
+        const { checkout, payment } = store.state;
+        expect(payment.transactionId, String(status)).toBe('t1');
+        expect(payment.status).toBe(status);
+        expect(payment.reference).toBeNull();
+        expect(payment.cardToken).toBeNull();
+        expect(payment.idempotencyKey).toBeNull();
+        expect(payment.payAttempted).toBe(false);
+        expect(checkout.delivery.email).toBe('');
+        expect(checkout.cardMeta).toBeNull();
+        expect(checkout.step).toBe('delivery');
+        const order = { name: 'order', params: { id: 't1' } };
+        expect(resumeTarget(store.state)).toEqual(order);
+        expect(payGuard(store.state, true)).toEqual(order);
+      }
+    });
+
+    it('with neither an attempt nor an order in progress restores nothing', () => {
+      for (const payment of [{}, { transactionId: 't1', status: 'APPROVED' }]) {
+        const storage = memoryStorage({ [STORAGE_KEY]: rawWithPayment(payment) });
+        const { store } = aStore({ storage });
+        expect(store.state.payment.transactionId, JSON.stringify(payment)).toBeNull();
+        expect(store.state.payment.status).toBeNull();
+        expect(store.state.payment.cardToken).toBeNull();
+        expect(store.state.payment.idempotencyKey).toBeNull();
+        expect(store.state.checkout.delivery.email).toBe('');
+        expect(store.state.checkout.cardMeta).toBeNull();
+        expect(resumeTarget(store.state)).toBeNull();
+      }
+    });
   });
 
   it('persistence ignores storage errors and corrupt or outdated data', async () => {

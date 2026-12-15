@@ -14,7 +14,7 @@ describe('persistence plugin', () => {
     expect(STORAGE_KEY).toBe('pixel-coffee:flow:v2');
   });
 
-  it('writes on every mutation except the card submodule and the cart', async () => {
+  it('writes only on flow mutations, never on the card submodule, the cart, the catalog or the ui', async () => {
     const storage = memoryStorage();
     const setItem = vi.spyOn(storage, 'setItem');
     const { store } = aStore({ storage });
@@ -22,9 +22,14 @@ describe('persistence plugin', () => {
     expect(flowWrites(setItem)).toHaveLength(0);
     store.commit('cart/SET_ITEMS', [{ productId: 'p1', quantity: 2 }]);
     store.commit('cart/CLEAR');
+    store.commit('catalog/SET_PRODUCTS', []);
+    store.commit('ui/SET_CART_OPEN', true);
+    store.commit('ui/SET_NOTICE', 'Aviso');
     expect(flowWrites(setItem)).toHaveLength(0);
     store.commit('checkout/SET_STEP', 'card');
     expect(flowWrites(setItem)).toHaveLength(1);
+    store.commit('payment/SET_POLLING', 'polling');
+    expect(flowWrites(setItem)).toHaveLength(2);
     const written = String(storage.getItem(STORAGE_KEY));
     expect(JSON.parse(written).checkout.step).toBe('card');
     expect(written).not.toContain('4242424242424242');

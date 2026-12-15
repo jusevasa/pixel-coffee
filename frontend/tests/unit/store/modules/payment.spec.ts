@@ -427,7 +427,7 @@ describe('payment module', () => {
       expect(store.state.payment.idempotencyKey).toBe('id-1');
     });
 
-    it('payAttempted is cleared on a known error and kept on a conflict or a network error', async () => {
+    it('payAttempted is cleared only on answers decided before a transaction can exist for the key', async () => {
       const cases: [unknown, boolean][] = [
         [new NetworkError(), true],
         [anApiError(502, 'GATEWAY_UNAVAILABLE'), true],
@@ -437,7 +437,15 @@ describe('payment module', () => {
         [anApiError(400, 'VALIDATION_ERROR', { 'customer.email': 'Correo inválido' }), false],
         [anApiError(422, 'IDEMPOTENCY_CONFLICT'), true],
         [anApiError(404, 'NOT_FOUND'), false],
-        [anApiError(429, 'RATE_LIMITED'), false],
+        [anApiError(429, 'RATE_LIMITED'), true],
+        [anApiError(409, 'CONFLICT'), true],
+        [anApiError(403, 'FORBIDDEN'), true],
+        [anApiError(413, 'PAYLOAD_TOO_LARGE'), true],
+        [anApiError(401, 'UNAUTHORIZED'), true],
+        [anApiError(422, 'PAYMENT_REJECTED'), true],
+        [anApiError(404, 'HTTP_404'), true],
+        [anApiError(400, 'HTTP_400'), true],
+        [anApiError(418, 'HTTP_418'), true],
       ];
       for (const [error, kept] of cases) {
         const during: boolean[] = [];
@@ -450,8 +458,9 @@ describe('payment module', () => {
         read = () => store.state.payment.payAttempted;
         expect(store.state.payment.payAttempted).toBe(false);
         await store.dispatch('payment/pay');
-        expect(during, String(error)).toEqual([true]);
-        expect(store.state.payment.payAttempted, String(error)).toBe(kept);
+        const label = (error as { code?: string }).code ?? String(error);
+        expect(during, label).toEqual([true]);
+        expect(store.state.payment.payAttempted, label).toBe(kept);
       }
     });
 
@@ -1216,6 +1225,28 @@ describe('payment module', () => {
       expect(await done).toBeNull();
       expect(deps.api.createTransaction).not.toHaveBeenCalled();
       expect(store.state.payment.payAttempted).toBe(true);
+    });
+
+    it('a throttled replay is not an answer: it waits and retries with the same key', async () => {
+      vi.useFakeTimers();
+      const createTransaction = vi
+        .fn()
+        .mockRejectedValueOnce(anApiError(429, 'RATE_LIMITED'))
+        .mockRejectedValueOnce(anApiError(403, 'HTTP_403'))
+        .mockResolvedValueOnce(aTransactionView({ status: 'PENDING' }));
+      const { store } = await interrupted({ createTransaction });
+      const done = store.dispatch('payment/replayUntilSettled');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(createTransaction).toHaveBeenCalledTimes(1);
+      expect(store.state.payment.payAttempted).toBe(true);
+      expect(store.state.payment.confirming).toBe(true);
+      await vi.advanceTimersByTimeAsync(REPLAY_INTERVAL_MS);
+      expect(createTransaction).toHaveBeenCalledTimes(2);
+      expect(store.state.payment.payAttempted).toBe(true);
+      await vi.advanceTimersByTimeAsync(REPLAY_INTERVAL_MS);
+      expect(await done).toBe('t1');
+      expect(createTransaction.mock.calls.map((call) => call[1])).toEqual(['id-1', 'id-1', 'id-1']);
+      expect(store.state.payment.idempotencyKey).toBe('id-1');
     });
 
     it('a clear 4xx stops at once and clears payAttempted', async () => {

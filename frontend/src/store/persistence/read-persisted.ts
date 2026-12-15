@@ -1,7 +1,8 @@
 import { type Dict, isDict } from '@/store/persistence/persisted-value';
 import { FLOW_TTL_MS } from '@/store/persistence/persistence.constants';
 import { restoreQuote } from '@/store/persistence/restore-quote';
-import type { RestoredState } from '@/store/types/persisted-state';
+import { unresolvedPayment } from '@/store/persistence/unresolved-payment';
+import type { PersistedState, RestoredState } from '@/store/types/persisted-state';
 
 const VERSION = 2;
 const STEPS = ['delivery', 'card', 'review'];
@@ -17,8 +18,8 @@ const DELIVERY_TEXT_FIELDS = [
 ];
 const PAYMENT_TEXT_FIELDS = ['cardToken', 'idempotencyKey', 'transactionId', 'reference'];
 
-type RestoredCheckout = RestoredState['checkout'];
-type RestoredPayment = RestoredState['payment'];
+type RestoredCheckout = PersistedState['checkout'];
+type RestoredPayment = PersistedState['payment'];
 
 function isStringOrNull(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
@@ -115,7 +116,10 @@ function isFresh(savedAt: unknown, now: Date): boolean {
 export function readPersisted(raw: string | null, now: Date): RestoredState | null {
   if (raw === null) return null;
   const data = parseJson(raw);
-  if (!isDict(data) || data.version !== VERSION || !isFresh(data.savedAt, now)) return null;
+  if (!isDict(data) || data.version !== VERSION) return null;
   if (!isValidCheckout(data.checkout) || !isValidPayment(data.payment)) return null;
-  return { checkout: pickCheckout(data.checkout), payment: pickPayment(data.payment) };
+  const checkout = pickCheckout(data.checkout);
+  const payment = pickPayment(data.payment);
+  if (isFresh(data.savedAt, now)) return { checkout, payment };
+  return unresolvedPayment(checkout, payment);
 }
