@@ -82,7 +82,7 @@ describe('OrderView', () => {
     await router.push('/pedidos/t2');
     await flushPromises();
     expect(getTransaction).toHaveBeenLastCalledWith('t2', { signal: expect.any(AbortSignal) });
-    expect(store.state.payment.transactionId).toBe('t2');
+    expect(store.state.payment.transaction?.id).toBe('t2');
     expect(wrapper.text()).toContain('Pago rechazado');
   });
 
@@ -141,7 +141,7 @@ describe('OrderView', () => {
     expect(api.createTransaction).not.toHaveBeenCalled();
   });
 
-  it('back to the store queues the step 5 notice', async () => {
+  it('back to the store queues the notice for every work', async () => {
     const getTransaction = vi.fn().mockResolvedValue(
       aTransactionView({
         status: 'APPROVED',
@@ -154,13 +154,18 @@ describe('OrderView', () => {
       }),
     );
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
+    await store.dispatch('checkout/updateDelivery', { email: 'laura@example.com' });
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    expect(store.state.payment.transactionId).toBe('t1');
     await buttonByText(wrapper, 'Volver a la tienda').trigger('click');
     await vi.dynamicImportSettled();
     await flushPromises();
-    expect(store.state.ui.pendingNotice).toBe('La copia #4 es tuya. Ahora quedan 6');
+    expect(store.state.ui.pendingNotice).toBe('Aurora: la copia #4 es tuya.');
     expect(store.state.payment.transactionId).toBeNull();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
+    expect(store.state.payment.transaction).toBeNull();
+    expect(store.state.checkout.delivery.email).toBe('laura@example.com');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
   });
 
   it('back to the store from a non approved order queues no notice', async () => {
@@ -171,10 +176,10 @@ describe('OrderView', () => {
     await vi.dynamicImportSettled();
     await flushPromises();
     expect(store.state.ui.pendingNotice).toBeNull();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/'));
   });
 
-  it('try another card reopens the card tab with delivery kept and the terms unchecked', async () => {
+  it('try another card reopens the card step with the delivery kept and the terms unchecked', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'DECLINED' }));
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
     await store.dispatch('checkout/updateDelivery', {
@@ -183,22 +188,60 @@ describe('OrderView', () => {
       phone: '3001234567',
       cityCode: 'BOG',
       addressLine: 'Calle 1 # 2-3',
-      acceptedTerms: true,
     });
-    const kept = {
-      ...JSON.parse(JSON.stringify(store.state.checkout.delivery)),
-      acceptedTerms: false,
-    };
+    await store.dispatch('checkout/setTerms', true);
+    store.commit('checkout/SET_COMPLETED', { delivery: true, card: true });
+    store.commit('checkout/SET_STEP', 'review');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
+    const kept = JSON.parse(JSON.stringify(store.state.checkout.delivery));
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    expect(store.state.checkout.acceptedTerms).toBe(false);
     await buttonByText(wrapper, 'Intentar con otra tarjeta').trigger('click');
     await vi.dynamicImportSettled();
     await flushPromises();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/obras/aurora'));
-    expect(store.state.ui.detailsOpen).toBe(true);
-    expect(store.state.ui.detailsTab).toBe('card');
-    expect(store.state.checkout.step).toBe('details');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pago'));
+    expect(store.state.checkout.step).toBe('card');
+    expect(store.state.checkout.completed).toEqual({ delivery: true, card: false });
     expect(store.state.checkout.delivery).toEqual(kept);
     expect(store.state.payment.transactionId).toBeNull();
+  });
+
+  it('an old declined order leaves a pending current transaction untouched', async () => {
+    for (const label of ['Volver a la tienda']) {
+      const getTransaction = vi
+        .fn()
+        .mockResolvedValue(aTransactionView({ id: 'old', status: 'DECLINED' }));
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      store.commit('payment/ADOPT_TRANSACTION', 't2');
+      store.commit('payment/SET_STATUS', 'PENDING');
+      store.commit('payment/SET_CARD_TOKEN', 'tok_2');
+      store.commit('payment/SET_IDEMPOTENCY_KEY', 'k2');
+      const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/old' });
+      await buttonByText(wrapper, label).trigger('click');
+      await vi.dynamicImportSettled();
+      await flushPromises();
+      const { payment } = store.state;
+      expect(payment.transactionId, label).toBe('t2');
+      expect(payment.status, label).toBe('PENDING');
+      expect(payment.cardToken, label).toBe('tok_2');
+      expect(payment.idempotencyKey, label).toBe('k2');
+      wrapper.unmount();
+    }
+  });
+
+  it('opening an old order keeps the purchase in progress', async () => {
+    const getTransaction = vi
+      .fn()
+      .mockResolvedValue(aTransactionView({ id: 'old', status: 'APPROVED' }));
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    store.commit('payment/SET_CARD_TOKEN', 'tok_1');
+    store.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
+    store.commit('cart/SET_ITEMS', [{ productId: 'p1', quantity: 1 }]);
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/old' });
+    expect(wrapper.text()).toContain('¡Pago aprobado!');
+    expect(store.state.payment.cardToken).toBe('tok_1');
+    expect(store.state.payment.idempotencyKey).toBe('k1');
+    expect(store.state.cart.items).toHaveLength(1);
   });
 
   it('does not start polling when it unmounts while the first fetch is in flight', async () => {

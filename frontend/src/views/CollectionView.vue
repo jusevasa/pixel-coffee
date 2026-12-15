@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import CollectionSkeleton from '@/components/catalog/CollectionSkeleton.vue';
 import ProductCard from '@/components/catalog/ProductCard.vue';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,14 @@ function load() {
   return store.dispatch('catalog/fetchProducts', { signal: current.signal });
 }
 
+async function showNotice() {
+  if (store.state.ui.pendingNotice === null) return;
+  const text = await store.dispatch('ui/takeNotice');
+  if (text) toast(text);
+}
+
 onMounted(load);
+watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 onBeforeUnmount(() => controller?.abort());
 </script>
 

@@ -152,6 +152,23 @@ describe('Concurrent reservations over Postgres', () => {
     expect(await transactionCount(db)).toBe(1);
   });
 
+  it('two creates with the same key and body racing for the last copy get the same transaction and reserve once', async () => {
+    const db = await start(1, 1);
+    const key = randomUUID();
+    const input = inputFor(1, [low.id]);
+
+    const results = await Promise.all([
+      useCase.execute({ input, idempotencyKey: key }),
+      useCase.execute({ input, idempotencyKey: key }),
+    ]);
+
+    const ids = results.map((result) => (result.ok ? result.value.transaction.id : result.error));
+    expect(ids).toEqual([expect.any(String), expect.any(String)]);
+    expect(new Set(ids).size).toBe(1);
+    expect(await stocks(db)).toEqual([0, 1]);
+    expect(await transactionCount(db)).toBe(1);
+  });
+
   it('the buyer who loses one last copy reserves nothing, not even the work still in stock', async () => {
     const db = await start(1, 2);
 

@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router';
 import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { formatCop } from '@/domain/money';
-import { approvalNotice, copiesLabel } from '@/domain/order/copies';
+import { orderNotice, workLine } from '@/domain/order/copies';
+import { declinedStatusOf } from '@/domain/order/declined-status';
 import { orderView } from '@/domain/order/order-view';
-import { DECLINED_REASON, ORDER_VIEW_COPY } from '@/domain/order/order-view.map';
+import { DECLINED_REASON, ORDER_VIEW_COPY, STATUS_LABEL } from '@/domain/order/order-view.map';
 import { useAppStore } from '@/store';
 
 const props = defineProps<{ orderId: string }>();
@@ -27,7 +28,6 @@ const view = computed(() =>
 const copy = computed(() => ORDER_VIEW_COPY[view.value]);
 
 const items = computed(() => transaction.value?.items ?? []);
-const firstItem = computed(() => items.value[0] ?? null);
 
 const awaitingReview = computed(
   () =>
@@ -38,10 +38,12 @@ const awaitingReview = computed(
 const workLines = computed(() =>
   items.value.map((item) => ({
     key: item.product.id,
-    text:
-      item.assignedCopies.length === 0
-        ? item.product.name
-        : `${item.product.name} · ${copiesLabel(item.assignedCopies, item.product.editionSize)}`,
+    text: workLine({
+      name: item.product.name,
+      copies: item.assignedCopies,
+      editionSize: item.product.editionSize,
+      quantity: item.quantity,
+    }),
   })),
 );
 
@@ -59,14 +61,22 @@ const cardLine = computed(() => {
   return card ? `${card.brand} •••• ${card.last4}` : '';
 });
 
-const declinedReason = computed(() =>
-  status.value === 'VOIDED' ? DECLINED_REASON.VOIDED : DECLINED_REASON.DECLINED,
-);
-const statusLabel = computed(() => (status.value === 'VOIDED' ? 'Anulada' : 'Declinada'));
+const declinedStatus = computed(() => declinedStatusOf(status.value));
+const declinedReason = computed(() => {
+  const declined = declinedStatus.value;
+  return declined ? DECLINED_REASON[declined] : null;
+});
+const statusLabel = computed(() => {
+  const declined = declinedStatus.value;
+  return declined ? STATUS_LABEL[declined] : null;
+});
 
 const waiting = computed(() => view.value === 'pending' || view.value === 'timeout');
 
-const canRetryCard = computed(() => view.value === 'declined' || view.value === 'error');
+const isCurrent = computed(() => store.state.payment.transactionId === props.orderId);
+const retryable = computed(() => view.value === 'declined' || view.value === 'error');
+const canRetryCard = computed(() => retryable.value && isCurrent.value);
+const closing = computed(() => retryable.value || view.value === 'expired');
 
 function loaderSquareStyle(index: number) {
   return { animationDelay: `${index * 120}ms` };
@@ -78,16 +88,15 @@ function recheck() {
 
 async function backToStore() {
   const current = transaction.value;
-  const first = firstItem.value;
-  if (!current || !first) return;
-  if (current.status === 'APPROVED' && first.assignedCopies.length > 0) {
-    await store.dispatch(
-      'ui/queueNotice',
-      approvalNotice(first.assignedCopies, first.product.stock),
+  if (!current) return;
+  if (current.status === 'APPROVED') {
+    const text = orderNotice(
+      current.items.map((item) => ({ name: item.product.name, copies: item.assignedCopies })),
     );
+    if (text) await store.dispatch('ui/queueNotice', text);
   }
-  await store.dispatch('checkout/endFlow');
-  await router.push({ name: 'product', params: { slug: first.product.slug } });
+  if (isCurrent.value) await store.dispatch('checkout/resetFlow');
+  await router.push({ name: 'collection' });
 }
 
 function goHome() {
@@ -95,10 +104,8 @@ function goHome() {
 }
 
 async function retryWithNewCard() {
-  const first = firstItem.value;
-  if (!first) return;
   await store.dispatch('payment/retryWithNewCard');
-  await router.push({ name: 'product', params: { slug: first.product.slug } });
+  await router.push({ name: 'pay' });
 }
 </script>
 
@@ -109,12 +116,12 @@ async function retryWithNewCard() {
     <template v-else-if="view === 'notFound'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ copy.message }}</p>
-      <Button type="button" size="lg" class="w-full" @click="goHome">Volver a la tienda</Button>
+      <Button type="button" size="lg" class="w-full" @click="goHome">{{ copy.buttons.back }}</Button>
     </template>
 
     <template v-else-if="view === 'network'">
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-      <Button type="button" data-testid="recheck" @click="recheck">Volver a consultar</Button>
+      <Button type="button" data-testid="recheck" @click="recheck">{{ copy.buttons.recheck }}</Button>
     </template>
 
     <template v-else-if="waiting">
@@ -135,7 +142,7 @@ async function retryWithNewCard() {
       <template v-else>
         <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
         <p class="text-sm">{{ copy.message }} Pedido {{ transaction?.reference }}.</p>
-        <Button type="button" data-testid="recheck" @click="recheck">Volver a consultar</Button>
+        <Button type="button" data-testid="recheck" @click="recheck">{{ copy.buttons.recheck }}</Button>
       </template>
     </template>
 
@@ -169,7 +176,7 @@ async function retryWithNewCard() {
           <dd class="min-w-0 text-right break-words">{{ deliveryLine }}</dd>
         </div>
       </dl>
-      <Button type="button" size="lg" class="w-full" @click="backToStore">Volver a la tienda</Button>
+      <Button type="button" size="lg" class="w-full" @click="backToStore">{{ copy.buttons.back }}</Button>
     </template>
 
     <template v-else-if="view === 'declined'">
@@ -202,12 +209,19 @@ async function retryWithNewCard() {
       <p class="text-sm">{{ copy.message }}</p>
     </template>
 
-    <div v-if="canRetryCard" class="flex w-full flex-col gap-2">
-      <Button type="button" size="lg" class="w-full" @click="retryWithNewCard">Intentar con otra tarjeta</Button>
-      <Button type="button" size="lg" variant="outline" class="w-full" @click="backToStore">Volver a la tienda</Button>
+    <div v-if="closing" class="flex w-full flex-col gap-2">
+      <Button v-if="canRetryCard" type="button" size="lg" class="w-full" @click="retryWithNewCard">
+        {{ copy.buttons.retry }}
+      </Button>
+      <Button
+        type="button"
+        size="lg"
+        :variant="canRetryCard ? 'outline' : 'default'"
+        class="w-full"
+        @click="backToStore"
+      >
+        {{ copy.buttons.back }}
+      </Button>
     </div>
-    <Button v-else-if="view === 'expired'" type="button" size="lg" class="w-full" @click="backToStore">
-      Volver a la tienda
-    </Button>
   </section>
 </template>

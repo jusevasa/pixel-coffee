@@ -1,15 +1,9 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
-import { aQuote } from '@tests/support/factories/quote.factory';
-import { memoryStorage } from '@tests/support/factories/storage.fakes';
 import { aStore } from '@tests/support/factories/store.factory';
-import {
-  aTransactionItemView,
-  aTransactionView,
-} from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
-import { flushPromises } from '@vue/test-utils';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import ProductView from '@/views/ProductView.vue';
@@ -20,19 +14,13 @@ vi.mock('vue-sonner', async (importOriginal) => ({
   toast,
 }));
 
-const delivery = {
-  fullName: 'Ana Pérez',
-  email: 'ana@example.com',
-  phone: '3001234567',
-  cityCode: 'BOG',
-  addressLine: 'Calle 1 # 2-3',
-  addressDetail: '',
-  acceptedTerms: true,
-};
-
 function storeWith(product = aProduct(), extra: Parameters<typeof aStore>[0] = {}) {
   const api = fakeApi({ getProduct: vi.fn().mockResolvedValue(product) });
   return aStore({ api, ...extra }).store;
+}
+
+function addButton(wrapper: VueWrapper) {
+  return wrapper.get('[data-testid="add-to-cart"]');
 }
 
 describe('ProductView', () => {
@@ -40,8 +28,8 @@ describe('ProductView', () => {
     toast.mockReset();
   });
 
-  it('renders the work with price, edition, stock and delivery line', async () => {
-    const { wrapper, store } = await renderWithStore(ProductView, {
+  it('renders the work with price, edition, stock, the add button and the delivery line', async () => {
+    const { wrapper } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(),
     });
@@ -50,12 +38,12 @@ describe('ProductView', () => {
     expect(wrapper.text()).toContain('Una obra');
     expect(wrapper.text()).toContain('$90.000');
     expect(wrapper.text()).toContain('Quedan 5 de 10');
-    expect(wrapper.text()).toContain('Pagar con tarjeta de crédito');
+    expect(addButton(wrapper).text()).toBe('Agregar al carrito');
+    expect(wrapper.text()).not.toContain('Pagar con tarjeta de crédito');
     expect(wrapper.text()).toContain(
       'Envío a toda Colombia · Bogotá $10.000 · resto del país $12.000',
     );
     expect(wrapper.get('a[href="/"]').text()).toContain('Colección');
-    expect(store.state.checkout.slug).toBe('aurora');
   });
 
   it('loads the hero image eagerly with high priority', async () => {
@@ -72,13 +60,40 @@ describe('ProductView', () => {
   });
 
   it('changes the quantity within the stock limit', async () => {
-    const { wrapper, store } = await renderWithStore(ProductView, {
+    const { wrapper } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(aProduct({ stock: 2 })),
     });
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
     await wrapper.get('[aria-label="Agregar una"]').trigger('click');
-    expect(store.state.checkout.quantity).toBe(2);
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('2');
     expect(wrapper.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('bounds the quantity by five copies per work', async () => {
+    const { wrapper } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(aProduct({ stock: 9 })),
+    });
+    for (let index = 0; index < 6; index += 1) {
+      await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    }
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('5');
+  });
+
+  it('shows the cap when the stock drops below the chosen quantity', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await store.dispatch('catalog/applyStock', { productId: 'p1', stock: 1 });
+    await flushPromises();
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 1 }]);
   });
 
   it('grays out the image of a sold out product', async () => {
@@ -97,49 +112,110 @@ describe('ProductView', () => {
     expect(wrapper.get('img').classes()).not.toContain('grayscale');
   });
 
-  it('switches the pay button to Agotada when the stock drops to zero', async () => {
+  it('switches the add button to Agotada when the stock drops to zero', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(),
     });
-    expect(wrapper.get('[data-testid="pay-button"]').text()).toBe('Pagar con tarjeta de crédito');
+    expect(addButton(wrapper).text()).toBe('Agregar al carrito');
     await store.dispatch('catalog/applyStock', { productId: 'p1', stock: 0 });
     await flushPromises();
-    expect(wrapper.get('[data-testid="pay-button"]').text()).toBe('Agotada');
+    expect(addButton(wrapper).text()).toBe('Agotada');
   });
 
-  it('disables the pay button when sold out', async () => {
+  it('disables the add button when sold out', async () => {
     const { wrapper } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(aProduct({ stock: 0 })),
     });
-    const pay = wrapper.get('[data-testid="pay-button"]');
-    expect(pay.text()).toBe('Agotada');
-    expect(pay.attributes('disabled')).toBeDefined();
+    expect(addButton(wrapper).text()).toBe('Agotada');
+    expect(addButton(wrapper).attributes('disabled')).toBeDefined();
   });
 
-  it('pay button starts the details step', async () => {
+  it('adds the chosen quantity to the cart without a notice and opens the cart', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(),
     });
-    await wrapper.get('[data-testid="pay-button"]').trigger('click');
-    expect(store.state.checkout.step).toBe('details');
-    expect(store.state.ui.detailsOpen).toBe(true);
-    wrapper.unmount();
+    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 2 }]);
+    expect(toast).not.toHaveBeenCalled();
+    expect(store.state.ui.cartOpen).toBe(true);
   });
 
-  it('mounts the payment dialog when the details open and drops it when they close', async () => {
+  it('opens the cart even when the add is capped', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(aProduct({ stock: 9 })),
+    });
+    await store.dispatch('cart/add', { productId: 'p1', quantity: 5 });
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(toast).toHaveBeenCalledWith('Solo puedes llevar 5 copias de esta obra');
+    expect(store.state.ui.cartOpen).toBe(true);
+  });
+
+  it('disables the add button while a payment is in flight', async () => {
     const { wrapper, store } = await renderWithStore(ProductView, {
       route: '/obras/aurora',
       store: storeWith(),
     });
-    expect(document.body.textContent).not.toContain('Pago y entrega');
-    await wrapper.get('[data-testid="pay-button"]').trigger('click');
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Pago y entrega'));
-    await store.dispatch('checkout/backToProduct');
-    await vi.waitFor(() => expect(document.body.textContent).not.toContain('Pago y entrega'));
-    wrapper.unmount();
+    expect(addButton(wrapper).attributes('disabled')).toBeUndefined();
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    await flushPromises();
+    expect(addButton(wrapper).attributes('disabled')).toBeDefined();
+    await addButton(wrapper).trigger('click');
+    expect(store.state.ui.cartOpen).toBe(false);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('a capped add shows how many copies fit', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    await store.dispatch('cart/add', { productId: 'p1', quantity: 4 });
+    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 5 }]);
+    expect(toast).toHaveBeenCalledWith('Solo puedes llevar 5 copias de esta obra');
+  });
+
+  it('a full cart says it already holds ten works', async () => {
+    const { wrapper, store } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store: storeWith(),
+    });
+    store.commit(
+      'cart/SET_ITEMS',
+      Array.from({ length: 10 }, (_, index) => ({ productId: `x${index}`, quantity: 1 })),
+    );
+    await addButton(wrapper).trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toHaveLength(10);
+    expect(toast).toHaveBeenCalledWith('Tu carrito ya tiene 10 obras distintas');
+  });
+
+  it('starts every work at one copy', async () => {
+    const aurora = aProduct();
+    const luna = aProduct({ id: 'p2', slug: 'luna', name: 'Luna' });
+    const getProduct = vi
+      .fn()
+      .mockImplementation(async (slug: string) => (slug === 'luna' ? luna : aurora));
+    const { store } = aStore({ api: fakeApi({ getProduct }) });
+    const { wrapper, router } = await renderWithStore(ProductView, {
+      route: '/obras/aurora',
+      store,
+    });
+    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('2');
+    await router.push('/obras/luna');
+    await flushPromises();
+    expect(wrapper.get('h1').text()).toBe('Luna');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
   });
 
   it('shows the queued notice once', async () => {
@@ -229,224 +305,6 @@ describe('ProductView', () => {
     expect(wrapper.get('h1').text()).toBe('Aurora');
   });
 
-  it('restores a half-done flow for the same slug', async () => {
-    const storage = memoryStorage();
-    const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/startDetails');
-
-    const second = storeWith(aProduct(), { storage });
-    expect(second.state.ui.detailsOpen).toBe(false);
-    const { wrapper } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: second,
-    });
-    expect(second.state.checkout.step).toBe('details');
-    expect(second.state.ui.detailsOpen).toBe(true);
-    wrapper.unmount();
-  });
-
-  it('does not restore the flow of another slug', async () => {
-    const storage = memoryStorage();
-    const first = storeWith(aProduct(), { storage });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/startDetails');
-
-    const other = aProduct({ id: 'p2', slug: 'luna', name: 'Luna' });
-    const second = storeWith(other, { storage });
-    await renderWithStore(ProductView, { route: '/obras/luna', store: second });
-    expect(second.state.ui.detailsOpen).toBe(false);
-  });
-
-  it('shows the summary layer once the step is summary', async () => {
-    const { wrapper, store } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: storeWith(),
-    });
-    expect(wrapper.find('[aria-label="Resumen"]').exists()).toBe(false);
-    store.commit('payment/SET_CARD_TOKEN', 'tok_1');
-    store.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
-    store.commit('checkout/SET_QUOTE', aQuote());
-    store.commit('checkout/SET_STEP', 'summary');
-    await flushPromises();
-    expect(wrapper.get('[aria-label="Resumen"]').text()).toContain('Resumen');
-  });
-
-  it('does not pop the dialog of another product after going back with the sheet open', async () => {
-    const aurora = aProduct();
-    const luna = aProduct({ id: 'p2', slug: 'luna', name: 'Luna' });
-    const getProduct = vi
-      .fn()
-      .mockImplementation((slug: string) =>
-        slug === 'luna' ? new Promise(() => undefined) : Promise.resolve(aurora),
-      );
-    const api = fakeApi({ listProducts: vi.fn().mockResolvedValue([aurora, luna]), getProduct });
-    const { store } = aStore({ api });
-    await store.dispatch('catalog/fetchProducts');
-    await store.dispatch('checkout/selectProduct', aurora);
-    await store.dispatch('checkout/startDetails');
-    const dialogs = () => document.body.querySelectorAll('[role="dialog"]').length;
-    const before = dialogs();
-    const { wrapper } = await renderWithStore(ProductView, { route: '/obras/luna', store });
-    expect(wrapper.get('h1').text()).toBe('Luna');
-    expect(store.state.ui.detailsOpen).toBe(true);
-    expect(dialogs()).toBe(before);
-    wrapper.unmount();
-  });
-
-  it('a restored quantity of 3 with stock 1 shows 1', async () => {
-    const storage = memoryStorage();
-    const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/setQuantity', 3);
-
-    const second = storeWith(aProduct({ stock: 1 }), { storage });
-    expect(second.state.checkout.quantity).toBe(3);
-    const { wrapper } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: second,
-    });
-    expect(second.state.checkout.quantity).toBe(1);
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
-    expect(wrapper.text()).toContain('¡Últimas 1!');
-  });
-
-  it('pay starts the flow for the product on screen when a cached product is shown after a failed refresh', async () => {
-    const aurora = aProduct();
-    const luna = aProduct({ id: 'p2', slug: 'luna', name: 'Luna' });
-    const api = fakeApi({
-      listProducts: vi.fn().mockResolvedValue([aurora, luna]),
-      getProduct: vi.fn().mockRejectedValue(anApiError(500, 'X')),
-    });
-    const { store } = aStore({ api });
-    await store.dispatch('catalog/fetchProducts');
-    await store.dispatch('checkout/selectProduct', aurora);
-    await store.dispatch('checkout/setQuantity', 2);
-    const { wrapper } = await renderWithStore(ProductView, { route: '/obras/luna', store });
-    expect(wrapper.get('h1').text()).toBe('Luna');
-    expect(store.state.checkout.productId).toBe('p1');
-    await wrapper.get('[data-testid="pay-button"]').trigger('click');
-    await flushPromises();
-    expect(store.state.checkout.productId).toBe('p2');
-    expect(store.state.checkout.slug).toBe('luna');
-    expect(store.state.checkout.quantity).toBe(1);
-    expect(store.state.checkout.step).toBe('details');
-    expect(store.state.ui.detailsOpen).toBe(true);
-    wrapper.unmount();
-  });
-
-  it('shows the quote error in the reopened dialog when the restored summary cannot be quoted', async () => {
-    const storage = memoryStorage();
-    const first = storeWith(aProduct(), { storage });
-    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/updateDelivery', delivery);
-    first.commit('payment/SET_CARD_TOKEN', 'tok_1');
-    first.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
-    await first.dispatch('checkout/goToSummary');
-    expect(first.state.checkout.step).toBe('summary');
-
-    const api = fakeApi({
-      getProduct: vi.fn().mockResolvedValue(aProduct({ stock: 0 })),
-      quote: vi.fn().mockRejectedValue(anApiError(409, 'OUT_OF_STOCK', {}, 'Ya no hay copias')),
-    });
-    const second = aStore({ api, storage }).store;
-    const { wrapper } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: second,
-    });
-    expect(second.state.checkout.step).toBe('details');
-    await vi.waitFor(() => {
-      const shown = [...document.body.querySelectorAll('[data-testid="quote-error"]')].at(-1);
-      expect(shown?.textContent).toContain('No hay suficientes copias disponibles');
-    });
-    wrapper.unmount();
-  });
-
-  it('restore with payAttempted while the quote would fail with OUT_OF_STOCK replays createTransaction with the stored key and routes to the order', async () => {
-    const storage = memoryStorage();
-    const firstApi = fakeApi({
-      getProduct: vi.fn().mockResolvedValue(aProduct()),
-      createTransaction: vi.fn().mockReturnValue(new Promise(() => undefined)),
-    });
-    const first = aStore({ api: firstApi, storage }).store;
-    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/updateDelivery', delivery);
-    first.commit('payment/SET_CARD_TOKEN', 'tok_1');
-    first.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
-    await first.dispatch('checkout/goToSummary');
-    first.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
-    void first.dispatch('payment/pay');
-    await vi.waitFor(() => expect(firstApi.createTransaction).toHaveBeenCalledTimes(1));
-
-    const quote = vi.fn().mockRejectedValue(anApiError(409, 'OUT_OF_STOCK'));
-    const createTransaction = vi.fn().mockResolvedValue(aTransactionView());
-    const api = fakeApi({
-      getProduct: vi.fn().mockResolvedValue(aProduct({ stock: 0 })),
-      quote,
-      createTransaction,
-    });
-    const second = aStore({ api, storage }).store;
-    const { wrapper, router } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: second,
-    });
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1'));
-    expect(createTransaction).toHaveBeenCalledTimes(1);
-    expect(createTransaction.mock.calls[0][1]).toBe('k1');
-    expect(quote).not.toHaveBeenCalled();
-    expect(second.state.checkout.step).toBe('result');
-    wrapper.unmount();
-  });
-
-  it('restore with payAttempted still routes to the order when the shopper leaves during the replay', async () => {
-    const storage = memoryStorage();
-    const firstApi = fakeApi({
-      getProduct: vi.fn().mockResolvedValue(aProduct()),
-      createTransaction: vi.fn().mockReturnValue(new Promise(() => undefined)),
-    });
-    const first = aStore({ api: firstApi, storage }).store;
-    await first.dispatch('catalog/fetchProduct', { slug: 'aurora' });
-    await first.dispatch('checkout/selectProduct', aProduct());
-    await first.dispatch('checkout/updateDelivery', delivery);
-    first.commit('payment/SET_CARD_TOKEN', 'tok_1');
-    first.commit('checkout/SET_CARD_META', { brand: 'VISA', last4: '4242', installments: 1 });
-    await first.dispatch('checkout/goToSummary');
-    first.commit('payment/SET_IDEMPOTENCY_KEY', 'k1');
-    void first.dispatch('payment/pay');
-    await vi.waitFor(() => expect(firstApi.createTransaction).toHaveBeenCalledTimes(1));
-
-    let release: (view: ReturnType<typeof aTransactionView>) => void = () => undefined;
-    const createTransaction = vi.fn().mockReturnValue(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    const api = fakeApi({
-      getProduct: vi.fn().mockResolvedValue(aProduct({ stock: 0 })),
-      quote: vi.fn().mockRejectedValue(anApiError(409, 'OUT_OF_STOCK')),
-      createTransaction,
-    });
-    const second = aStore({ api, storage }).store;
-    const { wrapper, router } = await renderWithStore(ProductView, {
-      route: '/obras/aurora',
-      store: second,
-    });
-    await vi.waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
-    wrapper.unmount();
-    await router.push('/');
-    release(
-      aTransactionView({
-        status: 'APPROVED',
-        items: [aTransactionItemView({ assignedCopies: [4] })],
-      }),
-    );
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1'));
-  });
-
   describe('cancellation', () => {
     function pendingProducts() {
       const signals: Record<string, AbortSignal> = {};
@@ -478,7 +336,7 @@ describe('ProductView', () => {
       await flushPromises();
       expect(wrapper.get('h1').text()).toBe('Luna');
       expect(store.state.catalog.notFound).toBe(false);
-      expect(store.state.checkout.slug).toBe('luna');
+      expect(store.state.catalog.current?.slug).toBe('luna');
     });
 
     it('unmounting aborts the pending load and skips the follow-up steps', async () => {
@@ -488,7 +346,7 @@ describe('ProductView', () => {
       wrapper.unmount();
       await flushPromises();
       expect(signals.aurora.aborted).toBe(true);
-      expect(store.state.checkout.productId).toBeNull();
+      expect(store.state.catalog.current).toBeNull();
       expect(store.state.catalog.notFound).toBe(false);
     });
 

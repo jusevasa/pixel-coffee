@@ -1,33 +1,34 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import { toast } from 'vue-sonner';
 import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
-import PaymentDetailsDialog from '@/components/checkout/PaymentDetailsDialog.vue';
-import SummarySheet from '@/components/checkout/SummarySheet.vue';
 import { Button } from '@/components/ui/button';
+import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
+import type { AddResult } from '@/store/modules/cart';
 import NotFoundView from './NotFoundView.vue';
 
 const store = useAppStore();
 const route = useRoute();
-const router = useRouter();
 
 const slug = computed(() => String(route.params.slug));
 const product = computed(() => store.getters['catalog/productBySlug'](slug.value));
 const soldOut = computed(() => (product.value?.stock ?? 0) <= 0);
-const maxQuantity = computed(() => store.getters['checkout/maxQuantity'] as number);
-const quantity = computed(() => store.state.checkout.quantity);
-const isCurrent = computed(() => store.state.checkout.productId === product.value?.id);
+const cap = computed(() =>
+  product.value ? (store.getters['cart/capFor'](product.value.id) as number) : 0,
+);
+const chosen = ref(1);
+const quantity = computed(() => Math.max(1, Math.min(chosen.value, cap.value)));
 const notFound = computed(() => store.state.catalog.notFound);
-const showDetails = computed(() => isCurrent.value && store.state.ui.detailsOpen);
-const showSummary = computed(() => isCurrent.value && store.state.checkout.step === 'summary');
 const loadFailed = computed(() => store.state.catalog.status === 'error');
 const loadError = computed(() => store.state.catalog.error);
-const payLabel = computed(() => (soldOut.value ? 'Agotada' : 'Pagar con tarjeta de crédito'));
+const frozen = computed(() => store.state.payment.payAttempted);
+const addDisabled = computed(() => soldOut.value || frozen.value);
+const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'] as { code: string; deliveryFeeInCents: number }[];
@@ -58,20 +59,7 @@ function begin(): AbortController {
 }
 
 async function load(signal: AbortSignal) {
-  const current = slug.value;
-  await store.dispatch('catalog/fetchProduct', { slug: current, signal });
-  if (signal.aborted) return;
-  const loaded = store.getters['catalog/productBySlug'](current);
-  if (!store.state.catalog.notFound && loaded && store.state.catalog.status === 'ready') {
-    const orderId = await store.dispatch('checkout/restoreFlow', current);
-    if (orderId) {
-      await router.replace({ name: 'order', params: { id: orderId } });
-      return;
-    }
-    if (signal.aborted) return;
-    await store.dispatch('checkout/selectProduct', loaded);
-    await store.dispatch('checkout/setQuantity', store.state.checkout.quantity);
-  }
+  await store.dispatch('catalog/fetchProduct', { slug: slug.value, signal });
   if (signal.aborted) return;
   await ensureDelivery(signal);
 }
@@ -89,6 +77,7 @@ async function showNotice() {
 watch(
   slug,
   (_value, _previous, onCleanup) => {
+    chosen.value = 1;
     const current = begin();
     onCleanup(() => current.abort());
     return load(current.signal);
@@ -98,14 +87,20 @@ watch(
 onBeforeUnmount(() => controller?.abort());
 watch(() => store.state.ui.pendingNotice, showNotice, { immediate: true });
 
-async function setQuantity(value: number) {
-  await store.dispatch('checkout/setQuantity', value);
+function setQuantity(value: number) {
+  chosen.value = value;
 }
 
-async function pay() {
+async function addToCart() {
   const shown = product.value;
-  if (shown && !isCurrent.value) await store.dispatch('checkout/selectProduct', shown);
-  await store.dispatch('checkout/startDetails');
+  if (!shown) return;
+  const result: AddResult = await store.dispatch('cart/add', {
+    productId: shown.id,
+    quantity: quantity.value,
+  });
+  const notice = ADD_NOTICE[result](cap.value);
+  if (notice) toast(notice);
+  await store.dispatch('ui/openCart');
 }
 </script>
 
@@ -136,16 +131,14 @@ async function pay() {
       <p>{{ product.description }}</p>
       <StockIndicator :stock="product.stock" :edition-size="product.editionSize" />
       <p class="font-pixel text-2xl">{{ formatCop(product.priceInCents) }}</p>
-      <QuantityStepper :model-value="quantity" :max="maxQuantity" :disabled="soldOut" @update:model-value="setQuantity" />
+      <QuantityStepper :model-value="quantity" :max="cap" :disabled="soldOut" @update:model-value="setQuantity" />
       <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:border-0 md:bg-transparent md:p-0">
-        <Button type="button" size="lg" class="w-full" data-testid="pay-button" :disabled="soldOut" @click="pay">
-          {{ payLabel }}
+        <Button type="button" size="lg" class="w-full" data-testid="add-to-cart" :disabled="addDisabled" @click="addToCart">
+          {{ addLabel }}
         </Button>
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>
     </div>
-    <PaymentDetailsDialog v-if="showDetails" />
-    <SummarySheet v-if="showSummary" />
   </main>
   <main v-else-if="loadFailed" class="mx-auto flex max-w-240 flex-col items-start gap-3 p-4">
     <p>{{ loadError }}</p>

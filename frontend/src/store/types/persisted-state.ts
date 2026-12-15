@@ -1,17 +1,20 @@
 import type { DeliveryInput } from '@/domain/delivery/delivery.types';
+import type { Quote } from '@/services/types/quote';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
-import type { CardMeta, CheckoutStep } from '@/store/types/checkout-state';
+import type { CardMeta, CheckoutState } from '@/store/types/checkout-state';
+import type { PayStep } from '@/store/types/pay-step';
 
 export interface PersistedState {
-  version: 1;
+  version: 2;
   savedAt: string;
   checkout: {
-    productId: string | null;
-    slug: string | null;
-    quantity: number;
-    step: CheckoutStep;
+    step: PayStep;
+    completed: CheckoutState['completed'];
     delivery: DeliveryInput;
+    acceptedTerms: boolean;
     cardMeta: CardMeta | null;
+    quote: Quote | null;
+    quotedFor: string | null;
   };
   payment: {
     cardToken: string | null;
@@ -23,4 +26,7 @@ export interface PersistedState {
   };
 }
 
-export type RestoredState = Pick<PersistedState, 'checkout' | 'payment'>;
+export type RestoredState = {
+  checkout: Partial<PersistedState['checkout']>;
+  payment: Partial<PersistedState['payment']>;
+};

@@ -7,6 +7,8 @@ import { createPaymentModule } from '@/store/modules/payment';
 import { createUiModule } from '@/store/modules/ui';
 import { CART_STORAGE_KEY, readPersistedCart } from '@/store/persistence/cart-persistence';
 import { createCartPersistencePlugin } from '@/store/persistence/cart-persistence.plugin';
+import { CROSS_TAB_MUTATIONS } from '@/store/persistence/cross-tab.mutations';
+import { createCrossTabSyncPlugin } from '@/store/persistence/cross-tab-sync.plugin';
 import { createPersistencePlugin } from '@/store/persistence/persistence.plugin';
 import { readPersisted } from '@/store/persistence/read-persisted';
 import { safeGetItem } from '@/store/persistence/safe-storage';
@@ -27,9 +29,11 @@ export function createAppStore(deps: StoreDeps): Store<RootState> {
       payment: createPaymentModule(deps),
       cart: createCartModule(deps),
     },
+    mutations: CROSS_TAB_MUTATIONS,
     plugins: [
       createPersistencePlugin(deps.storage, deps.now),
       createCartPersistencePlugin(deps.storage),
+      createCrossTabSyncPlugin(deps.storage, deps.storageEvents ?? null, deps.now),
     ],
   });
   const restored = readPersisted(safeGetItem(deps.storage), deps.now());

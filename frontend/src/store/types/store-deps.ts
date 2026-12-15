@@ -9,4 +9,5 @@ export interface StoreDeps {
   now: () => Date;
   newId: () => string;
   storage: Storage | null;
+  storageEvents?: EventTarget | null;
 }

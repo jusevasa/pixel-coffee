@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 import { boot } from '@/boot';
+import { CART_STORAGE_KEY } from '@/store/persistence/cart-persistence';
 
 const PAYMENT_CONFIG_PATH = '/payments/config';
 
@@ -28,12 +29,14 @@ async function bootInto(
   fetchFn: ReturnType<typeof fetchWith>,
   path = '/',
   storage: Storage | null = null,
+  storageEvents: EventTarget | null = null,
 ) {
   const history = createMemoryHistory();
   history.replace(path);
   return boot({
     env: { VITE_API_BASE_URL: 'http://api.test/v1/' },
     storage,
+    storageEvents,
     fetchFn: fetchFn as unknown as typeof fetch,
     target,
     history,
@@ -87,13 +90,53 @@ describe('boot', () => {
     expect(target.innerHTML).not.toBe('');
   });
 
-  it('resumes an unfinished purchase from the saved storage', async () => {
+  it('resumes an order in progress from the saved storage', async () => {
+    const storage = memoryStorage();
+    const { store } = await filledStore(storage);
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
+    store.commit('payment/SET_STATUS', 'PENDING');
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { router } = await bootInto(target, fetchFn, '/', storage);
+    expect(router.currentRoute.value.name).toBe('order');
+    expect(router.currentRoute.value.params.id).toBe('t1');
+  });
+
+  it('removes the legacy v1 key with its old personal data, token and key', async () => {
+    const storage = memoryStorage({
+      'pixel-coffee:v1': JSON.stringify({ payment: { cardToken: 'tok_viejo' } }),
+      [CART_STORAGE_KEY]: 'carrito',
+    });
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    await bootInto(target, fetchFn, '/', storage);
+    expect(storage.getItem('pixel-coffee:v1')).toBeNull();
+    expect(storage.getItem(CART_STORAGE_KEY)).toBe('carrito');
+  });
+
+  it('follows the cart of another tab through the storage events it is given', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    const storageEvents = new EventTarget();
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { store } = await bootInto(target, fetchFn, '/', memoryStorage(), storageEvents);
+    storageEvents.dispatchEvent(
+      new StorageEvent('storage', {
+        key: CART_STORAGE_KEY,
+        newValue: JSON.stringify({
+          version: 1,
+          changedAt: NOW.toISOString(),
+          items: [{ productId: 'p1', quantity: 1 }],
+        }),
+      }),
+    );
+    expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 1 }]);
+  });
+
+  it('stays on the collection when the stored payment page is only half done', async () => {
     const storage = memoryStorage();
     await filledStore(storage);
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
     const { router } = await bootInto(target, fetchFn, '/', storage);
-    expect(router.currentRoute.value.name).toBe('product');
-    expect(router.currentRoute.value.params.slug).toBe('aurora');
+    expect(router.currentRoute.value.name).toBe('collection');
   });
 });

@@ -10,17 +10,26 @@ export function copiesLabel(copies: number[], editionSize: number): string {
   return `${noun} ${joinNumbers(copies)} de ${editionSize}`;
 }
 
-function remainingText(stock: number): string {
-  if (stock === 0) return 'Era la última';
-  if (stock === 1) return 'Ahora queda 1';
-  return `Ahora quedan ${stock}`;
+interface WorkLineInput {
+  name: string;
+  copies: number[];
+  editionSize: number;
+  quantity: number;
+}
+
+export function workLine({ name, copies, editionSize, quantity }: WorkLineInput): string {
+  if (copies.length > 0) return `${name} · ${copiesLabel(copies, editionSize)}`;
+  return `${name} · ${quantity} ${quantity === 1 ? 'copia' : 'copias'}`;
 }
 
 function ownedText(copies: number[]): string {
-  if (copies.length === 1) return `La copia ${joinNumbers(copies)} es tuya`;
-  return `Las copias ${joinNumbers(copies)} son tuyas`;
+  if (copies.length === 1) return `la copia ${joinNumbers(copies)} es tuya`;
+  return `las copias ${joinNumbers(copies)} son tuyas`;
 }
 
-export function approvalNotice(copies: number[], stock: number): string {
-  return `${ownedText(copies)}. ${remainingText(stock)}`;
+export function orderNotice(items: readonly { name: string; copies: number[] }[]): string | null {
+  const parts = items
+    .filter((item) => item.copies.length > 0)
+    .map((item) => `${item.name}: ${ownedText(item.copies)}`);
+  return parts.length === 0 ? null : `${parts.join('. ')}.`;
 }

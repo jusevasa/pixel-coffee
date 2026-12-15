@@ -1,5 +1,5 @@
 export type DeliveryField =
-  'fullName' | 'email' | 'phone' | 'cityCode' | 'addressLine' | 'addressDetail' | 'acceptedTerms';
+  'fullName' | 'email' | 'phone' | 'cityCode' | 'addressLine' | 'addressDetail';
 
 export type DeliveryInput = {
   fullName: string;
@@ -8,5 +8,4 @@ export type DeliveryInput = {
   cityCode: string;
   addressLine: string;
   addressDetail: string;
-  acceptedTerms: boolean;
 };

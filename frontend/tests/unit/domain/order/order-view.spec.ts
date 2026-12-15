@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { orderView } from '@/domain/order/order-view';
-import { ORDER_VIEW_COPY } from '@/domain/order/order-view.map';
+import { ORDER_VIEW_COPY, STATUS_LABEL } from '@/domain/order/order-view.map';
 
 it.each([
   ['APPROVED', 'approved'],
@@ -34,4 +34,23 @@ it('has copy for every view', () => {
     'pending',
     'timeout',
   ]);
+});
+
+it('names the declined and voided statuses', () => {
+  expect(STATUS_LABEL).toEqual({ DECLINED: 'Declinada', VOIDED: 'Anulada' });
+});
+it('carries the button labels in the copy', () => {
+  expect(ORDER_VIEW_COPY.notFound.buttons).toEqual({ back: 'Volver a la tienda' });
+  expect(ORDER_VIEW_COPY.network.buttons).toEqual({ recheck: 'Volver a consultar' });
+  expect(ORDER_VIEW_COPY.timeout.buttons).toEqual({ recheck: 'Volver a consultar' });
+  expect(ORDER_VIEW_COPY.approved.buttons).toEqual({ back: 'Volver a la tienda' });
+  expect(ORDER_VIEW_COPY.declined.buttons).toEqual({
+    retry: 'Intentar con otra tarjeta',
+    back: 'Volver a la tienda',
+  });
+  expect(ORDER_VIEW_COPY.error.buttons).toEqual({
+    retry: 'Intentar con otra tarjeta',
+    back: 'Volver a la tienda',
+  });
+  expect(ORDER_VIEW_COPY.expired.buttons).toEqual({ back: 'Volver a la tienda' });
 });

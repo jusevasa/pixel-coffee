@@ -10,6 +10,7 @@ interface RenderOptions {
   store?: Store<RootState>;
   route?: string;
   props?: Record<string, unknown>;
+  attach?: boolean;
 }
 
 export async function renderWithStore(component: Component, options: RenderOptions = {}) {
@@ -19,6 +20,7 @@ export async function renderWithStore(component: Component, options: RenderOptio
   await router.isReady();
   const wrapper = mount(component, {
     props: options.props,
+    attachTo: options.attach ? document.body : undefined,
     global: { plugins: [router, [store, storeKey]] },
   });
   await flushPromises();

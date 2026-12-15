@@ -38,10 +38,6 @@ export function validateDelivery(
       'addressDetail',
       input.addressDetail.trim().length > 120 ? 'Máximo 120 caracteres' : undefined,
     ],
-    [
-      'acceptedTerms',
-      input.acceptedTerms ? undefined : 'Debes aceptar los términos para continuar',
-    ],
   ];
   const errors: FieldErrors<DeliveryField> = {};
   for (const [field, message] of candidates) {

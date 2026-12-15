@@ -3,12 +3,41 @@ import { anApiError } from '@tests/support/factories/api-error.factory';
 import { aProduct } from '@tests/support/factories/product.factory';
 import { aStore } from '@tests/support/factories/store.factory';
 import { renderWithStore } from '@tests/support/render';
-import { describe, expect, it, vi } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { Product } from '@/services/types/product';
 import CollectionView from '@/views/CollectionView.vue';
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('vue-sonner', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-sonner')>()),
+  toast,
+}));
+
 describe('CollectionView', () => {
+  beforeEach(() => {
+    toast.mockReset();
+  });
+
+  it('shows the queued notice once', async () => {
+    const { store } = aStore({ api: fakeApi({ listProducts: vi.fn().mockResolvedValue([]) }) });
+    await store.dispatch('ui/queueNotice', 'Aurora: la copia #4 es tuya.');
+    await renderWithStore(CollectionView, { store });
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith('Aurora: la copia #4 es tuya.');
+    expect(store.state.ui.pendingNotice).toBeNull();
+  });
+
+  it('shows a notice queued while mounted', async () => {
+    const { store } = aStore({ api: fakeApi({ listProducts: vi.fn().mockResolvedValue([]) }) });
+    await renderWithStore(CollectionView, { store });
+    expect(toast).not.toHaveBeenCalled();
+    await store.dispatch('ui/queueNotice', 'Aurora: la copia #4 es tuya.');
+    await flushPromises();
+    expect(toast).toHaveBeenCalledWith('Aurora: la copia #4 es tuya.');
+  });
+
   it('lists products with price and stock label', async () => {
     const api = fakeApi({
       listProducts: vi

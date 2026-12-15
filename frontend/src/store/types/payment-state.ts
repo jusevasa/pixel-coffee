@@ -18,4 +18,5 @@ export interface PaymentState {
   busy: PaymentBusy | null;
   error: string | null;
   payAttempted: boolean;
+  confirming: boolean;
 }

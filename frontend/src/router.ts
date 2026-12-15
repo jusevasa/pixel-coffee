@@ -11,6 +11,12 @@ export const routes: RouteRecordRaw[] = [
   { path: '/obras/:slug', name: 'product', component: () => import('@/views/ProductView.vue') },
   { path: '/pedidos/:id', name: 'order', component: () => import('@/views/OrderView.vue') },
   {
+    path: '/pago',
+    name: 'pay',
+    meta: { header: 'pay' },
+    component: () => import('@/views/PayView.vue'),
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),

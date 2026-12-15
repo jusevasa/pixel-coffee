@@ -8,7 +8,6 @@ const valid = {
   cityCode: 'BOG',
   addressLine: 'Calle 1 # 2-3',
   addressDetail: '',
-  acceptedTerms: true,
 };
 
 it('validateDelivery accepts a complete draft', () => {
@@ -21,7 +20,6 @@ it('validateDelivery accepts a complete draft', () => {
         cityCode: 'BOG',
         addressLine: 'Cra. 7 # 72-41',
         addressDetail: '',
-        acceptedTerms: true,
       },
       ['BOG', 'MDE'],
     ),
@@ -38,7 +36,6 @@ it('validateDelivery reports each field in Spanish', () => {
         cityCode: 'XXX',
         addressLine: '',
         addressDetail: 'x'.repeat(121),
-        acceptedTerms: false,
       },
       ['BOG'],
     ),
@@ -49,7 +46,6 @@ it('validateDelivery reports each field in Spanish', () => {
     cityCode: 'Elige una ciudad de la lista',
     addressLine: 'Escribe la dirección completa',
     addressDetail: 'Máximo 120 caracteres',
-    acceptedTerms: 'Debes aceptar los términos para continuar',
   });
 });
 
