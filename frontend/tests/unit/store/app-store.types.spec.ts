@@ -52,5 +52,7 @@ describe('app store contracts', () => {
     >();
     expectTypeOf<Parameters<CheckoutContext['dispatch']>[2]>().toEqualTypeOf<{ root: true }>();
     expectTypeOf<Parameters<CheckoutContext['commit']>[0]>().toEqualTypeOf<keyof AppMutations>();
+    expectTypeOf<Parameters<AppStore['dispatch']>[0]>().toEqualTypeOf<keyof AppActions>();
+    expectTypeOf<Parameters<AppStore['commit']>[0]>().toEqualTypeOf<keyof AppMutations>();
   });
 });
