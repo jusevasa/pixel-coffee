@@ -1,12 +1,7 @@
 import type { CardBrand } from '@/domain/card/card.types';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
 
-export interface TransactionView {
-  id: string;
-  reference: string;
-  status: TransactionStatus;
-  statusMessage: string | null;
-  needsReview: boolean;
+export interface TransactionItemView {
   product: {
     id: string;
     slug: string;
@@ -16,8 +11,18 @@ export interface TransactionView {
     editionSize: number;
   };
   quantity: number;
+  unitPriceInCents: number;
+  subtotalInCents: number;
+  assignedCopies: number[];
+}
+
+export interface TransactionView {
+  id: string;
+  reference: string;
+  status: TransactionStatus;
+  needsReview: boolean;
+  items: TransactionItemView[];
   amounts: {
-    unitPriceInCents: number;
     subtotalInCents: number;
     baseFeeInCents: number;
     deliveryFeeInCents: number;
@@ -33,7 +38,6 @@ export interface TransactionView {
     addressDetail: string | null;
     status: string;
   };
-  assignedCopies: number[];
   gatewayTransactionId: string | null;
   reservationExpiresAt: string;
   createdAt: string;

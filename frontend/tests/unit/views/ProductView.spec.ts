@@ -4,7 +4,10 @@ import { aProduct } from '@tests/support/factories/product.factory';
 import { aQuote } from '@tests/support/factories/quote.factory';
 import { memoryStorage } from '@tests/support/factories/storage.fakes';
 import { aStore } from '@tests/support/factories/store.factory';
-import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import {
+  aTransactionItemView,
+  aTransactionView,
+} from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -435,7 +438,12 @@ describe('ProductView', () => {
     await vi.waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
     wrapper.unmount();
     await router.push('/');
-    release(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }));
+    release(
+      aTransactionView({
+        status: 'APPROVED',
+        items: [aTransactionItemView({ assignedCopies: [4] })],
+      }),
+    );
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/pedidos/t1'));
   });
 

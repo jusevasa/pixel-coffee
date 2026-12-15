@@ -1,20 +1,20 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsObject, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsObject, ValidateNested } from 'class-validator';
+import { MAX_ITEMS } from '@/modules/checkout/domain/checkout.constants';
 import { CustomerRequestDto } from '@/modules/checkout/presentation/dto/customer.request.dto';
 import { DeliveryRequestDto } from '@/modules/checkout/presentation/dto/delivery.request.dto';
+import { OrderItemRequestDto } from '@/modules/checkout/presentation/dto/order-item.request.dto';
 import { PaymentRequestDto } from '@/modules/checkout/presentation/dto/payment.request.dto';
 
 export class CreateTransactionRequestDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  productId!: string;
-
-  @ApiProperty({ example: 1, minimum: 1, maximum: 5 })
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  quantity!: number;
+  @ApiProperty({ type: [OrderItemRequestDto], minItems: 1, maxItems: MAX_ITEMS })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => OrderItemRequestDto)
+  items!: OrderItemRequestDto[];
 
   @ApiProperty({ type: CustomerRequestDto })
   @IsObject()

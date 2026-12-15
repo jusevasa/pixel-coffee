@@ -1,6 +1,9 @@
 import { fakeApi } from '@tests/support/factories/api.fake';
 import { aStore } from '@tests/support/factories/store.factory';
-import { aTransactionView } from '@tests/support/factories/transaction-view.factory';
+import {
+  aTransactionItemView,
+  aTransactionView,
+} from '@tests/support/factories/transaction-view.factory';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
@@ -78,7 +81,7 @@ describe('OrderResult renders each status', () => {
   it('APPROVED shows the receipt without promising emails', async () => {
     const { wrapper } = await render({
       status: 'APPROVED',
-      assignedCopies: [4],
+      items: [aTransactionItemView({ assignedCopies: [4] })],
       gatewayTransactionId: '15113-1702-89',
     });
     const text = wrapper.text();
@@ -97,7 +100,7 @@ describe('OrderResult renders each status', () => {
   });
 
   it('APPROVED with needsReview and no copies shows the review notice', async () => {
-    const { wrapper } = await render({ status: 'APPROVED', needsReview: true, assignedCopies: [] });
+    const { wrapper } = await render({ status: 'APPROVED', needsReview: true });
     expect(wrapper.text()).toContain(
       'Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.',
     );
@@ -108,13 +111,11 @@ describe('OrderResult renders each status', () => {
   it('DECLINED shows the bank message, the receipt and both buttons', async () => {
     const { wrapper } = await render({
       status: 'DECLINED',
-      statusMessage: 'La transacción fue rechazada (Sandbox)',
       card: { brand: 'VISA', last4: '1111', installments: 1 },
     });
     const text = wrapper.text();
     expect(text).toContain('Pago rechazado');
     expect(text).toContain('Tu banco no aprobó la transacción');
-    expect(text).not.toContain('Sandbox');
     expect(text).toContain('No se hizo ningún cobro y la obra sigue disponible para ti.');
     expect(text).toContain('PC-0001');
     expect(text).toContain('Declinada');
@@ -124,10 +125,9 @@ describe('OrderResult renders each status', () => {
   });
 
   it('VOIDED shows its own reason', async () => {
-    const { wrapper } = await render({ status: 'VOIDED', statusMessage: 'raw gateway text' });
+    const { wrapper } = await render({ status: 'VOIDED' });
     expect(wrapper.text()).toContain('Pago rechazado');
     expect(wrapper.text()).toContain('La transacción fue anulada');
-    expect(wrapper.text()).not.toContain('raw gateway text');
     expect(wrapper.text()).toContain('Anulada');
   });
 
@@ -177,14 +177,61 @@ describe('OrderResult renders each status', () => {
 
 describe('OrderResult', () => {
   it('approved shows every assigned copy', async () => {
-    const { wrapper } = await render({ status: 'APPROVED', quantity: 2, assignedCopies: [4, 5] });
+    const { wrapper } = await render({
+      status: 'APPROVED',
+      items: [aTransactionItemView({ quantity: 2, assignedCopies: [4, 5] })],
+    });
     expect(wrapper.text()).toContain('Aurora · copias #4 y #5 de 10');
   });
 
+  it('approved renders one line per item with its own copies', async () => {
+    const { wrapper } = await render({
+      status: 'APPROVED',
+      items: [
+        aTransactionItemView({ quantity: 2, assignedCopies: [4, 5] }),
+        aTransactionItemView({
+          product: {
+            id: 'p2',
+            slug: 'bruma',
+            name: 'Bruma',
+            imageUrl: '/media/products/bruma.v1.webp',
+            stock: 3,
+            editionSize: 12,
+          },
+          assignedCopies: [9],
+        }),
+      ],
+    });
+    const lines = wrapper.findAll('[data-testid="order-item"]');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.text()).toBe('Aurora · copias #4 y #5 de 10');
+    expect(lines[1]?.text()).toBe('Bruma · copia #9 de 12');
+  });
+
+  it('back to the store uses the first item slug', async () => {
+    const { wrapper, router } = await render({
+      status: 'APPROVED',
+      items: [
+        aTransactionItemView({ assignedCopies: [4] }),
+        aTransactionItemView({
+          product: { ...aTransactionItemView().product, id: 'p2', slug: 'bruma', name: 'Bruma' },
+          assignedCopies: [9],
+        }),
+      ],
+    });
+    await wrapper.findAll('button').at(-1)?.trigger('click');
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    expect(router.currentRoute.value.params.slug).toBe('aurora');
+  });
+
   it('retry on network error only reads', async () => {
-    const getTransaction = vi
-      .fn()
-      .mockResolvedValue(aTransactionView({ status: 'APPROVED', assignedCopies: [4] }));
+    const getTransaction = vi.fn().mockResolvedValue(
+      aTransactionView({
+        status: 'APPROVED',
+        items: [aTransactionItemView({ assignedCopies: [4] })],
+      }),
+    );
     const api = fakeApi({ getTransaction });
     const { wrapper, store } = await render({ status: 'PENDING' }, 'error', api);
     expect(wrapper.text()).toContain('No pudimos consultar tu pedido');

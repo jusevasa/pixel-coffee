@@ -52,8 +52,7 @@ async function requestQuote(ctx: Ctx, deps: StoreDeps): Promise<void> {
   const { state, commit, dispatch } = ctx;
   try {
     const quote = await deps.api.quote({
-      productId: state.productId ?? '',
-      quantity: state.quantity,
+      items: [{ productId: state.productId ?? '', quantity: state.quantity }],
       cityCode: state.delivery.cityCode,
     });
     commit('SET_QUOTE', quote);

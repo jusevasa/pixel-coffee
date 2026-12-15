@@ -4,24 +4,21 @@ import { TransactionAmountsResponseDto } from '@/modules/checkout/presentation/d
 import { TransactionCardResponseDto } from '@/modules/checkout/presentation/dto/transaction-card.response.dto';
 import { TransactionCustomerResponseDto } from '@/modules/checkout/presentation/dto/transaction-customer.response.dto';
 import { TransactionDeliveryResponseDto } from '@/modules/checkout/presentation/dto/transaction-delivery.response.dto';
-import { TransactionProductResponseDto } from '@/modules/checkout/presentation/dto/transaction-product.response.dto';
+import { TransactionItemResponseDto } from '@/modules/checkout/presentation/dto/transaction-item.response.dto';
 
 export class TransactionResponseDto {
   @ApiProperty({ format: 'uuid', example: '5d0c7b1e-3c1f-4a55-8a4e-9f0f6f7a2b10' })
   id!: string;
   @ApiProperty({ example: 'PC-000001-3F9A1C' }) reference!: string;
   @ApiProperty({ example: 'APPROVED' }) status!: TransactionStatus;
-  @ApiProperty({ type: String, nullable: true, example: null }) statusMessage!: string | null;
   @ApiProperty({ example: false }) needsReview!: boolean;
-  @ApiProperty({ type: TransactionProductResponseDto }) product!: TransactionProductResponseDto;
-  @ApiProperty({ example: 1 }) quantity!: number;
+  @ApiProperty({ type: [TransactionItemResponseDto] }) items!: TransactionItemResponseDto[];
   @ApiProperty({ type: TransactionAmountsResponseDto }) amounts!: TransactionAmountsResponseDto;
   @ApiProperty({ type: TransactionCardResponseDto }) card!: TransactionCardResponseDto;
   @ApiProperty({ type: TransactionCustomerResponseDto })
   customer!: TransactionCustomerResponseDto;
   @ApiProperty({ type: TransactionDeliveryResponseDto })
   delivery!: TransactionDeliveryResponseDto;
-  @ApiProperty({ type: [Number], example: [4] }) assignedCopies!: number[];
   @ApiProperty({ type: String, nullable: true, example: '1234-1234567890-12345' })
   gatewayTransactionId!: string | null;
   @ApiProperty({ example: '2026-12-13T10:15:00.000Z' }) reservationExpiresAt!: string;

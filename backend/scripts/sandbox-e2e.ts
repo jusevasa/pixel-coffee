@@ -4,7 +4,8 @@ import { loadDotEnv } from '@/config/load-dot-env';
 import { stripTrailingSlashes } from '@/shared/url';
 
 const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
-const REQUIRED_STOCK = 2;
+const REQUIRED_WORKS = 2;
+const COPIES_PER_WORK = 1;
 const POLL_INTERVAL_IN_MS = 2_000;
 const POLL_TIMEOUT_IN_MS = 60_000;
 const APPROVED_CARD = '4242424242424242';
@@ -42,11 +43,14 @@ interface Acceptance {
   personalAuthToken: string;
 }
 
+interface ItemOutcome {
+  slug: string | null;
+  copies: number[];
+}
+
 interface Outcome {
   status: string;
-  statusMessage: string | null;
-  copies: number[];
-  stock: number | null;
+  items: ItemOutcome[];
   reference: string;
 }
 
@@ -145,15 +149,18 @@ function toCandidate(value: unknown): Candidate | null {
   return id !== null && slug !== null && typeof stock === 'number' ? { id, slug, stock } : null;
 }
 
-async function pickProduct(settings: Settings): Promise<Candidate | null> {
+async function pickProducts(settings: Settings): Promise<Candidate[] | null> {
   const reply = await api(settings, 'GET', '/products');
-  const items = reply.raw;
-  if (reply.status !== 200 || !Array.isArray(items)) {
+  const listing = reply.raw;
+  if (reply.status !== 200 || !Array.isArray(listing)) {
     console.log(`product listing failed: ${describeError(reply)}`);
     return null;
   }
-  const candidates = items.map(toCandidate).filter((item): item is Candidate => item !== null);
-  return candidates.find((item) => item.stock >= REQUIRED_STOCK) ?? null;
+  const candidates = listing
+    .map(toCandidate)
+    .filter((item): item is Candidate => item !== null && item.stock >= COPIES_PER_WORK)
+    .sort((a, b) => b.stock - a.stock);
+  return candidates.length >= REQUIRED_WORKS ? candidates.slice(0, REQUIRED_WORKS) : null;
 }
 
 async function readAcceptance(settings: Settings): Promise<Acceptance | null> {
@@ -167,14 +174,19 @@ async function readAcceptance(settings: Settings): Promise<Acceptance | null> {
   return { acceptanceToken, personalAuthToken };
 }
 
+function toItemOutcome(value: unknown): ItemOutcome {
+  const copies = field(value, 'assignedCopies');
+  return {
+    slug: text(field(field(value, 'product'), 'slug')),
+    copies: Array.isArray(copies) ? copies.filter((c): c is number => typeof c === 'number') : [],
+  };
+}
+
 function toOutcome(body: Json): Outcome {
-  const copies = field(body, 'assignedCopies');
-  const stock = field(field(body, 'product'), 'stock');
+  const items = field(body, 'items');
   return {
     status: text(field(body, 'status')) ?? 'UNKNOWN',
-    statusMessage: text(field(body, 'statusMessage')),
-    copies: Array.isArray(copies) ? copies.filter((c): c is number => typeof c === 'number') : [],
-    stock: typeof stock === 'number' ? stock : null,
+    items: Array.isArray(items) ? items.map(toItemOutcome) : [],
     reference: text(field(body, 'reference')) ?? 'unknown',
   };
 }
@@ -197,7 +209,7 @@ async function poll(settings: Settings, id: string): Promise<Outcome | null> {
 
 async function purchase(
   settings: Settings,
-  productId: string,
+  products: Candidate[],
   card: CardToken,
 ): Promise<Outcome | null> {
   const acceptance = await readAcceptance(settings);
@@ -205,8 +217,10 @@ async function purchase(
   const reply = await api(settings, 'POST', '/transactions', {
     'Idempotency-Key': randomUUID(),
     body: {
-      productId,
-      quantity: 1,
+      items: products.map((product) => ({
+        productId: product.id,
+        quantity: COPIES_PER_WORK,
+      })),
       customer: { email: 'sandbox@example.com', fullName: 'Prueba Sandbox', phone: '3001234567' },
       delivery: { cityCode: 'BOG', addressLine: 'Calle 1 # 2-3', addressDetail: 'Apto 401' },
       payment: {
@@ -229,50 +243,72 @@ async function purchase(
   return created.status === 'PENDING' ? poll(settings, id) : created;
 }
 
-function reportError(outcome: Outcome): void {
-  if (outcome.status !== 'ERROR') return;
-  console.log(`  ERROR status message: ${outcome.statusMessage ?? 'none'}`);
-  console.log('  the adapter detailed error is in the API server log');
+async function readStocks(settings: Settings, products: Candidate[]): Promise<(number | null)[]> {
+  return Promise.all(products.map((product) => readStock(settings, product.slug)));
 }
 
-async function runApproved(
-  settings: Settings,
-  product: Candidate,
-  stockBefore: number,
-): Promise<void> {
+function describeStocks(before: (number | null)[], after: (number | null)[]): string {
+  return before.map((stock, index) => `${stock} -> ${after[index]}`).join(', ');
+}
+
+function copiesOf(outcome: Outcome): string {
+  return outcome.items.map((item) => `${item.slug}: [${item.copies.join(', ')}]`).join('; ');
+}
+
+async function runApproved(settings: Settings, products: Candidate[]): Promise<void> {
   console.log('approved flow');
+  const before = await readStocks(settings, products);
   const card = await tokenize(settings, APPROVED_CARD);
   if (card === null) return expect('approved', false, 'card tokenization failed');
-  const outcome = await purchase(settings, product.id, card);
+  const outcome = await purchase(settings, products, card);
   if (outcome === null) return expect('approved', false, 'no final outcome');
-  reportError(outcome);
-  const stockAfter = await readStock(settings, product.slug);
+  const after = await readStocks(settings, products);
+  const failuresBefore = failures.length;
   expect('approved', outcome.status === 'APPROVED', `status was ${outcome.status}`);
-  expect('approved', outcome.copies.length === 1, `copies were [${outcome.copies.join(', ')}]`);
-  expect('approved', stockAfter === stockBefore - 1, `stock ${stockBefore} -> ${stockAfter}`);
-  if (failures.length === 0) {
-    console.log(`approved: ok (copy #${outcome.copies[0]}, stock ${stockBefore} -> ${stockAfter})`);
+  expect('approved', outcome.items.length === products.length, `items were ${copiesOf(outcome)}`);
+  expect(
+    'approved',
+    outcome.items.every((item) => item.copies.length === COPIES_PER_WORK),
+    `copies were ${copiesOf(outcome)}`,
+  );
+  products.forEach((product, index) => {
+    const stock = before[index];
+    expect(
+      'approved',
+      stock !== null && after[index] === stock - COPIES_PER_WORK,
+      `${product.slug} stock ${stock} -> ${after[index]}`,
+    );
+  });
+  if (failures.length === failuresBefore) {
+    console.log(`approved: ok (${copiesOf(outcome)}; stock ${describeStocks(before, after)})`);
   }
 }
 
-async function runDeclined(settings: Settings, product: Candidate): Promise<void> {
+async function runDeclined(settings: Settings, products: Candidate[]): Promise<void> {
   console.log('declined flow');
-  const stockBefore = await readStock(settings, product.slug);
+  const before = await readStocks(settings, products);
   const card = await tokenize(settings, DECLINED_CARD);
   if (card === null) return expect('declined', false, 'card tokenization failed');
-  const outcome = await purchase(settings, product.id, card);
+  const outcome = await purchase(settings, products, card);
   if (outcome === null) return expect('declined', false, 'no final outcome');
-  reportError(outcome);
-  const stockAfter = await readStock(settings, product.slug);
-  const before = failures.length;
+  const after = await readStocks(settings, products);
+  const failuresBefore = failures.length;
   expect('declined', outcome.status === 'DECLINED', `status was ${outcome.status}`);
-  expect('declined', outcome.copies.length === 0, `copies were [${outcome.copies.join(', ')}]`);
   expect(
     'declined',
-    stockBefore !== null && stockAfter === stockBefore,
-    `stock ${stockBefore} -> ${stockAfter}`,
+    outcome.items.every((item) => item.copies.length === 0),
+    `copies were ${copiesOf(outcome)}`,
   );
-  if (failures.length === before) console.log(`declined: ok (stock restored at ${stockAfter})`);
+  products.forEach((product, index) => {
+    expect(
+      'declined',
+      before[index] !== null && after[index] === before[index],
+      `${product.slug} stock ${before[index]} -> ${after[index]}`,
+    );
+  });
+  if (failures.length === failuresBefore) {
+    console.log(`declined: ok (stock restored at ${after.join(', ')})`);
+  }
 }
 
 async function main(): Promise<void> {
@@ -286,18 +322,16 @@ async function main(): Promise<void> {
   };
   console.log(`api: ${settings.apiUrl}`);
 
-  const product = await pickProduct(settings);
-  if (product === null) {
-    console.log(
-      `no hay ningún producto con al menos ${REQUIRED_STOCK} unidades de stock para correr los flujos`,
-    );
+  const products = await pickProducts(settings);
+  if (products === null) {
+    console.log(`no hay al menos ${REQUIRED_WORKS} obras con existencias para correr los flujos`);
     process.exitCode = 1;
     return;
   }
-  console.log(`product ${product.slug}: stock ${product.stock}`);
+  console.log(`products ${products.map((p) => `${p.slug} (stock ${p.stock})`).join(', ')}`);
 
-  await runApproved(settings, product, product.stock);
-  await runDeclined(settings, product);
+  await runApproved(settings, products);
+  await runDeclined(settings, products);
 
   if (failures.length > 0) {
     console.log('failed expectations:');

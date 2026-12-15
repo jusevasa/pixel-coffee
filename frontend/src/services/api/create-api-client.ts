@@ -11,12 +11,13 @@ import type { DeliveryOptions } from '@/services/types/delivery';
 import type { PaymentConfig } from '@/services/types/payment-config';
 import type { Product } from '@/services/types/product';
 import type { Quote } from '@/services/types/quote';
+import type { StockShortage } from '@/services/types/stock-shortage';
 import type { TransactionView } from '@/services/types/transaction-view';
 
 const GENERIC_MESSAGE = 'Algo salió mal. Intenta de nuevo.';
 
 interface Envelope {
-  error?: { code?: unknown; message?: unknown; fields?: unknown };
+  error?: { code?: unknown; message?: unknown; fields?: unknown; shortages?: unknown };
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -27,12 +28,26 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+function isShortage(value: unknown): value is StockShortage {
+  if (typeof value !== 'object' || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.productId === 'string' &&
+    typeof entry.requested === 'number' &&
+    typeof entry.available === 'number'
+  );
+}
+
+function parseShortages(raw: unknown): StockShortage[] {
+  return Array.isArray(raw) ? raw.filter(isShortage) : [];
+}
+
 function toApiError(status: number, body: unknown): ApiError {
   const error = (body as Envelope | null)?.error;
   if (error && typeof error.code === 'string') {
     const message = typeof error.message === 'string' ? error.message : GENERIC_MESSAGE;
     const fields = (error.fields ?? {}) as Record<string, string>;
-    return new ApiError(status, error.code, message, fields);
+    return new ApiError(status, error.code, message, fields, parseShortages(error.shortages));
   }
   return new ApiError(status, `HTTP_${status}`, GENERIC_MESSAGE);
 }

@@ -27,28 +27,48 @@ describe('QuoteMapper', () => {
     expect(dto).not.toHaveProperty('city');
   });
 
-  it('reads the first item into the single-work fields', () => {
-    expect(new QuoteMapper().toResponse(quote)).toMatchObject({
-      productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11',
-      quantity: 2,
-      unitPriceInCents: 9000000,
-      available: 7,
-    });
+  it('maps every item with its own price and availability', () => {
+    const two: Quote = {
+      ...quote,
+      items: [
+        ...quote.items,
+        {
+          productId: '1c8f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d22',
+          quantity: 1,
+          unitPriceInCents: 8500000,
+          subtotalInCents: 8500000,
+          available: 12,
+        },
+      ],
+    };
+    expect(new QuoteMapper().toResponse(two).items).toEqual([
+      {
+        productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11',
+        quantity: 2,
+        unitPriceInCents: 9000000,
+        subtotalInCents: 18000000,
+        available: 7,
+      },
+      {
+        productId: '1c8f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d22',
+        quantity: 1,
+        unitPriceInCents: 8500000,
+        subtotalInCents: 8500000,
+        available: 12,
+      },
+    ]);
   });
 
-  it('returns exactly the keys the API returned before the refactor', () => {
+  it('returns exactly the keys of the items contract', () => {
     expect(Object.keys(new QuoteMapper().toResponse(quote))).toEqual([
-      'productId',
-      'quantity',
+      'items',
       'cityCode',
       'cityName',
-      'unitPriceInCents',
       'subtotalInCents',
       'baseFeeInCents',
       'deliveryFeeInCents',
       'totalInCents',
       'currency',
-      'available',
     ]);
   });
 });

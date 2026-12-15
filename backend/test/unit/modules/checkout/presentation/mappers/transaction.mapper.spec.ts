@@ -46,7 +46,7 @@ describe('TransactionMapper', () => {
   it('masks the email and builds the image url', () => {
     const view = mapper.toResponse(details());
     expect(view.customer).toEqual({ maskedEmail: 'l***@correo.com', fullName: 'Laura Gómez' });
-    expect(view.product.imageUrl).toBe('/media/products/tinto-espacial.v1.webp');
+    expect(view.items[0].product.imageUrl).toBe('/media/products/tinto-espacial.v1.webp');
     expect(JSON.stringify(view)).not.toContain('laura@correo.com');
     expect(JSON.stringify(view)).not.toContain('3001234567');
   });
@@ -54,7 +54,6 @@ describe('TransactionMapper', () => {
   it('exposes amounts, delivery city and iso dates', () => {
     const view = mapper.toResponse(details());
     expect(view.amounts).toEqual({
-      unitPriceInCents: 9000000,
       subtotalInCents: 18000000,
       baseFeeInCents: 300000,
       deliveryFeeInCents: 800000,
@@ -68,17 +67,40 @@ describe('TransactionMapper', () => {
       addressDetail: 'Apto 401',
       status: 'ASSIGNED',
     });
-    expect(view.assignedCopies).toEqual([4, 5]);
+    expect(view.items[0].assignedCopies).toEqual([4, 5]);
     expect(view.card).toEqual({ brand: 'VISA', last4: '4242', installments: 3 });
     expect(view.finalizedAt).toBe('2026-12-13T10:05:00.000Z');
     expect(view.reservationExpiresAt).toBe('2026-12-13T10:15:00.000Z');
   });
 
-  it('returns exactly the keys the API returned before the refactor', () => {
+  it('lists one entry per item with its product, price and copies', () => {
+    const base = details();
+    const other = buildProduct({ slug: 'moka-cohete', imagePath: 'products/moka-cohete.v1.webp' });
+    const view = mapper.toResponse({
+      ...base,
+      items: [
+        ...base.items,
+        {
+          item: { ...base.items[0].item, id: 'item-2', productId: other.id, quantity: 1 },
+          product: other,
+          assignedCopies: [9],
+        },
+      ],
+    });
+    expect(view.items.map((i) => i.product.slug)).toEqual(['tinto-espacial', 'moka-cohete']);
+    expect(view.items[0]).toMatchObject({
+      quantity: 2,
+      unitPriceInCents: 9000000,
+      subtotalInCents: 18000000,
+      assignedCopies: [4, 5],
+    });
+    expect(view.items[1].assignedCopies).toEqual([9]);
+  });
+
+  it('returns exactly the keys of the items contract', () => {
     const dto = mapper.toResponse(details());
     expect(Object.keys(dto).sort()).toEqual([
       'amounts',
-      'assignedCopies',
       'card',
       'createdAt',
       'customer',
@@ -86,13 +108,11 @@ describe('TransactionMapper', () => {
       'finalizedAt',
       'gatewayTransactionId',
       'id',
+      'items',
       'needsReview',
-      'product',
-      'quantity',
       'reference',
       'reservationExpiresAt',
       'status',
-      'statusMessage',
     ]);
   });
 });

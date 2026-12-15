@@ -127,7 +127,10 @@ describe('checkout module', () => {
     store.commit('payment/SET_CARD_TOKEN', token);
     await store.dispatch('checkout/startDetails');
     await store.dispatch('checkout/goToSummary');
-    expect(deps.api.quote).toHaveBeenCalledWith({ productId: 'p1', quantity: 1, cityCode: 'BOG' });
+    expect(deps.api.quote).toHaveBeenCalledWith({
+      items: [{ productId: 'p1', quantity: 1 }],
+      cityCode: 'BOG',
+    });
     expect(store.state.checkout.step).toBe('summary');
     expect(store.state.checkout.quote?.totalInCents).toBe(10500000);
   });
