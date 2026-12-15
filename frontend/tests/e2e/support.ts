@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { type APIRequestContext, expect, type Locator, type Page } from '@playwright/test';
 
 export const CART_KEY = 'pixel-coffee:cart:v1';
 export const FLOW_KEY = 'pixel-coffee:flow:v2';
@@ -226,4 +226,17 @@ export async function expectNoOverflow(page: Page): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(MAX_WIDTH);
+}
+
+export async function openSearch(page: Page): Promise<Locator> {
+  const toggle = page.getByTestId('mobile-search-toggle');
+  if (await toggle.isVisible()) {
+    await toggle.click();
+    return page.getByTestId('mobile-search').getByRole('searchbox', { name: 'Buscar obra' });
+  }
+  return page.getByTestId('header-search').getByRole('searchbox', { name: 'Buscar obra' });
+}
+
+export function gridCards(page: Page): Locator {
+  return page.getByTestId('collection-grid').getByRole('link');
 }
