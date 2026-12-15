@@ -4,12 +4,15 @@ import type { ApiError } from '@/services/api/api.error';
 import { mapServerFields } from '@/store/modules/map-server-fields';
 import type { PaymentCtx } from '@/store/modules/payment.types';
 
-async function handleOutOfStock({ commit, dispatch }: PaymentCtx, error: ApiError): Promise<void> {
+async function handleOutOfStock(
+  { state, commit, dispatch }: PaymentCtx,
+  error: ApiError,
+): Promise<void> {
   const notice: string | null = await dispatch('cart/applyShortages', error.shortages, {
     root: true,
   });
   await dispatch('ui/queueNotice', notice ?? FAILURE_COPY.pay.byCode.OUT_OF_STOCK, { root: true });
-  commit('SET_IDEMPOTENCY_KEY', null);
+  if (!state.payAttempted) commit('SET_IDEMPOTENCY_KEY', null);
   await dispatch('checkout/requestQuote', undefined, { root: true });
   await dispatch('ensureIdempotencyKey');
 }

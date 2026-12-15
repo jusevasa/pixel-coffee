@@ -1,7 +1,8 @@
 import type { PayStep } from '@/store/types/pay-step';
 import type { CheckoutCtx } from './checkout.types';
 
-function editDelivery({ commit }: CheckoutCtx): Promise<boolean> {
+function editDelivery({ commit, rootState }: CheckoutCtx): Promise<boolean> {
+  if (rootState.payment.payAttempted) return Promise.resolve(false);
   commit('SET_COMPLETED', { delivery: false });
   commit('SET_STEP', 'delivery');
   return Promise.resolve(true);

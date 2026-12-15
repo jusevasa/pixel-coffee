@@ -20,6 +20,7 @@ import {
 } from '@/store/modules/payment.constants';
 import type { PaymentCtx } from '@/store/modules/payment.types';
 import { buildTransactionInput } from '@/store/modules/transaction-input';
+import { purchaseBusy } from '@/store/resume/purchase-busy';
 import type { CardMeta } from '@/store/types/checkout-state';
 import type { PaymentState } from '@/store/types/payment-state';
 import type { RootState } from '@/store/types/root-state';
@@ -63,10 +64,11 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-async function trackCurrent({ commit, dispatch }: PaymentCtx, view: TransactionView) {
+async function trackCurrent({ state, commit, dispatch }: PaymentCtx, view: TransactionView) {
+  const settles = !isFinalStatus(state.status) && isFinalStatus(view.status);
   commit('SET_REFERENCE', view.reference);
   commit('SET_STATUS', view.status);
-  if (!isFinalStatus(view.status)) return;
+  if (!settles) return;
   commit('SETTLE');
   commit('checkout/SETTLE', undefined, { root: true });
   if (view.status === 'APPROVED') await dispatch('cart/clear', undefined, { root: true });
@@ -87,25 +89,30 @@ async function applyView(ctx: PaymentCtx, view: TransactionView): Promise<void> 
 }
 
 async function adopt(ctx: PaymentCtx, view: TransactionView): Promise<string> {
-  ctx.commit('SET_TRANSACTION_ID', view.id);
+  ctx.commit('ADOPT_TRANSACTION', view.id);
   await applyView(ctx, view);
   return view.id;
 }
 
-async function handlePayError(ctx: PaymentCtx, error: unknown): Promise<null> {
+async function handlePayError(ctx: PaymentCtx, error: unknown): Promise<void> {
   if (error instanceof ApiError) {
     const reaction = PAY_ERROR_REACTIONS[errorCodeOf(error)];
     if (reaction) {
       await reaction(ctx, error);
-      return null;
+      return;
     }
   }
   ctx.commit('SET_ERROR', describeFailure('pay', error));
-  return null;
 }
 
-function isKnownRejection(error: unknown): boolean {
-  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+function keepsAttempt(error: unknown): boolean {
+  return errorCodeOf(error) === 'IDEMPOTENCY_CONFLICT';
+}
+
+function releasesAttempt(error: unknown): boolean {
+  return (
+    error instanceof ApiError && error.status >= 400 && error.status < 500 && !keepsAttempt(error)
+  );
 }
 
 async function postTransaction(
@@ -119,7 +126,7 @@ async function postTransaction(
     commit('SET_PAY_ATTEMPTED', false);
     return view;
   } catch (error) {
-    if (isKnownRejection(error)) commit('SET_PAY_ATTEMPTED', false);
+    if (releasesAttempt(error)) commit('SET_PAY_ATTEMPTED', false);
     throw error;
   }
 }
@@ -137,7 +144,8 @@ async function submitTransaction(ctx: PaymentCtx, deps: StoreDeps): Promise<stri
   try {
     return await sendTransaction(ctx, deps);
   } catch (error) {
-    return await handlePayError(ctx, error);
+    await handlePayError(ctx, error);
+    return null;
   } finally {
     commit('SET_BUSY', null);
   }
@@ -154,7 +162,7 @@ async function replayOnce(ctx: PaymentCtx, deps: StoreDeps): Promise<ReplayOutco
     return { done: true, id: await sendTransaction(ctx, deps) };
   } catch (error) {
     await handlePayError(ctx, error);
-    return { done: !ctx.state.payAttempted, id: null };
+    return { done: !ctx.state.payAttempted || keepsAttempt(error), id: null };
   }
 }
 
@@ -240,8 +248,13 @@ async function discardCard({ state, commit, dispatch }: PaymentCtx): Promise<boo
   return true;
 }
 
-async function retryWithNewCard({ state, commit, dispatch }: PaymentCtx): Promise<boolean> {
-  if (state.payAttempted) return false;
+async function retryWithNewCard({
+  state,
+  rootState,
+  commit,
+  dispatch,
+}: PaymentCtx): Promise<boolean> {
+  if (purchaseBusy(rootState)) return false;
   const { acceptance, providerName } = state;
   await dispatch('stopPolling');
   commit('RESET');
@@ -363,8 +376,10 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
       SET_IDEMPOTENCY_KEY(state, value: string | null) {
         state.idempotencyKey = value;
       },
-      SET_TRANSACTION_ID(state, value: string | null) {
-        state.transactionId = value;
+      ADOPT_TRANSACTION(state, id: string) {
+        state.transactionId = id;
+        state.reference = null;
+        state.status = null;
       },
       SET_REFERENCE(state, value: string | null) {
         state.reference = value;
@@ -408,6 +423,7 @@ export function createPaymentModule(deps: StoreDeps): Module<PaymentState, RootS
     actions: {
       ensureIdempotencyKey({ state, commit }) {
         if (state.payAttempted || state.idempotencyKey) return;
+        if (isFinalStatus(state.status)) commit('CLEAR_TRANSACTION');
         commit('SET_IDEMPOTENCY_KEY', deps.newId());
       },
       async loadAcceptanceLinks({ state, commit }) {

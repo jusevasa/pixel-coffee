@@ -10,6 +10,7 @@ import { describeFailure } from '@/services/errors/describe-failure';
 import type { OrderItemInput } from '@/services/types/order-item';
 import type { Quote } from '@/services/types/quote';
 import { pickVisible } from '@/store/modules/visible';
+import { purchaseBusy } from '@/store/resume/purchase-busy';
 import type { CardMeta, CheckoutState } from '@/store/types/checkout-state';
 import type { PayStep } from '@/store/types/pay-step';
 import type { RootState } from '@/store/types/root-state';
@@ -173,7 +174,7 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
   }
 
   async function resetFlow({ commit, dispatch, rootState }: CheckoutCtx): Promise<boolean> {
-    if (rootState.payment.payAttempted) return false;
+    if (purchaseBusy(rootState)) return false;
     await dispatch('payment/stopPolling', undefined, { root: true });
     commit('RESET_PROGRESS');
     commit('checkout/card/RESET', undefined, { root: true });
@@ -275,6 +276,7 @@ export function createCheckoutModule(deps: StoreDeps): Module<CheckoutState, Roo
         return true;
       },
       async updateDelivery(ctx, patch: Partial<DeliveryInput>) {
+        if (ctx.rootState.payment.payAttempted) return;
         const cityChanged =
           patch.cityCode !== undefined && patch.cityCode !== ctx.state.delivery.cityCode;
         ctx.commit('PATCH_DELIVERY', patch);

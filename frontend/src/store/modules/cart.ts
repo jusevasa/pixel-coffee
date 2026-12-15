@@ -47,6 +47,10 @@ function withQuantity(items: CartItem[], productId: string, quantity: number): C
   return items.map((item) => (item.productId === productId ? { productId, quantity } : item));
 }
 
+function frozen(rootState: RootState): boolean {
+  return rootState.payment.payAttempted;
+}
+
 function commitAdjustment(context: CartContext, adjusted: CartAdjustment): string | null {
   const dropped = adjusted.items.length !== context.state.items.length;
   if (adjusted.changes.length === 0 && !dropped) return null;
@@ -80,8 +84,8 @@ export function createCartModule(deps: StoreDeps): Module<CartState, RootState> 
       },
     },
     actions: {
-      add({ state, getters, commit }, payload: OrderItemInput): AddResult {
-        if (!isValidQuantity(payload.quantity)) return 'capped';
+      add({ state, getters, commit, rootState }, payload: OrderItemInput): AddResult {
+        if (frozen(rootState) || !isValidQuantity(payload.quantity)) return 'capped';
         const current = state.items.find((item) => item.productId === payload.productId);
         if (!current && state.items.length >= MAX_WORKS_PER_ORDER) return 'full';
         const cap: number = getters.capFor(payload.productId);
@@ -92,15 +96,16 @@ export function createCartModule(deps: StoreDeps): Module<CartState, RootState> 
         }
         return wanted > cap ? 'capped' : 'added';
       },
-      setQuantity({ state, getters, commit }, payload: OrderItemInput) {
-        if (!isValidQuantity(payload.quantity)) return;
+      setQuantity({ state, getters, commit, rootState }, payload: OrderItemInput) {
+        if (frozen(rootState) || !isValidQuantity(payload.quantity)) return;
         const exists = state.items.some((item) => item.productId === payload.productId);
         const cap: number = getters.capFor(payload.productId);
         if (!exists || cap < 1) return;
         const quantity = Math.min(cap, Math.max(1, payload.quantity));
         commit('SET_ITEMS', withQuantity(state.items, payload.productId, quantity));
       },
-      remove({ state, commit }, productId: string) {
+      remove({ state, commit, rootState }, productId: string) {
+        if (frozen(rootState)) return;
         commit(
           'SET_ITEMS',
           state.items.filter((item) => item.productId !== productId),
@@ -111,12 +116,13 @@ export function createCartModule(deps: StoreDeps): Module<CartState, RootState> 
       },
       reconcile(context): string | null {
         const { rootState } = context;
-        if (!rootState.catalog.listed) return null;
+        if (frozen(rootState) || !rootState.catalog.listed) return null;
         const adjusted = adjustToStock(context.state.items, rootState.catalog.products);
         return commitAdjustment(context, adjusted);
       },
       applyShortages(context, shortages: readonly StockShortage[]): string | null {
         const { rootState, state } = context;
+        if (frozen(rootState)) return null;
         const adjusted = applyShortages(state.items, shortages, rootState.catalog.products);
         return commitAdjustment(context, adjusted);
       },

@@ -5,7 +5,7 @@ import { bootTarget } from '@/store/resume/boot-target';
 describe('bootTarget', () => {
   it('main resume applies only from /', () => {
     const { store } = aStore();
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     expect(bootTarget(store.state, 'collection')).toEqual({ name: 'order', params: { id: 't1' } });
     for (const name of ['product', 'order', 'pay', 'not-found', undefined, null]) {
       expect(bootTarget(store.state, name), String(name)).toBeNull();

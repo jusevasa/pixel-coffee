@@ -5,7 +5,7 @@ import { resumeTarget } from '@/store/resume/resume-target';
 describe('resumeTarget', () => {
   it('goes to the order while its transaction is not final', () => {
     const { store } = aStore();
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     expect(resumeTarget(store.state)).toEqual({ name: 'order', params: { id: 't1' } });
     store.commit('payment/SET_STATUS', 'PENDING');
     expect(resumeTarget(store.state)).toEqual({ name: 'order', params: { id: 't1' } });
@@ -13,7 +13,7 @@ describe('resumeTarget', () => {
 
   it('ignores final statuses', () => {
     const { store } = aStore();
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     for (const status of ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'] as const) {
       store.commit('payment/SET_STATUS', status);
       expect(resumeTarget(store.state), status).toBeNull();
@@ -24,7 +24,7 @@ describe('resumeTarget', () => {
     const { store } = aStore();
     store.commit('payment/SET_PAY_ATTEMPTED', true);
     expect(resumeTarget(store.state)).toEqual({ name: 'pay' });
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     store.commit('payment/SET_STATUS', 'APPROVED');
     expect(resumeTarget(store.state)).toEqual({ name: 'pay' });
   });
@@ -32,7 +32,7 @@ describe('resumeTarget', () => {
   it('prefers the order in progress over an unanswered attempt', () => {
     const { store } = aStore();
     store.commit('payment/SET_PAY_ATTEMPTED', true);
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     expect(resumeTarget(store.state)).toEqual({ name: 'order', params: { id: 't1' } });
   });
 

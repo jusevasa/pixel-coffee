@@ -59,6 +59,26 @@ describe('cart module', () => {
     expect(store.state.cart.changedAt).toBeNull();
   });
 
+  it('only clears while a payment attempt is unanswered', async () => {
+    const store = storeWith([aProduct({ id: 'a', stock: 4 }), aProduct({ id: 'b' })]);
+    await store.dispatch('cart/add', { productId: 'a', quantity: 3 });
+    await store.dispatch('cart/add', { productId: 'b', quantity: 1 });
+    const before = store.state.cart.items;
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    expect(await store.dispatch('cart/add', { productId: 'a', quantity: 1 })).toBe('capped');
+    expect(await store.dispatch('cart/add', { productId: 'c', quantity: 1 })).toBe('capped');
+    await store.dispatch('cart/setQuantity', { productId: 'a', quantity: 1 });
+    await store.dispatch('cart/remove', 'b');
+    store.commit('catalog/SET_STOCK', { productId: 'a', stock: 0 });
+    expect(await store.dispatch('cart/reconcile')).toBeNull();
+    expect(
+      await store.dispatch('cart/applyShortages', [{ productId: 'b', requested: 1, available: 0 }]),
+    ).toBeNull();
+    expect(store.state.cart.items).toBe(before);
+    await store.dispatch('cart/clear');
+    expect(store.state.cart.items).toEqual([]);
+  });
+
   it('exposes lines, totals and order items, skipping unknown products', async () => {
     const store = storeWith([
       aProduct({ id: 'a', priceInCents: 100 }),

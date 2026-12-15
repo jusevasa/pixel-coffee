@@ -491,6 +491,20 @@ describe('editing a done step', () => {
     expect(store.state.payment.idempotencyKey).toBe('id-1');
   });
 
+  it('editing or changing the delivery changes nothing while a payment attempt is unanswered', async () => {
+    const { store, deps } = await atReview();
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    const quotes = vi.mocked(deps.api.quote).mock.calls.length;
+    expect(await store.dispatch('checkout/editStep', 'delivery')).toBe(false);
+    await store.dispatch('checkout/updateDelivery', { cityCode: 'MDE', email: 'otra@example.com' });
+    const { checkout } = store.state;
+    expect(checkout.step).toBe('review');
+    expect(checkout.completed).toEqual({ delivery: true, card: true });
+    expect(checkout.delivery).toEqual(payDelivery);
+    expect(deps.api.quote).toHaveBeenCalledTimes(quotes);
+    expect(store.getters['checkout/quoteFresh']).toBe(true);
+  });
+
   it('editing the card is refused before the delivery is completed', async () => {
     const { store } = await inCart();
     expect(await store.dispatch('checkout/editStep', 'card')).toBe(false);
@@ -534,5 +548,17 @@ describe('resetFlow', () => {
     expect(await store.dispatch('checkout/resetFlow')).toBe(false);
     expect(store.state.payment.idempotencyKey).toBe('id-1');
     expect(store.state.checkout.step).toBe('review');
+  });
+
+  it('is refused while the current transaction is not final and allowed once it is', async () => {
+    const { store } = await atReview();
+    store.commit('payment/ADOPT_TRANSACTION', 't2');
+    store.commit('payment/SET_STATUS', 'PENDING');
+    expect(await store.dispatch('checkout/resetFlow')).toBe(false);
+    expect(store.state.payment.transactionId).toBe('t2');
+    expect(store.state.payment.idempotencyKey).toBe('id-1');
+    store.commit('payment/SET_STATUS', 'APPROVED');
+    expect(await store.dispatch('checkout/resetFlow')).toBe(true);
+    expect(store.state.payment.transactionId).toBeNull();
   });
 });

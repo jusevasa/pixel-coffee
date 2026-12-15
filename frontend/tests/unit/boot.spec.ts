@@ -90,7 +90,7 @@ describe('boot', () => {
   it('resumes an order in progress from the saved storage', async () => {
     const storage = memoryStorage();
     const { store } = await filledStore(storage);
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     store.commit('payment/SET_STATUS', 'PENDING');
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));

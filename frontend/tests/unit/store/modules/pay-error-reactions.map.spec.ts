@@ -5,7 +5,7 @@ import type { PaymentCtx } from '@/store/modules/payment.types';
 
 type Call = [string, string, unknown?, unknown?];
 
-function fakeCtx(answers: Record<string, unknown> = {}) {
+function fakeCtx(answers: Record<string, unknown> = {}, payAttempted = false) {
   const calls: Call[] = [];
   const commit = vi.fn((type: string, payload?: unknown, options?: unknown) => {
     calls.push(['commit', type, payload, options]);
@@ -14,7 +14,7 @@ function fakeCtx(answers: Record<string, unknown> = {}) {
     calls.push(['dispatch', type, payload, options]);
     return answers[type];
   });
-  const ctx = { commit, dispatch } as unknown as PaymentCtx;
+  const ctx = { state: { payAttempted }, commit, dispatch } as unknown as PaymentCtx;
   return { ctx, calls };
 }
 
@@ -51,6 +51,17 @@ describe('PAY_ERROR_REACTIONS', () => {
       'ui/queueNotice',
       'Se agotaron las copias mientras pagabas. Revisa el stock.',
       ROOT,
+    ]);
+  });
+
+  it('OUT_OF_STOCK keeps the key while an earlier attempt is still unanswered', async () => {
+    const { ctx, calls } = fakeCtx({ 'cart/applyShortages': null }, true);
+    await PAY_ERROR_REACTIONS.OUT_OF_STOCK?.(ctx, anApiError(409, 'OUT_OF_STOCK'));
+    expect(calls.map(([kind, type]) => `${kind} ${type}`)).toEqual([
+      'dispatch cart/applyShortages',
+      'dispatch ui/queueNotice',
+      'dispatch checkout/requestQuote',
+      'dispatch ensureIdempotencyKey',
     ]);
   });
 

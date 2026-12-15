@@ -154,7 +154,7 @@ describe('OrderView', () => {
       }),
     );
     const { store } = aStore({ api: fakeApi({ getTransaction }) });
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     await store.dispatch('checkout/updateDelivery', { email: 'laura@example.com' });
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
     expect(store.state.payment.transactionId).toBe('t1');
@@ -192,7 +192,7 @@ describe('OrderView', () => {
     await store.dispatch('checkout/setTerms', true);
     store.commit('checkout/SET_COMPLETED', { delivery: true, card: true });
     store.commit('checkout/SET_STEP', 'review');
-    store.commit('payment/SET_TRANSACTION_ID', 't1');
+    store.commit('payment/ADOPT_TRANSACTION', 't1');
     const kept = JSON.parse(JSON.stringify(store.state.checkout.delivery));
     const { wrapper, router } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
     expect(store.state.checkout.acceptedTerms).toBe(false);
@@ -204,6 +204,29 @@ describe('OrderView', () => {
     expect(store.state.checkout.completed).toEqual({ delivery: true, card: false });
     expect(store.state.checkout.delivery).toEqual(kept);
     expect(store.state.payment.transactionId).toBeNull();
+  });
+
+  it('an old declined order leaves a pending current transaction untouched', async () => {
+    for (const label of ['Intentar con otra tarjeta', 'Volver a la tienda']) {
+      const getTransaction = vi
+        .fn()
+        .mockResolvedValue(aTransactionView({ id: 'old', status: 'DECLINED' }));
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      store.commit('payment/ADOPT_TRANSACTION', 't2');
+      store.commit('payment/SET_STATUS', 'PENDING');
+      store.commit('payment/SET_CARD_TOKEN', 'tok_2');
+      store.commit('payment/SET_IDEMPOTENCY_KEY', 'k2');
+      const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/old' });
+      await buttonByText(wrapper, label).trigger('click');
+      await vi.dynamicImportSettled();
+      await flushPromises();
+      const { payment } = store.state;
+      expect(payment.transactionId, label).toBe('t2');
+      expect(payment.status, label).toBe('PENDING');
+      expect(payment.cardToken, label).toBe('tok_2');
+      expect(payment.idempotencyKey, label).toBe('k2');
+      wrapper.unmount();
+    }
   });
 
   it('opening an old order keeps the purchase in progress', async () => {
