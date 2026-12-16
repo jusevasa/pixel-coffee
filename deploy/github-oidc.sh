@@ -18,7 +18,9 @@ fi
 echo "  ${PROVIDER_ARN}"
 
 log "Rol ${ROLE_NAME}"
-TRUST="$(jq -cn --arg provider "$PROVIDER_ARN" --arg sub "repo:${GITHUB_REPOSITORY_SLUG}:ref:refs/heads/main" '{
+SUB_PREFIX="$(gh api "repos/${GITHUB_REPOSITORY_SLUG}/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)"
+SUB_PREFIX="${SUB_PREFIX:-repo:${GITHUB_REPOSITORY_SLUG}}"
+TRUST="$(jq -cn --arg provider "$PROVIDER_ARN" --arg sub "${SUB_PREFIX}:ref:refs/heads/main" '{
   Version: "2012-10-17",
   Statement: [{
     Effect: "Allow",
