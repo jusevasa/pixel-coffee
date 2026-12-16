@@ -100,4 +100,11 @@ describe('products', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.fields).toHaveProperty(field);
   });
+
+  it('GET /api/v1/products?availability=pronto keeps the field message', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/products?availability=pronto');
+    expect(res.body.error.fields.availability).toBe(
+      'availability must be one of the following values: available, low',
+    );
+  });
 });

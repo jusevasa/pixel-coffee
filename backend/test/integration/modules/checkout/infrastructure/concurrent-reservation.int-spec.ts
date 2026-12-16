@@ -7,9 +7,9 @@ import { insertProducts } from '@test/support/insert-products';
 import { buildProduct } from '@test/support/product.factory';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
-import { TypeOrmProductRepository } from '@/modules/catalog/infrastructure/typeorm-product.repository';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
+import { TypeOrmProductReader } from '@/modules/catalog/infrastructure/readers/typeorm/typeorm-product.reader';
 import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
 import {
   CheckoutRepositories,
@@ -97,7 +97,7 @@ describe('Concurrent reservations over Postgres', () => {
     const unitOfWork = new TypeOrmUnitOfWork(connection);
     const clock = new FixedClock('2026-12-14T15:00:00Z');
     useCase = new CreateTransactionUseCase(
-      new TypeOrmProductRepository(connection.getRepository(ProductOrmEntity)),
+      new TypeOrmProductReader(connection.getRepository(ProductEntity)),
       new FakePaymentGatewayRegistry([new FakePaymentGateway()]),
       reader,
       new MeetingUnitOfWork(unitOfWork, meetingPoint(BUYERS)),

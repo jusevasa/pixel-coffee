@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductFilters } from '@/modules/catalog/domain/product-filters';
-import { ListProductsQueryDto } from '@/modules/catalog/presentation/dto/list-products.query.dto';
-import { ProductResponseDto } from '@/modules/catalog/presentation/dto/product.response.dto';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductFilters } from '@/modules/catalog/domain/interfaces/product-filters.interface';
+import { ListProductsQueryDto } from '@/modules/catalog/presentation/dtos/list-products.query.dto';
+import { ProductResponseDto } from '@/modules/catalog/presentation/dtos/product.response.dto';
 import { joinUrl } from '@/shared/utils/url';
 
 @Injectable()

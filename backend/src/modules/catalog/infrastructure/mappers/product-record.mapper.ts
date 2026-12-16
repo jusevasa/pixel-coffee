@@ -1,7 +1,7 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
 
-export function toProductRecord(row: ProductOrmEntity): ProductRecord {
+export function toProductRecord(row: ProductEntity): ProductRecord {
   return {
     id: row.id,
     slug: row.slug,

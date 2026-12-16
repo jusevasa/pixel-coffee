@@ -4,7 +4,7 @@ import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
-import { FakeProductRepository } from '@test/fakes/fake-product-repository';
+import { FakeProductReader } from '@test/fakes/fake-product-reader';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { SequenceIds } from '@test/fakes/sequence-ids';
 import { SEED_PRODUCTS } from '@/database/seed-data';
@@ -62,7 +62,7 @@ describe('CreateTransactionUseCase', () => {
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T15:00:00Z');
     useCase = new CreateTransactionUseCase(
-      new FakeProductRepository(db),
+      new FakeProductReader(db),
       new FakePaymentGatewayRegistry([gateway, ...others], activeProvider),
       transactions,
       unitOfWork,

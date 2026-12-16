@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { bigintToNumber } from '@/database/transformers';
 
 @Entity({ name: 'products' })
-export class ProductOrmEntity {
+export class ProductEntity {
   @PrimaryColumn('uuid')
   id!: string;
 

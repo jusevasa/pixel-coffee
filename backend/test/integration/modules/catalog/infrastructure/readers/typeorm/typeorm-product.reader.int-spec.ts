@@ -1,21 +1,22 @@
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { seedProducts } from '@/database/seed';
-import { ProductFilters } from '@/modules/catalog/domain/product-filters';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
-import { TypeOrmProductRepository } from '@/modules/catalog/infrastructure/typeorm-product.repository';
+import { ProductAvailability } from '@/modules/catalog/domain/enums/product-availability.enum';
+import { ProductFilters } from '@/modules/catalog/domain/interfaces/product-filters.interface';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
+import { TypeOrmProductReader } from '@/modules/catalog/infrastructure/readers/typeorm/typeorm-product.reader';
 
-describe('TypeOrmProductRepository', () => {
+describe('TypeOrmProductReader', () => {
   let ds: DataSource;
-  let repository: TypeOrmProductRepository;
+  let repository: TypeOrmProductReader;
 
   beforeAll(async () => {
     await resetTestDb();
     const owner = await ownerTestDataSource();
     await seedProducts(owner);
     await owner.destroy();
-    ds = await appDataSource([ProductOrmEntity]);
-    repository = new TypeOrmProductRepository(ds.getRepository(ProductOrmEntity));
+    ds = await appDataSource([ProductEntity]);
+    repository = new TypeOrmProductReader(ds.getRepository(ProductEntity));
   });
 
   afterAll(async () => {
@@ -78,7 +79,7 @@ describe('TypeOrmProductRepository', () => {
     [{ text: 'dormilón' }, ['grano-dormilon']],
     [{ text: 'grano dormilon' }, ['grano-dormilon']],
     [
-      { availability: 'available' },
+      { availability: ProductAvailability.Available },
       [
         'tinto-espacial',
         'geisha-de-gala',
@@ -109,7 +110,7 @@ describe('TypeOrmProductRepository', () => {
         'grano-vueltiao',
       ],
     ],
-    [{ availability: 'low' }, ['grano-vueltiao']],
+    [{ availability: ProductAvailability.Low }, ['grano-vueltiao']],
     [
       { maxPriceInCents: 7000000 },
       [
@@ -130,7 +131,7 @@ describe('TypeOrmProductRepository', () => {
       ],
     ],
     [
-      { text: 'grano', availability: 'available', maxPriceInCents: 7000000 },
+      { text: 'grano', availability: ProductAvailability.Available, maxPriceInCents: 7000000 },
       [
         'grano-buho',
         'grano-asoleado',

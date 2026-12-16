@@ -1,11 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { MAX_SEARCH_LENGTH } from '@/modules/catalog/domain/catalog.constants';
-import {
-  PRODUCT_AVAILABILITIES,
-  ProductAvailability,
-} from '@/modules/catalog/domain/product-availability.constants';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { MAX_SEARCH_LENGTH } from '@/modules/catalog/domain/constants/catalog.constants';
+import { ProductAvailability } from '@/modules/catalog/domain/enums/product-availability.enum';
 
 export class ListProductsQueryDto {
   @ApiPropertyOptional({ example: 'colibri', maxLength: MAX_SEARCH_LENGTH })
@@ -19,9 +16,9 @@ export class ListProductsQueryDto {
   @MaxLength(MAX_SEARCH_LENGTH)
   q?: string;
 
-  @ApiPropertyOptional({ enum: PRODUCT_AVAILABILITIES })
+  @ApiPropertyOptional({ enum: ProductAvailability })
   @IsOptional()
-  @IsIn(PRODUCT_AVAILABILITIES)
+  @IsEnum(ProductAvailability)
   availability?: ProductAvailability;
 
   @ApiPropertyOptional({ example: 7000000, minimum: 1, maximum: Number.MAX_SAFE_INTEGER })

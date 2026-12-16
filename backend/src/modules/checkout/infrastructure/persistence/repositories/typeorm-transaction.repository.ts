@@ -1,6 +1,6 @@
 import { EntityManager, In } from 'typeorm';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
-import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
+import { toProductRecord } from '@/modules/catalog/infrastructure/mappers/product-record.mapper';
 import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
@@ -26,7 +26,7 @@ async function findItemDetails(
   transactionId: string,
 ): Promise<TransactionItemDetails[]> {
   const items = await manager.find(TransactionItemOrmEntity, { where: { transactionId } });
-  const products = await manager.find(ProductOrmEntity, {
+  const products = await manager.find(ProductEntity, {
     where: { id: In(items.map((item) => item.productId)) },
     order: { name: 'ASC', id: 'ASC' },
   });

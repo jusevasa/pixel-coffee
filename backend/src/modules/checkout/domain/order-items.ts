@@ -1,4 +1,4 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { OrderItem } from '@/modules/checkout/domain/records/order-item';
 
 function compareIds(a: string, b: string): number {

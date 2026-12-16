@@ -1,9 +1,9 @@
 import { buildProduct } from '@test/support/product.factory';
-import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
+import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
 import { GetProductUseCase } from '@/modules/catalog/application/use-cases/get-product.use-case';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 
-function fakeRepository(records: ProductRecord[]): ProductRepository {
+function fakeRepository(records: ProductRecord[]): ProductReader {
   return {
     findMatching: () => Promise.resolve(records),
     findBySlug: (slug) => Promise.resolve(records.find((r) => r.slug === slug) ?? null),
@@ -19,12 +19,14 @@ describe('GetProductUseCase', () => {
   ];
 
   it('returns the product for a known slug', async () => {
-    const result = await new GetProductUseCase(fakeRepository(records)).execute('moka-cohete');
+    const result = await new GetProductUseCase(fakeRepository(records)).execute({
+      slug: 'moka-cohete',
+    });
     expect(result.ok && result.value.id).toBe('id-moka-cohete');
   });
 
   it('returns NotFound for an unknown slug', async () => {
-    const result = await new GetProductUseCase(fakeRepository(records)).execute('nope');
+    const result = await new GetProductUseCase(fakeRepository(records)).execute({ slug: 'nope' });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error).toMatchObject({ kind: 'NotFound', entity: 'Product' });

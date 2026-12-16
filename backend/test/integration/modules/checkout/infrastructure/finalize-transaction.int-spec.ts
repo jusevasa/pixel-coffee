@@ -7,7 +7,7 @@ import { insertProducts } from '@test/support/insert-products';
 import { buildProduct } from '@test/support/product.factory';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';

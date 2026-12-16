@@ -3,7 +3,7 @@ import { CheckoutHandle } from '@test/support/checkout-contract/checkout-handle'
 import { readStock } from '@test/support/checkout-contract/checkout-seed';
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { ok } from '@/shared/utils/result';
 

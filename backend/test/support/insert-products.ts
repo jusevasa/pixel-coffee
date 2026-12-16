@@ -1,5 +1,5 @@
 import { EntityManager } from 'typeorm';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 
 export async function insertProducts(
   manager: EntityManager,

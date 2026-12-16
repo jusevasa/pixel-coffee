@@ -4,7 +4,7 @@ import { CheckoutHandle } from '@test/support/checkout-contract/checkout-handle'
 import { NOW, seedTransaction } from '@test/support/checkout-contract/checkout-seed';
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { ok } from '@/shared/utils/result';
