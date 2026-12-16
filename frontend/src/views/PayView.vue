@@ -205,8 +205,10 @@ watch(unanswered, (now) => {
           </PayStepItem>
           <PayStepItem value="card" :number="2" title="Tarjeta" :state="states.card" :summary="cardLine" @edit="editStep('card')">
             <div class="flex flex-col gap-4 pb-4">
-              <CardForm />
-              <TermsField />
+              <fieldset :disabled="reviewing" class="flex min-w-0 flex-col gap-4 disabled:opacity-60">
+                <CardForm />
+                <TermsField />
+              </fieldset>
               <p v-if="cardMessage" role="alert" class="text-sm font-medium text-destructive">{{ cardMessage }}</p>
               <div :class="actionBar">
                 <BusyButton
