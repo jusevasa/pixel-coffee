@@ -14,6 +14,11 @@ describe('AppHeader', () => {
     expect(wrapper.find('[data-testid="cart-button"]').exists()).toBe(true);
   });
 
+  it('holds the language switch', async () => {
+    const { wrapper } = await renderWithStore(AppHeader);
+    expect(wrapper.find('[data-testid="locale-switch"]').exists()).toBe(true);
+  });
+
   it('has no collection link', async () => {
     const { wrapper } = await renderWithStore(AppHeader);
     const links = wrapper.findAll('a').filter((link) => link.text() === 'Colección');

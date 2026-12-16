@@ -9,4 +9,9 @@ describe('PayHeader', () => {
     expect(wrapper.text()).toContain('Pago seguro');
     expect(wrapper.text()).not.toContain('Colección');
   });
+
+  it('holds the language switch', async () => {
+    const { wrapper } = await renderWithStore(PayHeader);
+    expect(wrapper.find('[data-testid="locale-switch"]').exists()).toBe(true);
+  });
 });
