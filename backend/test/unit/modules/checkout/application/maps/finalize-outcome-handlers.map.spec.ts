@@ -70,7 +70,7 @@ describe('applyOutcome routes each outcome kind to its handler', () => {
     const { result, details } = await seedAndApply({
       kind: 'gateway',
       result: {
-        id: 'wompi-1',
+        id: 'acquirer-1',
         reference: 'PXL-1',
         status: GatewayStatus.Approved,
         statusMessage: null,

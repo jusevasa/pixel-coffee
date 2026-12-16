@@ -210,8 +210,8 @@ describe('bootstrap', () => {
       'provider',
     ]);
     expect(schemas.TransactionResponseDto.properties).toHaveProperty('gatewayTransactionId');
-    expect(schemas.TransactionResponseDto.properties).not.toHaveProperty('wompiTransactionId');
-    expect(JSON.stringify(json.body).toLowerCase()).not.toContain('wompi');
+    expect(schemas.TransactionResponseDto.properties).not.toHaveProperty('providerTransactionId');
+    expect(JSON.stringify(json.body).toLowerCase()).not.toContain('acquirer');
   });
 
   it('serves every route under /api/v1', async () => {

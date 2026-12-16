@@ -8,14 +8,14 @@ import { seedProducts } from '@/database/seed';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
-import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
-import { eventChecksum } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
+import { AcquirerEventBody } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
 const EVENTS_SECRET = 'test_events_secret_vector';
 const JWT = 'aaaa.bbbb.cccc';
-const WOMPI_ID = 'wompi-webhook-1';
+const ACQUIRER_ID = 'acquirer-webhook-1';
 
 function purchase(productId: string) {
   return {
@@ -33,8 +33,8 @@ function purchase(productId: string) {
   };
 }
 
-function signedEvent(reference: string, status: string, id = WOMPI_ID): WompiEventBody {
-  const body: WompiEventBody = {
+function signedEvent(reference: string, status: string, id = ACQUIRER_ID): AcquirerEventBody {
+  const body: AcquirerEventBody = {
     event: 'transaction.updated',
     data: { transaction: { id, reference, status, status_message: null } },
     signature: { properties: ['transaction.id', 'transaction.status'], checksum: '' },
@@ -50,22 +50,22 @@ interface TransactionBody {
   items: { assignedCopies: number[]; product: { stock: number } }[];
 }
 
-describe('wompi webhook', () => {
+describe('acquirer webhook', () => {
   let app: NestExpressApplication;
   let gateway: FakePaymentGateway;
   let transactionId: string;
   let reference: string;
 
   const approvedLookup = (): GatewayTransaction => ({
-    id: WOMPI_ID,
+    id: ACQUIRER_ID,
     reference,
     status: GatewayStatus.Approved,
     statusMessage: null,
   });
 
-  const send = (body: WompiEventBody, checksum = body.signature.checksum) =>
+  const send = (body: AcquirerEventBody, checksum = body.signature.checksum) =>
     request(app.getHttpServer())
-      .post('/api/v1/webhooks/wompi')
+      .post('/api/v1/webhooks/acquirer')
       .set('x-event-checksum', checksum)
       .send(body);
 
@@ -87,7 +87,7 @@ describe('wompi webhook', () => {
     const product = await request(app.getHttpServer()).get('/api/v1/products/tinto-espacial');
     const productId = (product.body as { id: string }).id;
     gateway.chargeResult = ok({
-      id: WOMPI_ID,
+      id: ACQUIRER_ID,
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
@@ -107,7 +107,7 @@ describe('wompi webhook', () => {
   });
 
   it('webhook with a valid signature approves the transaction', async () => {
-    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    gateway.lookups.set(ACQUIRER_ID, ok(approvedLookup()));
     const res = await send(signedEvent(reference, 'APPROVED'));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ received: true });
@@ -117,7 +117,7 @@ describe('wompi webhook', () => {
   });
 
   it('webhook with a bad signature returns 401', async () => {
-    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    gateway.lookups.set(ACQUIRER_ID, ok(approvedLookup()));
     const res = await send(signedEvent(reference, 'APPROVED'), 'f'.repeat(64));
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHORIZED');
@@ -125,7 +125,7 @@ describe('wompi webhook', () => {
   });
 
   it('webhook_with_unknown_reference_returns_200', async () => {
-    gateway.lookups.set(WOMPI_ID, ok({ ...approvedLookup(), reference: 'FOREIGN-1' }));
+    gateway.lookups.set(ACQUIRER_ID, ok({ ...approvedLookup(), reference: 'FOREIGN-1' }));
     const res = await send(signedEvent('FOREIGN-1', 'APPROVED'));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ received: true });
@@ -133,7 +133,7 @@ describe('wompi webhook', () => {
   });
 
   it('webhook delivered twice assigns the copy once', async () => {
-    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    gateway.lookups.set(ACQUIRER_ID, ok(approvedLookup()));
     const event = signedEvent(reference, 'APPROVED');
     expect((await send(event)).status).toBe(200);
     expect((await send(event)).status).toBe(200);
@@ -143,7 +143,7 @@ describe('wompi webhook', () => {
   });
 
   it('webhook returns 502 when the gateway lookup fails', async () => {
-    gateway.lookups.set(WOMPI_ID, err(AppErrors.gatewayUnavailable()));
+    gateway.lookups.set(ACQUIRER_ID, err(AppErrors.gatewayUnavailable()));
     const res = await send(signedEvent(reference, 'APPROVED'));
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('GATEWAY_UNAVAILABLE');
@@ -151,7 +151,7 @@ describe('wompi webhook', () => {
   });
 
   it('answers 404 for an unknown provider', async () => {
-    gateway.lookups.set(WOMPI_ID, ok(approvedLookup()));
+    gateway.lookups.set(ACQUIRER_ID, ok(approvedLookup()));
     const res = await request(app.getHttpServer())
       .post('/api/v1/webhooks/paypal')
       .send(signedEvent(reference, 'APPROVED'));
@@ -162,7 +162,7 @@ describe('wompi webhook', () => {
 
   it('webhook for another event type returns 200 without touching anything', async () => {
     const res = await request(app.getHttpServer())
-      .post('/api/v1/webhooks/wompi')
+      .post('/api/v1/webhooks/acquirer')
       .send({ event: 'nequi_token.updated', data: {} });
     expect(res.status).toBe(200);
     expect((await detail()).status).toBe('PENDING');

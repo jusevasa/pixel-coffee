@@ -145,7 +145,7 @@ describe('transactions', () => {
 
   it('POST with two works approved returns two items with their copies', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-2',
+      id: 'acquirer-2',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
@@ -297,7 +297,7 @@ describe('transactions', () => {
 
   it('GET an approved transaction shows copy 4 and product stock 6', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
@@ -315,7 +315,7 @@ describe('transactions', () => {
     expect(res.body.delivery.status).toBe('ASSIGNED');
   });
 
-  it('GET returns gatewayTransactionId and no longer returns wompiTransactionId', async () => {
+  it('GET returns gatewayTransactionId and no longer returns providerTransactionId', async () => {
     gateway.chargeResult = ok({
       id: 'gw-1',
       reference: 'PC-000001-3F9A1C',
@@ -327,7 +327,7 @@ describe('transactions', () => {
     const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
     expect(res.status).toBe(200);
     expect(res.body.gatewayTransactionId).toBe('gw-1');
-    expect(res.body).not.toHaveProperty('wompiTransactionId');
+    expect(res.body).not.toHaveProperty('providerTransactionId');
     expect(res.body).not.toHaveProperty('paymentProvider');
   });
 

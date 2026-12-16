@@ -20,7 +20,7 @@ import { err } from '@/shared/utils/result';
 const APPROVED: Outcome = {
   kind: 'gateway',
   result: {
-    id: 'wompi-late',
+    id: 'acquirer-late',
     reference: 'PXL-1',
     status: GatewayStatus.Approved,
     statusMessage: 'Aprobada',
@@ -30,7 +30,7 @@ const APPROVED: Outcome = {
 const DECLINED: Outcome = {
   kind: 'gateway',
   result: {
-    id: 'wompi-late',
+    id: 'acquirer-late',
     reference: 'PXL-1',
     status: GatewayStatus.Declined,
     statusMessage: 'Rechazada',

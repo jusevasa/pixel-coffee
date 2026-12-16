@@ -4,21 +4,35 @@ const base: NodeJS.ProcessEnv = {
   DB_USER: 'u',
   DB_PASSWORD: 'p',
   DB_NAME: 'n',
-  WOMPI_PUBLIC_KEY: 'pub',
-  WOMPI_PRIVATE_KEY: 'prv',
-  WOMPI_INTEGRITY_SECRET: 'int',
-  WOMPI_EVENTS_SECRET: 'evt',
+  ACQUIRER_API_URL: 'https://sandbox.gateway.example/v1',
+  ACQUIRER_PUBLIC_KEY: 'pub',
+  ACQUIRER_PRIVATE_KEY: 'prv',
+  ACQUIRER_INTEGRITY_SECRET: 'int',
+  ACQUIRER_EVENTS_SECRET: 'evt',
 };
 
 describe('loadConfig', () => {
-  it('rejects a missing WOMPI_PRIVATE_KEY with a clear message', () => {
+  it('rejects a missing ACQUIRER_PRIVATE_KEY with a clear message', () => {
     const env = { ...base };
-    delete env.WOMPI_PRIVATE_KEY;
-    expect(() => loadConfig(env)).toThrow(/WOMPI_PRIVATE_KEY/);
+    delete env.ACQUIRER_PRIVATE_KEY;
+    expect(() => loadConfig(env)).toThrow(/ACQUIRER_PRIVATE_KEY/);
+  });
+
+  it('requires the gateway API URL', () => {
+    const env = { ...base };
+    delete env.ACQUIRER_API_URL;
+    expect(() => loadConfig(env)).toThrow(/ACQUIRER_API_URL/);
+  });
+
+  it('names the gateway from ACQUIRER_DISPLAY_NAME and falls back to a generic name', () => {
+    expect(loadConfig(base).acquirer.displayName).toBe('la pasarela de pago');
+    expect(loadConfig({ ...base, ACQUIRER_DISPLAY_NAME: 'Mi Pasarela' }).acquirer.displayName).toBe(
+      'Mi Pasarela',
+    );
   });
 
   it('names every missing variable', () => {
-    expect(() => loadConfig({})).toThrow(/DB_USER[\s\S]*WOMPI_EVENTS_SECRET/);
+    expect(() => loadConfig({})).toThrow(/DB_USER[\s\S]*ACQUIRER_EVENTS_SECRET/);
   });
 
   it('rejects invalid values', () => {
@@ -57,13 +71,13 @@ describe('loadConfig', () => {
 
   it('rejects an unknown PAYMENT_PROVIDER', () => {
     expect(() => loadConfig({ ...base, PAYMENT_PROVIDER: 'paypal' })).toThrow(
-      'PAYMENT_PROVIDER debe ser uno de: wompi',
+      'PAYMENT_PROVIDER debe ser uno de: acquirer',
     );
   });
 
-  it('defaults PAYMENT_PROVIDER to wompi', () => {
-    expect(loadConfig(base).paymentProvider).toBe('wompi');
-    expect(loadConfig({ ...base, PAYMENT_PROVIDER: 'wompi' }).paymentProvider).toBe('wompi');
+  it('defaults PAYMENT_PROVIDER to acquirer', () => {
+    expect(loadConfig(base).paymentProvider).toBe('acquirer');
+    expect(loadConfig({ ...base, PAYMENT_PROVIDER: 'acquirer' }).paymentProvider).toBe('acquirer');
   });
 
   it('treats an empty ORIGIN_VERIFY_SECRET as absent', () => {

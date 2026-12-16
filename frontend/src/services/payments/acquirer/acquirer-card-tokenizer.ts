@@ -8,7 +8,7 @@ function twoDigits(value: number): string {
   return String(value % 100).padStart(2, '0');
 }
 
-export function createWompiCardTokenizer(
+export function createAcquirerCardTokenizer(
   client: Record<string, string>,
   fetchFn: typeof fetch,
 ): CardTokenizer {

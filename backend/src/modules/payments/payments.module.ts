@@ -7,9 +7,9 @@ import { PaymentGateway } from '@/modules/payments/application/ports/out/payment
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { GetAcceptanceTokensUseCase } from '@/modules/payments/application/use-cases/get-acceptance-tokens.use-case';
 import { GetPaymentConfigUseCase } from '@/modules/payments/application/use-cases/get-payment-config.use-case';
+import { AcquirerEventVerifier } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event.verifier';
+import { AcquirerPaymentGateway } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-payment.gateway';
 import { ConfiguredPaymentGatewayRegistry } from '@/modules/payments/infrastructure/gateways/payment-gateway.registry';
-import { WompiEventVerifier } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event.verifier';
-import { WompiPaymentGateway } from '@/modules/payments/infrastructure/gateways/wompi/wompi-payment.gateway';
 import { PaymentsController } from '@/modules/payments/presentation/controllers/payments.controller';
 
 @Module({
@@ -18,9 +18,10 @@ import { PaymentsController } from '@/modules/payments/presentation/controllers/
     {
       provide: PaymentGateway,
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => new WompiPaymentGateway(config.wompi, globalThis.fetch),
+      useFactory: (config: AppConfig) =>
+        new AcquirerPaymentGateway(config.acquirer, globalThis.fetch),
     },
-    { provide: PaymentEventVerifier, useClass: WompiEventVerifier },
+    { provide: PaymentEventVerifier, useClass: AcquirerEventVerifier },
     { provide: PaymentGatewayRegistry, useClass: ConfiguredPaymentGatewayRegistry },
     { provide: GetAcceptanceTokensPort, useClass: GetAcceptanceTokensUseCase },
     { provide: GetPaymentConfigPort, useClass: GetPaymentConfigUseCase },

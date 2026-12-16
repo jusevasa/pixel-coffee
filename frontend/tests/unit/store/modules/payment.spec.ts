@@ -827,7 +827,7 @@ describe('payment module', () => {
     it('loadAcceptanceLinks stores the provider display name', async () => {
       const { store } = aStore();
       await store.dispatch('payment/loadAcceptanceLinks');
-      expect(store.state.payment.providerName).toBe('Wompi');
+      expect(store.state.payment.providerName).toBe('Acquirer');
     });
 
     it('loads the terms even when the payment config fails', async () => {

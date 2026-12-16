@@ -21,8 +21,8 @@ interface Reply {
 
 interface Settings {
   apiUrl: string;
-  wompiUrl: string;
-  wompiPublicKey: string;
+  acquirerUrl: string;
+  acquirerPublicKey: string;
   originVerifySecret: string | null;
 }
 
@@ -112,9 +112,9 @@ function describeError(reply: Reply): string {
 
 async function tokenize(settings: Settings, number: string): Promise<CardToken | null> {
   const reply = await send(
-    `${settings.wompiUrl}/tokens/cards`,
+    `${settings.acquirerUrl}/tokens/cards`,
     'POST',
-    { Authorization: `Bearer ${settings.wompiPublicKey}` },
+    { Authorization: `Bearer ${settings.acquirerPublicKey}` },
     {
       number,
       cvc: '123',
@@ -316,8 +316,8 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const settings: Settings = {
     apiUrl: stripTrailingSlashes(process.env.SANDBOX_API_URL?.trim() || DEFAULT_API_URL),
-    wompiUrl: stripTrailingSlashes(config.wompi.apiUrl),
-    wompiPublicKey: config.wompi.publicKey,
+    acquirerUrl: stripTrailingSlashes(config.acquirer.apiUrl),
+    acquirerPublicKey: config.acquirer.publicKey,
     originVerifySecret: config.originVerifySecret,
   };
   console.log(`api: ${settings.apiUrl}`);

@@ -59,7 +59,7 @@ export class InitialSchema1797120000000 implements MigrationInterface {
         reservation_expires_at timestamptz NOT NULL,
         request_fingerprint char(64) NOT NULL,
         needs_review boolean NOT NULL DEFAULT false,
-        wompi_transaction_id text,
+        provider_transaction_id text,
         status_message text,
         card_brand text,
         card_last4 char(4),
@@ -69,7 +69,7 @@ export class InitialSchema1797120000000 implements MigrationInterface {
         finalized_at timestamptz,
         CONSTRAINT transactions_reference_key UNIQUE (reference),
         CONSTRAINT transactions_idempotency_key_key UNIQUE (idempotency_key),
-        CONSTRAINT transactions_wompi_transaction_id_key UNIQUE (wompi_transaction_id),
+        CONSTRAINT transactions_provider_transaction_id_key UNIQUE (provider_transaction_id),
         CONSTRAINT transactions_quantity_check CHECK (quantity BETWEEN 1 AND 5),
         CONSTRAINT transactions_installments_check
           CHECK (installments IS NULL OR installments BETWEEN 1 AND 36),

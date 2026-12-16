@@ -57,7 +57,7 @@ describe('CreateTransactionUseCase', () => {
   function build(
     Transactions: typeof FakeTransactionRepository = FakeTransactionRepository,
     others: FakePaymentGateway[] = [],
-    activeProvider = 'wompi',
+    activeProvider = 'acquirer',
   ) {
     db = new InMemoryCheckoutDb(products);
     unitOfWork = new FakeUnitOfWork(db);
@@ -86,7 +86,7 @@ describe('CreateTransactionUseCase', () => {
   beforeEach(() => {
     build();
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
@@ -105,7 +105,7 @@ describe('CreateTransactionUseCase', () => {
 
   it('create_finalizes_immediately_when_gateway_returns_final_status', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
@@ -117,7 +117,7 @@ describe('CreateTransactionUseCase', () => {
 
   it('create with declined releases the stock immediately', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Declined,
       statusMessage: 'x',
@@ -386,7 +386,7 @@ describe('CreateTransactionUseCase', () => {
         cardBrand: CardBrand.Visa,
         cardLast4: '4242',
         installments: 1,
-        paymentProvider: 'wompi',
+        paymentProvider: 'acquirer',
         reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
         createdAt: new Date('2026-12-13T15:00:00Z'),
       });

@@ -64,14 +64,14 @@ describe('NeutralPaymentGateway migration', () => {
       `INSERT INTO transactions
          (reference, idempotency_key, customer_id, product_id, quantity, unit_price_in_cents,
           base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status,
-          reservation_expires_at, request_fingerprint, wompi_transaction_id)
+          reservation_expires_at, request_fingerprint, provider_transaction_id)
        VALUES ('PC-000001-3F9A1C', gen_random_uuid(), $1, $2, 1, 9000000, 300000, 800000,
                9300000, 'PENDING', now(), repeat('a', 64), $3)`,
       [customer.id, product.id, GATEWAY_ID],
     );
   }
 
-  it('renames the gateway id column, tags old rows with wompi, and down restores it', async () => {
+  it('renames the gateway id column, tags old rows with acquirer, and down restores it', async () => {
     await insertPendingTransaction();
 
     await migration.up(runner);
@@ -79,17 +79,17 @@ describe('NeutralPaymentGateway migration', () => {
     const [migrated] = await runner.query(
       `SELECT gateway_transaction_id, payment_provider FROM transactions`,
     );
-    expect(migrated).toEqual({ gateway_transaction_id: GATEWAY_ID, payment_provider: 'wompi' });
+    expect(migrated).toEqual({ gateway_transaction_id: GATEWAY_ID, payment_provider: 'acquirer' });
     expect(await uniqueConstraints()).toContain('transactions_gateway_transaction_id_key');
-    expect(await uniqueConstraints()).not.toContain('transactions_wompi_transaction_id_key');
+    expect(await uniqueConstraints()).not.toContain('transactions_provider_transaction_id_key');
     const provider = (await columnsOf(SCHEMA)).find((c) => c.column_name === 'payment_provider');
     expect(provider?.column_default).toBeNull();
 
     await migration.down(runner);
 
-    const [reverted] = await runner.query(`SELECT wompi_transaction_id FROM transactions`);
-    expect(reverted).toEqual({ wompi_transaction_id: GATEWAY_ID });
-    expect(await uniqueConstraints()).toContain('transactions_wompi_transaction_id_key');
+    const [reverted] = await runner.query(`SELECT provider_transaction_id FROM transactions`);
+    expect(reverted).toEqual({ provider_transaction_id: GATEWAY_ID });
+    expect(await uniqueConstraints()).toContain('transactions_provider_transaction_id_key');
     const names = (await columnsOf(SCHEMA)).map((c) => c.column_name);
     expect(names).not.toContain('payment_provider');
     expect(names).not.toContain('gateway_transaction_id');
@@ -98,6 +98,6 @@ describe('NeutralPaymentGateway migration', () => {
   it('leaves the shared test schema migrated to the latest version', async () => {
     const names = (await columnsOf('public')).map((c) => c.column_name);
     expect(names).toEqual(expect.arrayContaining(['gateway_transaction_id', 'payment_provider']));
-    expect(names).not.toContain('wompi_transaction_id');
+    expect(names).not.toContain('provider_transaction_id');
   });
 });

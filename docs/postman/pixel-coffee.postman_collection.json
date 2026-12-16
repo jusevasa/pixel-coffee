@@ -342,7 +342,7 @@
           "host": ["{{baseUrl}}"],
           "path": ["transactions"]
         },
-        "description": "Requires the cardToken environment variable (a tok_ token tokenized against the Wompi sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because Wompi acceptance tokens are single-use."
+        "description": "Requires the cardToken environment variable (a tok_ token tokenized against the payment gateway sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because the gateway acceptance tokens are single-use."
       },
       "response": []
     },
@@ -367,7 +367,7 @@
               "  });",
               "  pm.expect(body.delivery.cityCode).to.eql('BOG');",
               "  pm.expect(body).to.have.property('gatewayTransactionId');",
-              "  pm.expect(body).to.not.have.property('wompiTransactionId');",
+              "  pm.expect(body).to.not.have.property('providerTransactionId');",
               "});"
             ]
           }
@@ -430,7 +430,7 @@
           "variable": [
             {
               "key": "provider",
-              "value": "wompi",
+              "value": "acquirer",
               "description": "Pasarela que envía el evento"
             }
           ]

@@ -1,11 +1,11 @@
 import type { AppConfig } from '@/config/app-config';
 import {
+  DEFAULT_ACQUIRER_DISPLAY_NAME,
   DEFAULT_DB_HOST,
   DEFAULT_DB_PORT,
   DEFAULT_MEDIA_BASE_URL,
   DEFAULT_PAYMENT_PROVIDER,
   DEFAULT_PORT,
-  DEFAULT_WOMPI_API_URL,
   NODE_ENVS,
 } from '@/config/config.constants';
 import { readDbSsl } from '@/config/db-ssl';
@@ -72,12 +72,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       sslCaPath: dbSsl.sslCaPath,
     },
     paymentProvider: paymentProvider ?? DEFAULT_PAYMENT_PROVIDER,
-    wompi: {
-      apiUrl: text('WOMPI_API_URL', DEFAULT_WOMPI_API_URL),
-      publicKey: text('WOMPI_PUBLIC_KEY'),
-      privateKey: text('WOMPI_PRIVATE_KEY'),
-      integritySecret: text('WOMPI_INTEGRITY_SECRET'),
-      eventsSecret: text('WOMPI_EVENTS_SECRET'),
+    acquirer: {
+      displayName: text('ACQUIRER_DISPLAY_NAME', DEFAULT_ACQUIRER_DISPLAY_NAME),
+      apiUrl: text('ACQUIRER_API_URL'),
+      publicKey: text('ACQUIRER_PUBLIC_KEY'),
+      privateKey: text('ACQUIRER_PRIVATE_KEY'),
+      integritySecret: text('ACQUIRER_INTEGRITY_SECRET'),
+      eventsSecret: text('ACQUIRER_EVENTS_SECRET'),
     },
     mediaBaseUrl: text('MEDIA_BASE_URL', DEFAULT_MEDIA_BASE_URL),
     serveMedia: bool('SERVE_MEDIA', false),

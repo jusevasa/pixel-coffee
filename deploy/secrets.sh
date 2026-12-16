@@ -26,8 +26,8 @@ put_secret_once() {
   fi
 }
 
-log "Secretos de Wompi desde ${ENV_FILE}"
-for name in WOMPI_PUBLIC_KEY WOMPI_PRIVATE_KEY WOMPI_INTEGRITY_SECRET WOMPI_EVENTS_SECRET; do
+log "Llaves de la pasarela desde ${ENV_FILE}"
+for name in ACQUIRER_PUBLIC_KEY ACQUIRER_PRIVATE_KEY ACQUIRER_INTEGRITY_SECRET ACQUIRER_EVENTS_SECRET; do
   value="$(from_env "$name")"
   if [[ -z "$value" ]]; then
     echo "Falta ${name} en ${ENV_FILE}" >&2
@@ -50,8 +50,17 @@ put DB_USER String pixel_app
 put DB_MIGRATION_USER String pixel
 put DB_SSL String true
 put DB_SSL_CA_PATH String /app/certs/rds-global-bundle.pem
-put PAYMENT_PROVIDER String wompi
-put WOMPI_API_URL String "$(from_env WOMPI_API_URL)"
+put PAYMENT_PROVIDER String acquirer
+api_url="$(from_env ACQUIRER_API_URL)"
+if [[ -z "$api_url" ]]; then
+  echo "Falta ACQUIRER_API_URL en ${ENV_FILE}" >&2
+  exit 1
+fi
+put ACQUIRER_API_URL String "$api_url"
+display_name="$(from_env ACQUIRER_DISPLAY_NAME)"
+if [[ -n "$display_name" ]]; then
+  put ACQUIRER_DISPLAY_NAME String "$display_name"
+fi
 put MEDIA_BASE_URL String /media
 put SERVE_MEDIA String false
 put TRUST_PROXY String true

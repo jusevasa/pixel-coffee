@@ -5,7 +5,7 @@ import { AcceptanceTokens } from '@/modules/payments/domain/interfaces/acceptanc
 import { ChargeRequest } from '@/modules/payments/domain/interfaces/charge-request.interface';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { isGatewayStatus } from '@/modules/payments/domain/services/gateway-status';
-import { signIntegrity } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
+import { signIntegrity } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
@@ -35,19 +35,21 @@ function readString(source: Json | null, key: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-export class WompiPaymentGateway implements PaymentGateway {
-  readonly provider = 'wompi';
-  readonly displayName = 'Wompi';
+export class AcquirerPaymentGateway implements PaymentGateway {
+  readonly provider = 'acquirer';
+  readonly displayName: string;
 
-  private readonly logger = new Logger(WompiPaymentGateway.name);
+  private readonly logger = new Logger(AcquirerPaymentGateway.name);
 
   private cachedTokenizationKey: { value: string; expiresAt: number } | null = null;
 
   constructor(
-    private readonly config: AppConfig['wompi'],
+    private readonly config: AppConfig['acquirer'],
     private readonly fetchFn: typeof fetch,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.displayName = config.displayName;
+  }
 
   async getClientConfig(): Promise<Result<Record<string, string>, AppError>> {
     const encryptionKey = await this.tokenizationKey();
@@ -68,7 +70,7 @@ export class WompiPaymentGateway implements PaymentGateway {
     const personal = asRecord(data?.presigned_personal_data_auth);
     const tokens: AcceptanceTokens | null = this.buildTokens(acceptance, personal);
     if (tokens === null) {
-      this.logger.error('Wompi devolvió tokens de aceptación con forma inesperada');
+      this.logger.error('La pasarela devolvió tokens de aceptación con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
     return ok(tokens);
@@ -98,7 +100,7 @@ export class WompiPaymentGateway implements PaymentGateway {
     };
     const outcome = await this.send('POST', '/transactions', this.privateHeaders(), body);
     if (outcome.kind === 'client-error') {
-      this.logWompiError('charge', outcome.status, outcome.body);
+      this.logGatewayError('charge', outcome.status, outcome.body);
       if (outcome.status === 400 || outcome.status === 422) {
         return err(AppErrors.paymentRejected());
       }
@@ -142,7 +144,7 @@ export class WompiPaymentGateway implements PaymentGateway {
     if (outcome.kind !== 'success') return err(AppErrors.gatewayUnavailable());
     const publicKey = readString(asRecord(asRecord(outcome.body)?.data), 'publicKey');
     if (publicKey === null || !publicKey.startsWith(PEM_PUBLIC_KEY_HEADER)) {
-      this.logger.error('Wompi devolvió la llave de tokenización con forma inesperada');
+      this.logger.error('La pasarela devolvió la llave de tokenización con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
     this.cachedTokenizationKey = {
@@ -173,11 +175,11 @@ export class WompiPaymentGateway implements PaymentGateway {
     const reference = readString(data, 'reference');
     const status = readString(data, 'status');
     if (id === null || reference === null || status === null) {
-      this.logger.error('Wompi devolvió una transacción con forma inesperada');
+      this.logger.error('La pasarela devolvió una transacción con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
     if (!isGatewayStatus(status)) {
-      this.logger.error(`Wompi devolvió un estado desconocido: ${status}`);
+      this.logger.error(`La pasarela devolvió un estado desconocido: ${status}`);
       return err(AppErrors.gatewayUnavailable());
     }
     return ok({
@@ -208,16 +210,16 @@ export class WompiPaymentGateway implements PaymentGateway {
       });
     } catch (error) {
       const name = readString(asRecord(error), 'name') ?? 'unknown';
-      this.logger.error(`Wompi no respondió (${name})`);
+      this.logger.error(`La pasarela no respondió (${name})`);
       return { kind: 'unavailable' };
     }
     const status = response.status;
     if (status >= 500) {
-      this.logger.error(`Wompi respondió ${status}`);
+      this.logger.error(`La pasarela respondió ${status}`);
       return { kind: 'unavailable' };
     }
     if (status === 401 || status === 403) {
-      this.logger.error(`Wompi respondió ${status}: revisar las llaves configuradas`);
+      this.logger.error(`La pasarela respondió ${status}: revisar las llaves configuradas`);
       return { kind: 'unavailable' };
     }
     if (status === 404) return { kind: 'not-found' };
@@ -226,10 +228,10 @@ export class WompiPaymentGateway implements PaymentGateway {
     return { kind: 'success', status, body: parsed };
   }
 
-  private logWompiError(operation: string, status: number, body: unknown): void {
+  private logGatewayError(operation: string, status: number, body: unknown): void {
     const error = asRecord(asRecord(body)?.error);
     const type = readString(error, 'type');
     const messages = JSON.stringify(error?.messages ?? null);
-    this.logger.warn(`Wompi ${operation} ${status} type=${type} messages=${messages}`);
+    this.logger.warn(`Pasarela ${operation} ${status} type=${type} messages=${messages}`);
   }
 }

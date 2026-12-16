@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
+import { AcquirerEventBody } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event-body';
 
 function sha256Hex(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -25,7 +25,7 @@ function readPath(data: Record<string, unknown>, path: string): string | null {
   return null;
 }
 
-export function resolveEventValues(body: WompiEventBody): string[] | null {
+export function resolveEventValues(body: AcquirerEventBody): string[] | null {
   const values: string[] = [];
   for (const property of body.signature.properties) {
     const value = readPath(body.data, property);
@@ -35,7 +35,7 @@ export function resolveEventValues(body: WompiEventBody): string[] | null {
   return values;
 }
 
-export function eventChecksum(body: WompiEventBody, secret: string): string {
+export function eventChecksum(body: AcquirerEventBody, secret: string): string {
   const values = resolveEventValues(body);
   if (values === null) throw new Error('Event properties cannot be resolved');
   return sha256Hex(`${values.join('')}${body.timestamp}${secret}`);

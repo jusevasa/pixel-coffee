@@ -18,7 +18,7 @@ const CLOCK_START = '2026-12-13T10:20:00.000Z';
 function gateway(status: GatewayTransaction['status'], message: string | null = null): Outcome {
   return {
     kind: 'gateway',
-    result: { id: 'wompi-1', reference: 'PXL-1', status, statusMessage: message },
+    result: { id: 'acquirer-1', reference: 'PXL-1', status, statusMessage: message },
   };
 }
 
@@ -80,7 +80,7 @@ describe('FinalizeTransactionUseCase', () => {
     if (!result.ok) return;
     expect(result.value.transaction.status).toBe('APPROVED');
     expect(result.value.transaction.statusMessage).toBe('Aprobada');
-    expect(result.value.transaction.gatewayTransactionId).toBe('wompi-1');
+    expect(result.value.transaction.gatewayTransactionId).toBe('acquirer-1');
     expect(result.value.transaction.finalizedAt).toEqual(new Date(CLOCK_START));
     expect(result.value.items[0].assignedCopies).toEqual([4]);
     expect(result.value.delivery.status).toBe('ASSIGNED');
@@ -204,7 +204,7 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.transaction.status).toBe('PENDING');
-    expect(result.value.transaction.gatewayTransactionId).toBe('wompi-1');
+    expect(result.value.transaction.gatewayTransactionId).toBe('acquirer-1');
     expect(result.value.transaction.finalizedAt).toBeNull();
     expect(stock()).toBe(6);
     expect(result.value.delivery.status).toBe('PENDING');

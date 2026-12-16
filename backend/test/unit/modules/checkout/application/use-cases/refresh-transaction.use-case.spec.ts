@@ -18,7 +18,7 @@ import { err, ok } from '@/shared/utils/result';
 const REFERENCE = 'PC-000001-3F9A1C';
 
 const approved: GatewayTransaction = {
-  id: 'wompi-1',
+  id: 'acquirer-1',
   reference: REFERENCE,
   status: GatewayStatus.Approved,
   statusMessage: null,
@@ -70,8 +70,8 @@ describe('RefreshTransactionUseCase', () => {
   }
 
   it('get syncs a pending transaction that the gateway already approved', async () => {
-    await seed('wompi-1');
-    gateway.lookups.set('wompi-1', ok(approved));
+    await seed('acquirer-1');
+    gateway.lookups.set('acquirer-1', ok(approved));
     const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect(result.ok && result.value.items[0].assignedCopies).toEqual([4]);
@@ -82,29 +82,29 @@ describe('RefreshTransactionUseCase', () => {
     gateway.lookups.set(REFERENCE, ok(approved));
     const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
-    expect(result.ok && result.value.transaction.gatewayTransactionId).toBe('wompi-1');
+    expect(result.ok && result.value.transaction.gatewayTransactionId).toBe('acquirer-1');
   });
 
   it('looks the transaction up with the gateway that charged it', async () => {
-    await seed('wompi-1');
+    await seed('acquirer-1');
     const active = new FakePaymentGateway('fake-a', 'Fake A');
-    const charging = new FakePaymentGateway('wompi', 'Wompi');
-    active.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
-    charging.lookups.set('wompi-1', ok(approved));
+    const charging = new FakePaymentGateway('acquirer', 'Acquirer');
+    active.lookups.set('acquirer-1', ok({ ...approved, status: GatewayStatus.Declined }));
+    charging.lookups.set('acquirer-1', ok(approved));
     const activeLookup = jest.spyOn(active, 'findById');
     const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
     const result = await new RefreshTransactionUseCase(transactions, registry, finalize).execute({
       transactionId,
     });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
-    expect(result.ok && result.value.transaction.paymentProvider).toBe('wompi');
+    expect(result.ok && result.value.transaction.paymentProvider).toBe('acquirer');
     expect(activeLookup).not.toHaveBeenCalled();
   });
 
   it('get returns the current state when the gateway fails', async () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    await seed('wompi-1');
-    gateway.lookups.set('wompi-1', err(AppErrors.gatewayUnavailable()));
+    await seed('acquirer-1');
+    gateway.lookups.set('acquirer-1', err(AppErrors.gatewayUnavailable()));
     const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
     expect(warn).toHaveBeenCalledTimes(1);
@@ -113,17 +113,17 @@ describe('RefreshTransactionUseCase', () => {
   });
 
   it('get leaves a pending transaction alone while the gateway is still pending', async () => {
-    await seed('wompi-1');
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Pending }));
+    await seed('acquirer-1');
+    gateway.lookups.set('acquirer-1', ok({ ...approved, status: GatewayStatus.Pending }));
     const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
   });
 
   it('get does not call the gateway for a transaction that is already final', async () => {
-    await seed('wompi-1');
-    gateway.lookups.set('wompi-1', ok(approved));
+    await seed('acquirer-1');
+    gateway.lookups.set('acquirer-1', ok(approved));
     await useCase.execute({ transactionId });
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
+    gateway.lookups.set('acquirer-1', ok({ ...approved, status: GatewayStatus.Declined }));
     const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
   });

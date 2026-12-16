@@ -11,7 +11,7 @@ describe('lookupGatewayTransaction', () => {
     await lookupGatewayTransaction(new FakePaymentGatewayRegistry([gateway]), {
       reference: 'PC-1',
       gatewayTransactionId: 'gw-1',
-      paymentProvider: 'wompi',
+      paymentProvider: 'acquirer',
     });
     expect(byId).toHaveBeenCalledWith('gw-1');
     expect(byReference).not.toHaveBeenCalled();
@@ -24,7 +24,7 @@ describe('lookupGatewayTransaction', () => {
     const result = await lookupGatewayTransaction(new FakePaymentGatewayRegistry([gateway]), {
       reference: 'PC-1',
       gatewayTransactionId: null,
-      paymentProvider: 'wompi',
+      paymentProvider: 'acquirer',
     });
     expect(byReference).toHaveBeenCalledWith('PC-1');
     expect(byId).not.toHaveBeenCalled();

@@ -96,7 +96,7 @@ describe('TransactionItems migration', () => {
           base_fee_in_cents, delivery_fee_in_cents, total_in_cents, status,
           reservation_expires_at, request_fingerprint, payment_provider)
        VALUES ('PC-000001-3F9A1C', gen_random_uuid(), $1, $2, 2, 9000000, 300000, 800000,
-               19100000, 'APPROVED', now(), repeat('a', 64), 'wompi')
+               19100000, 'APPROVED', now(), repeat('a', 64), 'acquirer')
        RETURNING id`,
       [customer.id, productId],
     );

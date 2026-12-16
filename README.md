@@ -1,17 +1,17 @@
 # Pixel Coffee
 
-Tienda de láminas impresas de ilustraciones de café en pixel art, en ediciones limitadas y numeradas, con precios en pesos colombianos (COP) y pago con tarjeta a través del sandbox de Wompi. Es un proyecto de práctica: un backend hexagonal con casos de uso estilo ROP, pagos reales en sandbox y manejo cuidadoso del stock.
+Ejercicio de prueba full stack: una tienda de láminas de café en pixel art, en ediciones limitadas y numeradas, con precios en pesos colombianos (COP). El objetivo es mostrar un backend con arquitectura hexagonal (puertos y adaptadores) y casos de uso estilo ROP, integrado directamente con una pasarela de pagos: el navegador tokeniza la tarjeta contra la pasarela, el backend cobra con ese token en el ambiente sandbox y cuida el stock en cada paso.
 
 Cada obra es una edición limitada. Al aprobarse el pago, el comprador recibe una copia numerada (por ejemplo, la #4 de 10) y esa copia no se repite jamás.
 
-Estado actual: el backend y el front están completos, con el flujo de compra de cinco pasos probado de punta a punta contra el sandbox de Wompi. Está desplegado en AWS en https://d2c33jigtglnoe.cloudfront.net (ver [Despliegue](#despliegue)).
+Estado actual: el backend y el front están completos, con el flujo de compra de cinco pasos probado de punta a punta contra el sandbox de la pasarela. Está desplegado en AWS en https://d2c33jigtglnoe.cloudfront.net (ver [Despliegue](#despliegue)).
 
 ## Requisitos
 
 - Node 24 (ver `.nvmrc`).
 - pnpm 12.4.1.
 - Podman o Docker. `scripts/compose.sh` usa `podman compose` si existe y, si no, `docker compose`.
-- Llaves del sandbox de Wompi (pública, privada, secreto de integridad y secreto de eventos).
+- Llaves del sandbox de la pasarela (pública, privada, secreto de integridad y secreto de eventos).
 
 ## Cómo correrlo
 
@@ -25,7 +25,7 @@ pnpm run media:build
 pnpm run dev
 ```
 
-1. Completa en `.env` las cuatro variables `WOMPI_*`. El archivo `.env` está ignorado por git.
+1. Completa en `.env` la URL de la pasarela (`ACQUIRER_API_URL`) y sus cuatro llaves `ACQUIRER_*`. El archivo `.env` está ignorado por git.
 2. `db:up` levanta PostgreSQL 17 en el puerto 5433 y crea los usuarios `pixel` (dueño del esquema) y `pixel_app` (solo lee y escribe datos).
 3. `db:migrate` corre con el usuario `pixel`; `db:seed` carga las 28 obras de prueba de forma idempotente.
 4. `media:build` convierte las cuadrículas de `media/source/` en las imágenes WebP de `media/products/`.
@@ -38,7 +38,7 @@ Con el backend corriendo:
 - Swagger: `http://localhost:3000/api/docs`
 - Imágenes: `http://localhost:3000/media/products/<archivo>`
 
-Para comprobar que las llaves de Wompi funcionan: `pnpm --filter backend wompi:check`.
+Para comprobar que las llaves de la pasarela funcionan: `pnpm --filter backend gateway:check`.
 
 ### Si ya tenías el proyecto
 
@@ -48,30 +48,31 @@ Para comprobar que las llaves de Wompi funcionan: `pnpm --filter backend wompi:c
 
 Todas viven en el `.env` de la raíz. `.env.example` trae los nombres con valores locales o vacíos; nunca se suben llaves reales.
 
-| Variable                 | Obligatoria                   | Por defecto                               | Descripción                                                                                                          |
-| ------------------------ | ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`               | no                            | `development`                             | `development`, `test` o `production`.                                                                                |
-| `PORT`                   | no                            | `3000`                                    | Puerto HTTP de la API.                                                                                               |
-| `DB_HOST`                | no                            | `localhost`                               | Host de PostgreSQL.                                                                                                  |
-| `DB_PORT`                | no                            | `5433`                                    | Puerto de PostgreSQL.                                                                                                |
-| `DB_USER`                | sí                            |                                           | Usuario de la app (`pixel_app` en local).                                                                            |
-| `DB_PASSWORD`            | sí                            |                                           | Contraseña del usuario de la app.                                                                                    |
-| `DB_NAME`                | sí                            |                                           | Nombre de la base.                                                                                                   |
-| `DB_SSL`                 | no                            | `false`                                   | Activa TLS hacia la base.                                                                                            |
-| `DB_SSL_CA_PATH`         | no                            | vacío                                     | Ruta del certificado de la autoridad certificadora de la base.                                                       |
-| `DB_MIGRATION_USER`      | para `db:migrate` y `db:seed` |                                           | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                          |
-| `DB_MIGRATION_PASSWORD`  | para `db:migrate` y `db:seed` |                                           | Contraseña del usuario de migraciones.                                                                               |
-| `PAYMENT_PROVIDER`       | no                            | `wompi`                                   | Pasarela activa. Hoy solo acepta `wompi`. `loadConfig` lee y exige las variables `WOMPI_*` sea cual sea la pasarela. |
-| `WOMPI_API_URL`          | no                            | `https://api-sandbox.co.uat.wompi.dev/v1` | URL base de Wompi.                                                                                                   |
-| `WOMPI_PUBLIC_KEY`       | sí                            |                                           | Llave pública del sandbox.                                                                                           |
-| `WOMPI_PRIVATE_KEY`      | sí                            |                                           | Llave privada del sandbox.                                                                                           |
-| `WOMPI_INTEGRITY_SECRET` | sí                            |                                           | Secreto para la firma de integridad de cada cobro.                                                                   |
-| `WOMPI_EVENTS_SECRET`    | sí                            |                                           | Secreto para verificar la firma de los webhooks.                                                                     |
-| `MEDIA_BASE_URL`         | no                            | `/media`                                  | Prefijo con el que la API arma las `imageUrl`.                                                                       |
-| `SERVE_MEDIA`            | no                            | `false` (`true` en `.env.example`)        | La API sirve `media/` en `/media`.                                                                                   |
-| `ORIGIN_VERIFY_SECRET`   | no                            | vacío                                     | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403.       |
-| `TRUST_PROXY`            | no                            | `false`                                   | Confía en el primer proxy para la IP del cliente.                                                                    |
-| `RECONCILIATION_ENABLED` | no                            | `true` (`false` con `NODE_ENV=test`)      | Activa la tarea automática que concilia pagos pendientes.                                                            |
+| Variable                    | Obligatoria                   | Por defecto                          | Descripción                                                                                                                                                         |
+| --------------------------- | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                  | no                            | `development`                        | `development`, `test` o `production`.                                                                                                                               |
+| `PORT`                      | no                            | `3000`                               | Puerto HTTP de la API.                                                                                                                                              |
+| `DB_HOST`                   | no                            | `localhost`                          | Host de PostgreSQL.                                                                                                                                                 |
+| `DB_PORT`                   | no                            | `5433`                               | Puerto de PostgreSQL.                                                                                                                                               |
+| `DB_USER`                   | sí                            |                                      | Usuario de la app (`pixel_app` en local).                                                                                                                           |
+| `DB_PASSWORD`               | sí                            |                                      | Contraseña del usuario de la app.                                                                                                                                   |
+| `DB_NAME`                   | sí                            |                                      | Nombre de la base.                                                                                                                                                  |
+| `DB_SSL`                    | no                            | `false`                              | Activa TLS hacia la base.                                                                                                                                           |
+| `DB_SSL_CA_PATH`            | no                            | vacío                                | Ruta del certificado de la autoridad certificadora de la base.                                                                                                      |
+| `DB_MIGRATION_USER`         | para `db:migrate` y `db:seed` |                                      | Usuario dueño del esquema, solo para migraciones y seed (`pixel` en local).                                                                                         |
+| `DB_MIGRATION_PASSWORD`     | para `db:migrate` y `db:seed` |                                      | Contraseña del usuario de migraciones.                                                                                                                              |
+| `PAYMENT_PROVIDER`          | no                            | `acquirer`                           | Pasarela activa. Hoy solo acepta `acquirer`, el adaptador de la pasarela de tarjetas. `loadConfig` lee y exige las variables `ACQUIRER_*` sea cual sea la pasarela. |
+| `ACQUIRER_DISPLAY_NAME`     | no                            | `la pasarela de pago`                | Nombre de la pasarela que ve el comprador al aceptar sus términos.                                                                                                  |
+| `ACQUIRER_API_URL`          | sí                            |                                      | URL base de la API de la pasarela (ambiente sandbox).                                                                                                               |
+| `ACQUIRER_PUBLIC_KEY`       | sí                            |                                      | Llave pública del sandbox.                                                                                                                                          |
+| `ACQUIRER_PRIVATE_KEY`      | sí                            |                                      | Llave privada del sandbox.                                                                                                                                          |
+| `ACQUIRER_INTEGRITY_SECRET` | sí                            |                                      | Secreto para la firma de integridad de cada cobro.                                                                                                                  |
+| `ACQUIRER_EVENTS_SECRET`    | sí                            |                                      | Secreto para verificar la firma de los webhooks.                                                                                                                    |
+| `MEDIA_BASE_URL`            | no                            | `/media`                             | Prefijo con el que la API arma las `imageUrl`.                                                                                                                      |
+| `SERVE_MEDIA`               | no                            | `false` (`true` en `.env.example`)   | La API sirve `media/` en `/media`.                                                                                                                                  |
+| `ORIGIN_VERIFY_SECRET`      | no                            | vacío                                | Si se define, toda request a `/api` debe traer el header `X-Origin-Verify` con ese valor; si no, responde 403.                                                      |
+| `TRUST_PROXY`               | no                            | `false`                              | Confía en el primer proxy para la IP del cliente.                                                                                                                   |
+| `RECONCILIATION_ENABLED`    | no                            | `true` (`false` con `NODE_ENV=test`) | Activa la tarea automática que concilia pagos pendientes.                                                                                                           |
 
 Si falta una variable obligatoria o tiene un valor inválido, el backend no arranca y lista todos los problemas juntos.
 
@@ -89,7 +90,7 @@ El repositorio es un monorepo de pnpm y `backend/` es uno de sus paquetes: NestJ
 
 - `domain/`: funciones y tipos puros, sin NestJS ni TypeORM.
 - `application/`: `ports/in` (lo que cada caso de uso ofrece), `ports/out` (lo que necesita: repositorios, unidad de trabajo, pasarela, reloj) y `use-cases/`. Cada caso de uso implementa su puerto de entrada y quien lo consume inyecta el token del puerto, nunca la clase.
-- `infrastructure/`: adaptadores de los puertos de salida. En `checkout` son los repositorios de TypeORM y la unidad de trabajo transaccional, más la tarea programada de reconciliación. `infrastructure/wompi/` es el único código que conoce a Wompi. `PaymentGatewayRegistry` elige la pasarela activa según `PAYMENT_PROVIDER` y la que corresponde al `:provider` de cada webhook.
+- `infrastructure/`: adaptadores de los puertos de salida. En `checkout` son los repositorios de TypeORM y la unidad de trabajo transaccional, más la tarea programada de reconciliación. `infrastructure/acquirer/` es el único código que conoce a la pasarela. `PaymentGatewayRegistry` elige la pasarela activa según `PAYMENT_PROVIDER` y la que corresponde al `:provider` de cada webhook.
 - `presentation/`: controladores delgados, `dto`, `mappers` y `pipes`. Traducen la request al puerto de entrada y el resultado a una respuesta.
 
 La API de pagos es neutral: `GET /api/v1/payments/config` devuelve la pasarela activa y su configuración pública, y `POST /api/v1/webhooks/:provider` recibe los eventos de cualquier pasarela registrada.
@@ -116,11 +117,11 @@ flowchart LR
   subgraph infra[infrastructure]
     repos[Repositorios TypeORM y unidad de trabajo]
     registry[ConfiguredPaymentGatewayRegistry]
-    wompi[infrastructure/wompi]
+    acquirer[infrastructure/acquirer]
     job[ReconciliationJob]
   end
   db[(PostgreSQL)]
-  wompiApi((Wompi sandbox))
+  acquirerApi((Pasarela de pagos, sandbox))
 
   products --> portsIn
   delivery --> portsIn
@@ -132,10 +133,10 @@ flowchart LR
   useCases --> domain
   repos -.implementa.-> portsOut
   registry -.implementa.-> portsOut
-  registry --> wompi
+  registry --> acquirer
   job --> portsIn
   repos --> db
-  wompi --> wompiApi
+  acquirer --> acquirerApi
 ```
 
 El código está en `backend/src/modules/` (`catalog`, `checkout`, `payments`), con `config/`, `database/` y `shared/` al lado. Los módulos de NestJS solo conectan cada puerto con su adaptador. Los imports usan los alias `@/` (`backend/src`) y `@test/` (`backend/test`). El reloj es un puerto (`Clock`): el backend nunca usa `now()` de la base para decidir nada.
@@ -233,34 +234,34 @@ Notas del modelo:
 - Una transacción tiene de 1 a 10 obras en `transaction_items`, una fila por obra (única por `(transaction_id, product_id)`), con 1 a 5 copias cada una. `transactions.subtotal_in_cents` es la suma de los ítems; la tarifa base y el envío se cobran una vez por pedido.
 - `assigned_copies` se liga al ítem con `transaction_item_id` y tiene como llave primaria `(product_id, copy_number)`: la base impide que dos compradores reciban la misma copia.
 - Las ciudades y sus tarifas de envío son una constante del dominio, no una tabla.
-- La referencia (`PC-000001-3F9A1C`) une una secuencia de Postgres con un sufijo aleatorio de 6 caracteres hexadecimales en mayúscula; el sufijo existe porque el comercio compartido de Wompi rechaza referencias reutilizadas y una base nueva reiniciaría la secuencia en `PC-000001`.
+- La referencia (`PC-000001-3F9A1C`) une una secuencia de Postgres con un sufijo aleatorio de 6 caracteres hexadecimales en mayúscula; el sufijo existe porque el comercio compartido de la pasarela rechaza referencias reutilizadas y una base nueva reiniciaría la secuencia en `PC-000001`.
 
 ## Flujo de reserva y estados
 
-Al crear una transacción se bloquean las obras en orden de `id` y se reserva el stock de todas durante 15 minutos, todo o nada: si una obra no alcanza, no se reserva ninguna, no se cobra nada y la respuesta es 409 `OUT_OF_STOCK` con cada obra que no alcanza (`productId`, `requested` y `available`). Si la que se queda sin stock es una repetición con la misma `Idempotency-Key` que llegó mientras la original apartaba las copias, recibe la transacción de la original (o 422 `IDEMPOTENCY_CONFLICT` si la compra es otra), no el 409. Después se cobra en Wompi, fuera de la transacción de base de datos.
+Al crear una transacción se bloquean las obras en orden de `id` y se reserva el stock de todas durante 15 minutos, todo o nada: si una obra no alcanza, no se reserva ninguna, no se cobra nada y la respuesta es 409 `OUT_OF_STOCK` con cada obra que no alcanza (`productId`, `requested` y `available`). Si la que se queda sin stock es una repetición con la misma `Idempotency-Key` que llegó mientras la original apartaba las copias, recibe la transacción de la original (o 422 `IDEMPOTENCY_CONFLICT` si la compra es otra), no el 409. Después se cobra en la pasarela, fuera de la transacción de base de datos.
 
 ```mermaid
 stateDiagram-v2
   [*] --> PENDING: crear transacción, reserva el stock
-  PENDING --> APPROVED: Wompi aprueba, asigna copias
-  PENDING --> DECLINED: Wompi rechaza, libera el stock
-  PENDING --> VOIDED: Wompi anula, libera el stock
+  PENDING --> APPROVED: La pasarela aprueba, asigna copias
+  PENDING --> DECLINED: La pasarela rechaza, libera el stock
+  PENDING --> VOIDED: La pasarela anula, libera el stock
   PENDING --> ERROR: error del cobro, libera el stock
   PENDING --> EXPIRED: pasan 15 minutos, libera el stock
-  EXPIRED --> APPROVED: el webhook de Wompi informa la aprobación tarde
+  EXPIRED --> APPROVED: el webhook de la pasarela informa la aprobación tarde
 ```
 
 Toda transición es un `UPDATE` condicional sobre el estado actual (`APPROVED` acepta `PENDING` y `EXPIRED`; los demás solo `PENDING`). Procesar dos veces el mismo resultado, sea por consulta, webhook o tarea automática, no repite efectos.
 
-La transacción se confirma por tres caminos que terminan en el mismo caso de uso. El paso de `EXPIRED` a `APPROVED` solo lo aplica el webhook de Wompi; la consulta del `GET` y la tarea automática solo miran transacciones `PENDING`:
+La transacción se confirma por tres caminos que terminan en el mismo caso de uso. El paso de `EXPIRED` a `APPROVED` solo lo aplica el webhook de la pasarela; la consulta del `GET` y la tarea automática solo miran transacciones `PENDING`:
 
 1. `GET /transactions/:id`: si sigue `PENDING`, el backend le pregunta a la pasarela que la cobró antes de responder.
 2. La tarea automática, cada minuto.
-3. El webhook `POST /webhooks/:provider` (Wompi llama a `/webhooks/wompi`).
+3. El webhook `POST /webhooks/:provider` (la pasarela llama a `/webhooks/acquirer`).
 
 ## Endpoints
 
-Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está en [`/api/docs`](http://localhost:3000/api/docs) y la colección de Postman en [`docs/postman/pixel-coffee.postman_collection.json`](docs/postman/pixel-coffee.postman_collection.json), con el entorno [`docs/postman/pixel-coffee.local.postman_environment.json`](docs/postman/pixel-coffee.local.postman_environment.json).
+Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva (Swagger) es pública en [`https://d2c33jigtglnoe.cloudfront.net/api/docs`](https://d2c33jigtglnoe.cloudfront.net/api/docs), en local en [`/api/docs`](http://localhost:3000/api/docs), y la colección de Postman en [`docs/postman/pixel-coffee.postman_collection.json`](docs/postman/pixel-coffee.postman_collection.json), con el entorno [`docs/postman/pixel-coffee.local.postman_environment.json`](docs/postman/pixel-coffee.local.postman_environment.json).
 
 | Método | Ruta                                 | Uso                                                                                                   |
 | ------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -268,7 +269,7 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 | GET    | `/api/v1/products`                   | Catálogo con stock e `imageUrl`. Acepta `q`, `availability` (`available`, `low`) y `maxPriceInCents`. |
 | GET    | `/api/v1/products/:slug`             | Detalle de una obra.                                                                                  |
 | GET    | `/api/v1/delivery/cities`            | Ciudades con su tarifa de envío y la tarifa base.                                                     |
-| GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de Wompi.                                                              |
+| GET    | `/api/v1/payments/acceptance-tokens` | Tokens y enlaces de aceptación de la pasarela.                                                        |
 | GET    | `/api/v1/payments/config`            | Pasarela activa (`provider`, `displayName`) y su configuración pública `client`.                      |
 | POST   | `/api/v1/transactions/quote`         | Calcula subtotal, tarifa base, envío y total, sin crear nada.                                         |
 | POST   | `/api/v1/transactions`               | Reserva el stock, crea la transacción y cobra. Exige `Idempotency-Key` (uuid v4).                     |
@@ -277,9 +278,9 @@ Todas las rutas llevan el prefijo `/api/v1`. La documentación interactiva está
 
 Reglas de negocio: de 1 a 10 obras distintas por compra (`items: [{ productId, quantity }]`, sin repetir obra), de 1 a 5 copias por obra, cuotas de 1 a 36, tarifa base de $3.000 y envío de $8.000 a Bogotá o $14.000 a las otras nueve ciudades de la lista. El total siempre lo calcula el backend.
 
-Los tokens de aceptación de Wompi son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a Wompi, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
+Los tokens de aceptación de la pasarela son de un solo uso. La API no los guarda en caché: cada llamada a `GET /api/v1/payments/acceptance-tokens` pide tokens nuevos a la pasarela, y el cliente debe pedir unos nuevos en cada intento de compra. Reintentar con el mismo `Idempotency-Key` debe reenviar la misma compra y devuelve la transacción existente sin cobrar de nuevo; los tokens de aceptación del reintento pueden ser nuevos y no entran en la comparación.
 
-En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de Wompi. El `Idempotency-Key` se genera solo en un script de pre-request. `Payment config` devuelve la pasarela activa y su configuración pública; con Wompi, `client` trae `publicKey`, `apiUrl` y la llave PEM `encryptionKey` con la que el navegador cifra la tarjeta. No hace falta para comprar desde Postman.
+En Postman, ejecuta en orden `Products`, `Acceptance tokens`, `Quote`, `Create transaction` y `Get transaction`. Los tests de `Acceptance tokens` guardan `acceptanceToken` y `personalAuthToken` en variables de la colección, y `Create transaction` los usa. La variable de entorno `cardToken` viene vacía: pégala con un token `tok_...` generado contra el sandbox de la pasarela. El `Idempotency-Key` se genera solo en un script de pre-request. `Payment config` devuelve la pasarela activa y su configuración pública; con este adaptador, `client` trae `publicKey`, `apiUrl` y la llave PEM `encryptionKey` con la que el navegador cifra la tarjeta. No hace falta para comprar desde Postman.
 
 Seguridad en el borde: `helmet`, validación con `class-validator` (`whitelist` y `forbidNonWhitelisted`), cuerpo limitado a 16 kb, límite de peticiones por minuto (10 al crear transacciones, 30 al cotizar, 60 en el webhook, 20 al pedir tokens de aceptación y 20 al pedir la configuración de pago), logs sin datos de tarjeta y con el correo enmascarado. La tarjeta nunca pasa por este backend: solo recibe el token.
 
@@ -324,13 +325,13 @@ Auditoría: `pnpm audit --audit-level high` termina sin vulnerabilidades altas n
 
 ### Prueba real contra el sandbox
 
-Con el backend corriendo y las llaves de Wompi en `.env`:
+Con el backend corriendo y las llaves de la pasarela en `.env`:
 
 ```sh
 pnpm --filter backend sandbox:e2e
 ```
 
-El script tokeniza la tarjeta `4242424242424242` en Wompi, elige en el catálogo la primera obra con al menos 2 unidades de stock (si no hay ninguna, falla con un mensaje claro), compra una copia a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
+El script tokeniza la tarjeta `4242424242424242` en la pasarela, elige en el catálogo la primera obra con al menos 2 unidades de stock (si no hay ninguna, falla con un mensaje claro), compra una copia a Bogotá y espera hasta 60 s a que quede `APPROVED` con una copia asignada y una unidad menos de stock. Luego repite con `4111111111111111` y espera `DECLINED` con el stock restablecido. Imprime solo estados, referencias y números, nunca llaves ni tokens, y termina con código 1 si falla una expectativa. La URL de la API sale de `SANDBOX_API_URL` (por defecto `http://localhost:3000/api/v1`). Si una transacción termina en `ERROR`, el detalle del adaptador queda en el log del servidor de la API.
 
 ## Front
 
@@ -399,7 +400,7 @@ La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de rel
 
 ### Tokenización de la tarjeta
 
-Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS) y la guarda en memoria una hora cuando llega bien (como el caché del backend); si falla no se guarda, y la tienda se monta sin esperarla. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con Wompi, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
+Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de la pasarela no permite CORS) y la guarda en memoria una hora cuando llega bien (como el caché del backend); si falla no se guarda, y la tienda se monta sin esperarla. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con este adaptador, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
 
 Se aceptan tarjetas de crédito Visa, Mastercard y American Express, como la pasarela; no se aceptan tarjetas virtuales, y el formulario lo dice desde el inicio. La marca sale del prefijo: American Express empieza por 34 o 37, tiene 15 dígitos agrupados 4-6-5 y un CVC de 4; Visa y Mastercard tienen 16 dígitos y un CVC de 3. Mientras se valida la tarjeta, todo el formulario queda bloqueado.
 
@@ -431,7 +432,7 @@ Son 878 tests en 106 archivos, con Vitest y Vue Test Utils (el dominio y los ser
 
 ### E2E con Playwright
 
-La prueba de punta a punta compra de verdad contra el sandbox de Wompi, así que necesita las llaves reales en el `.env` y el stack corriendo. Una sola vez, instala el navegador:
+La prueba de punta a punta compra de verdad contra el sandbox de la pasarela, así que necesita las llaves reales en el `.env` y el stack corriendo. Una sola vez, instala el navegador:
 
 ```sh
 pnpm --filter frontend exec playwright install chromium
@@ -461,11 +462,11 @@ pnpm run db:reset
 ## Decisiones
 
 - **Copia numerada:** el "producto asignado" es una copia concreta de la edición. Al aprobarse el pago se asignan las siguientes copias libres en orden desde `products.next_copy_number` (con tres vendidas de diez, una compra de dos recibe la #4 y la #5). La llave primaria `(product_id, copy_number)` garantiza que ninguna se repita.
-- **Reserva de 15 minutos:** como un boleto de cine, el stock queda apartado mientras se paga. Si el pago no se completa, la reserva vence y la copia vuelve a estar disponible. Una transacción `EXPIRED` todavía puede pasar a `APPROVED` si Wompi aprueba tarde, y solo el webhook aplica ese paso.
-- **Tokens de aceptación de un solo uso:** Wompi rechaza con 422 un `acceptance_token` ya usado, así que el backend no los cachea y el cliente pide unos nuevos antes de cada intento de compra.
+- **Reserva de 15 minutos:** como un boleto de cine, el stock queda apartado mientras se paga. Si el pago no se completa, la reserva vence y la copia vuelve a estar disponible. Una transacción `EXPIRED` todavía puede pasar a `APPROVED` si la pasarela aprueba tarde, y solo el webhook aplica ese paso.
+- **Tokens de aceptación de un solo uso:** La pasarela rechaza con 422 un `acceptance_token` ya usado, así que el backend no los cachea y el cliente pide unos nuevos antes de cada intento de compra.
 - **`Idempotency-Key`:** `POST /transactions` exige un uuid v4 en este header. Repetir la misma clave con la misma compra devuelve la misma transacción sin reservar ni cobrar de nuevo. La misma clave con otra compra (se compara un sha256 del cuerpo sin los tokens de aceptación, `request_fingerprint`) responde 422. Los tokens son de un solo uso y cambian en cada intento, por eso no cuentan.
-- **Comercio compartido y webhook:** las llaves del sandbox son de un comercio que usan muchas personas, y su URL de eventos se configura en el panel de Wompi, así que no se puede apuntar a este servidor. El endpoint `/webhooks/wompi` está implementado y probado: verifica la firma (`signature.checksum` contra `WOMPI_EVENTS_SECRET`) y, además, confirma el estado consultando a Wompi por el id firmado, en lugar de fiarse solo del cuerpo del evento. Una firma inválida responde 401.
-- **Reconciliador:** una tarea programada cada minuto toma las transacciones `PENDING` de más de 30 s y consulta primero a Wompi por cada una (por id, o por referencia si no hay id). Si Wompi devuelve un estado final, la cierra con el mismo caso de uso de cierre. Si Wompi no tiene la transacción o sigue `PENDING` y la reserva ya venció, la expira. Si Wompi responde con error, salta esa orden y la reintenta el minuto siguiente; la transacción sigue `PENDING` y no se marca como fallida, porque Wompi pudo haberla creado. Un guard evita que dos corridas se solapen. No hay reintento automático del cobro, para no arriesgar un doble cobro.
+- **Comercio compartido y webhook:** las llaves del sandbox son de un comercio que usan muchas personas, y su URL de eventos se configura en el panel de la pasarela, así que no se puede apuntar a este servidor. El endpoint `/webhooks/acquirer` está implementado y probado: verifica la firma (`signature.checksum` contra `ACQUIRER_EVENTS_SECRET`) y, además, confirma el estado consultando a la pasarela por el id firmado, en lugar de fiarse solo del cuerpo del evento. Una firma inválida responde 401.
+- **Reconciliador:** una tarea programada cada minuto toma las transacciones `PENDING` de más de 30 s y consulta primero a la pasarela por cada una (por id, o por referencia si no hay id). Si la pasarela devuelve un estado final, la cierra con el mismo caso de uso de cierre. Si la pasarela no tiene la transacción o sigue `PENDING` y la reserva ya venció, la expira. Si la pasarela responde con error, salta esa orden y la reintenta el minuto siguiente; la transacción sigue `PENDING` y no se marca como fallida, porque la pasarela pudo haberla creado. Un guard evita que dos corridas se solapen. No hay reintento automático del cobro, para no arriesgar un doble cobro.
 - **Aprobado sin stock:** si una transacción `EXPIRED` se aprueba tarde y entretanto la edición se agotó, el pago ya está hecho. La transacción queda `APPROVED` con `needs_review = true`, la entrega queda `CANCELLED` con el motivo `OUT_OF_STOCK_AFTER_PAYMENT` y no se asigna ninguna copia. Es un caso extremo que requiere intervención manual (contactar al comprador).
 - **Usuarios de base de datos:** la app se conecta como `pixel_app`, que no es dueño del esquema; migraciones y seed corren como `pixel`.
 - **Cabecera de origen:** con `ORIGIN_VERIFY_SECRET` definido, la API rechaza con 403 lo que no traiga `X-Origin-Verify`. Está pensado para el tramo CloudFront a servidor en el despliegue.
@@ -480,7 +481,7 @@ CloudFront ─┬─ /api/*   → EC2 t4g.micro (Docker, puerto 3000 solo para C
             └─ /*       → S3 con el front (rutas de la SPA a index.html)
 ```
 
-- **Secretos:** en SSM Parameter Store, bajo `/pixel-coffee/*`. Las llaves de Wompi y las contraseñas son SecureString. La EC2 arma su archivo de entorno desde ahí en cada despliegue.
+- **Secretos:** en SSM Parameter Store, bajo `/pixel-coffee/*`. Las llaves de la pasarela y las contraseñas son SecureString. La EC2 arma su archivo de entorno desde ahí en cada despliegue.
 - **Sin SSH:** la EC2 no tiene el puerto 22 abierto. Un timer de systemd revisa cada 15 s el parámetro `/pixel-coffee/deploy/image`. Si cambió, crea el rol `pixel_app`, corre migraciones y seed, reemplaza el contenedor, comprueba `/api/v1/health` y deja el resultado en `/pixel-coffee/deploy/status` y `/deploy/log`. Es por pull porque el plan Free de AWS no permite SSM Run Command.
 - **CloudFront a EC2:** va por HTTP con la cabecera `X-Origin-Verify` y un grupo de seguridad que solo acepta la lista de prefijos de CloudFront.
 

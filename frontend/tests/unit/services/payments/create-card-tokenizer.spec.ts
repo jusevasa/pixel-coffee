@@ -15,7 +15,7 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-async function wompiConfig() {
+async function acquirerConfig() {
   const { publicKey } = await generateKeyPair('RSA-OAEP-256', { extractable: true });
   const encryptionKey = await exportSPKI(publicKey);
   return aPaymentConfig({
@@ -25,7 +25,7 @@ async function wompiConfig() {
 
 describe('createCardTokenizer', () => {
   it('delegates to the factory of the provider in the config', async () => {
-    const config = await wompiConfig();
+    const config = await acquirerConfig();
     const fetchFn = vi
       .fn()
       .mockResolvedValue(
@@ -60,7 +60,7 @@ describe('createCardTokenizer', () => {
   });
 
   it('uses the global fetch when none is injected', async () => {
-    const config = await wompiConfig();
+    const config = await acquirerConfig();
     const original = globalThis.fetch;
     globalThis.fetch = (() => Promise.resolve(jsonResponse(401, {}))) as unknown as typeof fetch;
     try {
@@ -72,7 +72,7 @@ describe('createCardTokenizer', () => {
   });
 
   it('retries the config on the next tokenize after a load failure', async () => {
-    const config = await wompiConfig();
+    const config = await acquirerConfig();
     const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(config);
     const fetchFn = vi
       .fn()

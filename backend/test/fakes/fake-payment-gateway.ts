@@ -24,8 +24,8 @@ export class FakePaymentGateway implements PaymentGateway {
   chargeCalls: ChargeRequest[] = [];
 
   constructor(
-    readonly provider: string = 'wompi',
-    readonly displayName: string = 'Wompi',
+    readonly provider: string = 'acquirer',
+    readonly displayName: string = 'Acquirer',
   ) {}
 
   getAcceptanceTokens(): Promise<Result<AcceptanceTokens, AppError>> {

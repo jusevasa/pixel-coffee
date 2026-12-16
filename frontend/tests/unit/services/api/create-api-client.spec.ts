@@ -211,8 +211,8 @@ describe('api client', () => {
 
   it('getPaymentConfig reads /payments/config', async () => {
     const paymentConfig = {
-      provider: 'wompi',
-      displayName: 'Wompi',
+      provider: 'acquirer',
+      displayName: 'Acquirer',
       client: {
         publicKey: 'pub_test_x',
         apiUrl: 'https://pasarela.example.com/v1',

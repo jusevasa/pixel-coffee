@@ -1,3 +1,3 @@
 export enum PaymentProvider {
-  Wompi = 'wompi',
+  Acquirer = 'acquirer',
 }
