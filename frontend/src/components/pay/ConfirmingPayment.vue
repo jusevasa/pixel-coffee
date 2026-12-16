@@ -3,7 +3,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PixelProgress from '@/components/checkout/PixelProgress.vue';
 import { Button } from '@/components/ui/button';
-import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
+import { matchesMessage } from '@/i18n/matches-message';
 import { useAppStore } from '@/store';
 
 const emit = defineEmits<{ settled: [id: string]; released: [] }>();
@@ -16,7 +16,7 @@ const heading = useTemplateRef<HTMLElement>('heading');
 
 const conflict = computed(() => {
   const message = store.state.payment.error;
-  return stalled.value && message === FAILURE_COPY.pay.byCode.IDEMPOTENCY_CONFLICT ? message : null;
+  return stalled.value && matchesMessage(message, 'errors.idempotencyConflict') ? message : null;
 });
 
 async function replay() {

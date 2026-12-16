@@ -90,6 +90,16 @@ describe('ConfirmingPayment', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(FAILURE_COPY.pay.byCode.IDEMPOTENCY_CONFLICT);
   });
 
+  it('keeps the idempotency conflict copy after switching language', async () => {
+    const store = await replaying([null])();
+    const spanish = FAILURE_COPY.pay.byCode.IDEMPOTENCY_CONFLICT;
+    store.commit('payment/SET_ERROR', spanish);
+    const { wrapper } = await renderWithStore(ConfirmingPayment, { store });
+    await store.dispatch('ui/changeLocale', 'en');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe(spanish);
+  });
+
   it('takes the focus to its heading when it replaces the pay button', async () => {
     const store = await replaying([null])();
     const { wrapper } = await renderWithStore(ConfirmingPayment, { store, attach: true });

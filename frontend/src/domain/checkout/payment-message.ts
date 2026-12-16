@@ -1,10 +1,7 @@
-import { en } from '@/i18n/locales/en';
-import { es } from '@/i18n/locales/es';
-
-const TERMS_FAILURES: ReadonlySet<string> = new Set([es.errors.loadTerms, en.errors.loadTerms]);
+import { matchesMessage } from '@/i18n/matches-message';
 
 export function isTermsFailure(error: string | null): boolean {
-  return error !== null && TERMS_FAILURES.has(error);
+  return matchesMessage(error, 'errors.loadTerms');
 }
 
 export function paymentMessage(error: string | null, quoteError: string | null): string | null {

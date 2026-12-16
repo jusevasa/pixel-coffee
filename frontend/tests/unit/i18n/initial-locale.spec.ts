@@ -20,6 +20,11 @@ describe('initialLocale', () => {
     expect(initialLocale(null, ['pt-BR', 'en'])).toBe('en');
   });
 
+  it('lets a Spanish language listed before English win', () => {
+    expect(initialLocale(null, ['es-CO', 'es', 'en-US', 'en'])).toBe('es');
+    expect(initialLocale(null, ['ES', 'en'])).toBe('es');
+  });
+
   it('defaults to Spanish otherwise', () => {
     expect(initialLocale(null, ['pt-BR'])).toBe('es');
     expect(initialLocale(null, [])).toBe('es');
