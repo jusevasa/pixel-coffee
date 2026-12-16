@@ -189,6 +189,7 @@ watch(unanswered, (now) => {
 
 <template>
   <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="PAGE_WIDTH_CLASS">
+    <h1 v-if="!showPanel" class="sr-only">Pago</h1>
     <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
     <section v-else-if="leaving" class="flex flex-col gap-4" aria-live="polite">
       <OrderSummaryBar :total-in-cents="frozenTotal" :open="false" :controls="summaryId" />

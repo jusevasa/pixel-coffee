@@ -22,3 +22,18 @@ describe('PromoTicker', () => {
     expect(moving.classes()).toContain('motion-reduce:animate-none');
   });
 });
+
+describe('PromoTicker pause', () => {
+  it('pauses and resumes the marquee from its button', async () => {
+    const wrapper = mount(PromoTicker);
+    const toggle = wrapper.get('[data-testid="ticker-toggle"]');
+    const track = () => wrapper.get('[data-testid="ticker-track"]');
+    expect(toggle.attributes('aria-label')).toBe('Pausar anuncio');
+    expect(track().classes()).not.toContain('[animation-play-state:paused]');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-label')).toBe('Reanudar anuncio');
+    expect(track().classes()).toContain('[animation-play-state:paused]');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-label')).toBe('Pausar anuncio');
+  });
+});

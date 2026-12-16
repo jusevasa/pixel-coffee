@@ -115,7 +115,7 @@ describe('CollectionView', () => {
     expect(cards[1]?.text()).toContain('¡Últimas 2!');
     expect(cards[2]?.text()).toContain('Agotada');
     const image = cards[0]?.get('img');
-    expect(image?.attributes('alt')).toBe('Aurora');
+    expect(image?.attributes('alt')).toBe('');
     expect(image?.attributes('width')).toBe('512');
     expect(image?.attributes('height')).toBe('512');
     expect(image?.attributes('loading')).toBe('lazy');

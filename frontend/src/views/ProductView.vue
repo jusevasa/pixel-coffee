@@ -133,9 +133,9 @@ async function addToCart() {
     class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
     :class="PAGE_WIDTH_CLASS"
   >
-    <div class="md:col-span-2">
-      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection">‹ Colección</RouterLink>
-    </div>
+    <nav aria-label="Migas de pan" class="md:col-span-2">
+      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection"><span aria-hidden="true">‹ </span>Colección</RouterLink>
+    </nav>
     <div class="border-2 border-border bg-paper shadow-hard">
       <img
         :src="product.imageUrl"

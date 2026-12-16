@@ -65,10 +65,10 @@ describe('ProductView', () => {
       route: '/obras/aurora',
       store: storeWith(aProduct({ stock: 2 })),
     });
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('2');
-    expect(wrapper.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 1');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 2');
+    expect(wrapper.get('[aria-label="Agregar una copia"]').attributes('disabled')).toBeDefined();
   });
 
   it('bounds the quantity by five copies per work', async () => {
@@ -77,9 +77,9 @@ describe('ProductView', () => {
       store: storeWith(aProduct({ stock: 9 })),
     });
     for (let index = 0; index < 6; index += 1) {
-      await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+      await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
     }
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('5');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 5');
   });
 
   it('shows the cap when the stock drops below the chosen quantity', async () => {
@@ -87,11 +87,11 @@ describe('ProductView', () => {
       route: '/obras/aurora',
       store: storeWith(),
     });
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
     await store.dispatch('catalog/applyStock', { productId: 'p1', stock: 1 });
     await flushPromises();
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 1');
     await addButton(wrapper).trigger('click');
     await flushPromises();
     expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 1 }]);
@@ -138,7 +138,7 @@ describe('ProductView', () => {
       route: '/obras/aurora',
       store: storeWith(),
     });
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
     await addButton(wrapper).trigger('click');
     await flushPromises();
     expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 2 }]);
@@ -178,7 +178,7 @@ describe('ProductView', () => {
       store: storeWith(),
     });
     await store.dispatch('cart/add', { productId: 'p1', quantity: 4 });
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
     await addButton(wrapper).trigger('click');
     await flushPromises();
     expect(store.state.cart.items).toEqual([{ productId: 'p1', quantity: 5 }]);
@@ -211,12 +211,12 @@ describe('ProductView', () => {
       route: '/obras/aurora',
       store,
     });
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('2');
+    await wrapper.get('[aria-label="Agregar una copia"]').trigger('click');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 2');
     await router.push('/obras/luna');
     await flushPromises();
     expect(wrapper.get('h1').text()).toBe('Luna');
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1');
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Cantidad: 1');
   });
 
   it('shows the queued notice once', async () => {

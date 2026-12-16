@@ -18,7 +18,7 @@ describe('CartLineItem', () => {
     const wrapper = render();
     const image = wrapper.get('img');
     expect(image.attributes('src')).toBe('/media/products/aurora.v1.webp');
-    expect(image.attributes('alt')).toBe('Aurora');
+    expect(image.attributes('alt')).toBe('');
     expect(image.attributes('width')).toBeDefined();
     expect(image.attributes('height')).toBeDefined();
     expect(image.attributes('loading')).toBe('lazy');
@@ -28,10 +28,10 @@ describe('CartLineItem', () => {
 
   it('bounds the stepper by the cap and emits the new quantity', async () => {
     const wrapper = render(lineOf(2), 3);
-    await wrapper.get('[aria-label="Agregar una"]').trigger('click');
+    await wrapper.get('[aria-label^="Agregar una copia de "]').trigger('click');
     expect(wrapper.emitted('update:quantity')).toEqual([[3]]);
     const atCap = render(lineOf(3), 3);
-    expect(atCap.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
+    expect(atCap.get('[aria-label^="Agregar una copia de "]').attributes('disabled')).toBeDefined();
   });
 
   it('emits remove from Quitar', async () => {
@@ -48,9 +48,22 @@ describe('CartLineItem', () => {
 
   it('disables the stepper and Quitar while frozen', () => {
     const wrapper = render(lineOf(2), 5, true);
-    expect(wrapper.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
-    expect(wrapper.get('[aria-label="Quitar una"]').attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.get('[aria-label^="Agregar una copia de "]').attributes('disabled'),
+    ).toBeDefined();
+    expect(
+      wrapper.get('[aria-label^="Quitar una copia de "]').attributes('disabled'),
+    ).toBeDefined();
     const remove = wrapper.findAll('button').find((button) => button.text() === 'Quitar');
     expect(remove?.attributes('disabled')).toBeDefined();
+  });
+});
+
+describe('CartLineItem labels', () => {
+  it('names the work in the remove button and the stepper', () => {
+    const wrapper = render();
+    const remove = wrapper.findAll('button').find((button) => button.text() === 'Quitar');
+    expect(remove?.attributes('aria-label')).toBe('Quitar Aurora del carrito');
+    expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe('Cantidad de Aurora');
   });
 });

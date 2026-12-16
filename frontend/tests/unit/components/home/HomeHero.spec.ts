@@ -19,12 +19,12 @@ describe('HomeHero', () => {
     expect(wrapper.text()).toContain('Cinco obras, cada copia con su número.');
   });
 
-  it('shows the works as a banner, without links', async () => {
+  it('shows the works as a decorative banner, without links', async () => {
     const wrapper = await render();
     expect(wrapper.findAll('a')).toHaveLength(0);
     expect(
       wrapper.findAll('[data-testid="hero-work"] img').map((img) => img.attributes('alt')),
-    ).toEqual(WORKS.map((work) => work.name));
+    ).toEqual(WORKS.map(() => ''));
   });
 
   it('hides the fourth and fifth work on the phone', async () => {

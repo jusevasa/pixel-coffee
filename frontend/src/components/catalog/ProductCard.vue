@@ -27,7 +27,7 @@ const stockLabel = computed(() =>
     <div class="relative overflow-hidden border-b-2 border-border" :style="transitionStyle">
       <img
         :src="product.imageUrl"
-        :alt="product.name"
+        alt=""
         width="512"
         height="512"
         loading="lazy"
