@@ -51,28 +51,26 @@ docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 docker run -d --name "$CONTAINER" --restart unless-stopped --env-file "$ENV_FILE" --network "$NETWORK" -p 3000:3000 \
   --log-opt max-size=10m --log-opt max-file=3 "$IMAGE" >/dev/null
 
+edge_running() {
+  [[ -n "$(docker ps -q --filter "name=^${EDGE}$" --filter status=running)" ]]
+}
+
 start_edge() {
   local domain="$1"
-  if [[ ! "$domain" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]; then
-    echo "ORIGIN_DOMAIN no es un nombre de dominio válido" >&2
-    return 1
-  fi
   mkdir -p "$EDGE_DIR"
   printf '%s {\n\treverse_proxy %s:3000 {\n\t\theader_up X-Forwarded-For {http.request.header.X-Forwarded-For}\n\t}\n}\n' "$domain" "$CONTAINER" > "${EDGE_DIR}/Caddyfile.next"
-  if cmp -s "${EDGE_DIR}/Caddyfile.next" "${EDGE_DIR}/Caddyfile" && [[ "$(docker inspect -f '{{.State.Running}}' "$EDGE" 2>/dev/null)" == "true" ]]; then
+  if cmp -s "${EDGE_DIR}/Caddyfile.next" "${EDGE_DIR}/Caddyfile" && edge_running; then
     rm -f "${EDGE_DIR}/Caddyfile.next"
     return 0
   fi
   mv "${EDGE_DIR}/Caddyfile.next" "${EDGE_DIR}/Caddyfile"
-  chmod 755 "$EDGE_DIR"
-  chmod 644 "${EDGE_DIR}/Caddyfile"
   docker pull --quiet caddy:2-alpine >/dev/null
   docker rm -f "$EDGE" >/dev/null 2>&1 || true
   docker run -d --name "$EDGE" --restart unless-stopped --network "$NETWORK" -p 80:80 -p 443:443 \
     -v "${EDGE_DIR}:/etc/caddy:ro" -v pixel-coffee-edge:/data \
     --log-opt max-size=10m --log-opt max-file=3 caddy:2-alpine >/dev/null
   sleep 5
-  if [[ "$(docker inspect -f '{{.State.Running}}' "$EDGE" 2>/dev/null)" != "true" ]]; then
+  if ! edge_running; then
     docker logs --tail 30 "$EDGE"
     echo "El proxy TLS no arrancó" >&2
     return 1
