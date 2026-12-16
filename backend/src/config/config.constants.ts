@@ -1,7 +1,7 @@
-import type { PaymentProvider } from '@/modules/payments/domain/payment-providers.constants';
+import { PaymentProvider } from '@/modules/payments/domain/enums/payment-provider.enum';
 
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
-export const DEFAULT_PAYMENT_PROVIDER: PaymentProvider = 'wompi';
+export const DEFAULT_PAYMENT_PROVIDER: PaymentProvider = PaymentProvider.Wompi;
 export const DEFAULT_WOMPI_API_URL = 'https://api-sandbox.co.uat.wompi.dev/v1';
 export const DEFAULT_PORT = 3000;
 export const DEFAULT_DB_HOST = 'localhost';

@@ -7,7 +7,7 @@ import { createTestApp } from '@test/support/test-app';
 import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
 import { seedProducts } from '@/database/seed';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 
 interface PostmanItem {
   name: string;
@@ -54,7 +54,7 @@ describe('Postman collection', () => {
     await seedProducts(owner);
     await owner.destroy();
     app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: new FakePaymentGateway() }],
+      providers: [{ provide: PaymentGateway, useValue: new FakePaymentGateway() }],
     })) as NestExpressApplication;
     const product = await request(app.getHttpServer()).get('/api/v1/products/tinto-espacial');
     variables = {

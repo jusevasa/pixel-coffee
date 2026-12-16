@@ -1,7 +1,7 @@
 import { AppConfig } from '@/config/app-config';
-import { WompiEventVerifier } from '@/modules/payments/infrastructure/wompi/wompi-event.verifier';
-import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
-import { eventChecksum } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
+import { WompiEventVerifier } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event.verifier';
+import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 
 const SECRET = 'test_events_secret_vector';
 const VECTOR_CHECKSUM = '45ce2563f15235e175788f0c55925770e594e40499ffac0cbbb2d19e4bc19583';
@@ -83,6 +83,16 @@ describe('WompiEventVerifier', () => {
     expect(verifier.verify(wrongBody, VECTOR_CHECKSUM).ok).toBe(true);
     const wrongHeader = verifier.verify(body(), 'deadbeef');
     expect(wrongHeader.ok).toBe(false);
+  });
+
+  it('rejects a correctly signed event with an unknown status', () => {
+    const unknown = body();
+    (unknown.data.transaction as Record<string, unknown>).status = 'WEIRD';
+    unknown.signature.checksum = eventChecksum(unknown, SECRET);
+    expect(verifier.verify(unknown, undefined)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'Unauthorized' }),
+    });
   });
 
   it('rejects a tampered status', () => {

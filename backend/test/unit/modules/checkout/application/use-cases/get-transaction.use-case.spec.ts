@@ -9,7 +9,8 @@ import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.fa
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -18,7 +19,7 @@ const REFERENCE = 'PC-000001-3F9A1C';
 const approved: GatewayTransaction = {
   id: 'wompi-1',
   reference: REFERENCE,
-  status: 'APPROVED',
+  status: GatewayStatus.Approved,
   statusMessage: null,
 };
 
@@ -87,7 +88,7 @@ describe('GetTransactionUseCase', () => {
     await seed('wompi-1');
     const active = new FakePaymentGateway('fake-a', 'Fake A');
     const charging = new FakePaymentGateway('wompi', 'Wompi');
-    active.lookups.set('wompi-1', ok({ ...approved, status: 'DECLINED' }));
+    active.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
     charging.lookups.set('wompi-1', ok(approved));
     const activeLookup = jest.spyOn(active, 'findById');
     const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
@@ -112,7 +113,7 @@ describe('GetTransactionUseCase', () => {
 
   it('get leaves a pending transaction alone while the gateway is still pending', async () => {
     await seed('wompi-1');
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: 'PENDING' }));
+    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Pending }));
     const result = await useCase.execute(transactionId);
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
   });
@@ -121,7 +122,7 @@ describe('GetTransactionUseCase', () => {
     await seed('wompi-1');
     gateway.lookups.set('wompi-1', ok(approved));
     await useCase.execute(transactionId);
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: 'DECLINED' }));
+    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
     const result = await useCase.execute(transactionId);
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
   });

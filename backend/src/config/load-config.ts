@@ -9,7 +9,7 @@ import {
   NODE_ENVS,
 } from '@/config/config.constants';
 import { readDbSsl } from '@/config/db-ssl';
-import { PAYMENT_PROVIDERS } from '@/modules/payments/domain/payment-providers.constants';
+import { PaymentProvider } from '@/modules/payments/domain/enums/payment-provider.enum';
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const problems: string[] = [];
@@ -52,9 +52,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   if (nodeEnv === undefined) problems.push(`NODE_ENV debe ser ${NODE_ENVS.join(', ')}`);
 
   const paymentProviderValue = raw('PAYMENT_PROVIDER') ?? DEFAULT_PAYMENT_PROVIDER;
-  const paymentProvider = PAYMENT_PROVIDERS.find((candidate) => candidate === paymentProviderValue);
+  const paymentProvider = Object.values(PaymentProvider).find(
+    (candidate) => candidate === paymentProviderValue,
+  );
   if (paymentProvider === undefined) {
-    problems.push(`PAYMENT_PROVIDER debe ser uno de: ${PAYMENT_PROVIDERS.join(', ')}`);
+    problems.push(`PAYMENT_PROVIDER debe ser uno de: ${Object.values(PaymentProvider).join(', ')}`);
   }
 
   const config: AppConfig = {

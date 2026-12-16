@@ -1,6 +1,6 @@
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';

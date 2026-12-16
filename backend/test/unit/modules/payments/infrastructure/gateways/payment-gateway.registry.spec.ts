@@ -1,7 +1,7 @@
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { AppConfig } from '@/config/app-config';
 import { PaymentEventVerifier } from '@/modules/payments/application/ports/out/payment-event-verifier.port';
-import { ConfiguredPaymentGatewayRegistry } from '@/modules/payments/infrastructure/payment-gateway.registry';
+import { ConfiguredPaymentGatewayRegistry } from '@/modules/payments/infrastructure/gateways/payment-gateway.registry';
 import { ok } from '@/shared/utils/result';
 
 function verifierFor(provider: string): PaymentEventVerifier {

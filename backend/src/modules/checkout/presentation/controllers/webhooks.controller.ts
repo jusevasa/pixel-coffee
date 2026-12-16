@@ -23,10 +23,7 @@ import {
   HandlePaymentEventPort,
 } from '@/modules/checkout/application/ports/in/handle-payment-event.port';
 import { WebhookAckResponseDto } from '@/modules/checkout/presentation/dto/webhook-ack.response.dto';
-import {
-  PAYMENT_GATEWAY_REGISTRY,
-  PaymentGatewayRegistry,
-} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
 
@@ -39,7 +36,7 @@ export class WebhooksController {
   private readonly logger = new Logger(WebhooksController.name);
 
   constructor(
-    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
+    private readonly registry: PaymentGatewayRegistry,
     @Inject(HANDLE_PAYMENT_EVENT_PORT) private readonly handleEvent: HandlePaymentEventPort,
   ) {}
 

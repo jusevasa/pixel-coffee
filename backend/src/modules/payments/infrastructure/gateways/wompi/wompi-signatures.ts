@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
+import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
 
 function sha256Hex(text: string): string {
   return createHash('sha256').update(text).digest('hex');

@@ -8,8 +8,9 @@ import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.fa
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/use-cases/handle-payment-event.use-case';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { PaymentEvent } from '@/modules/payments/domain/payment-event';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -18,14 +19,14 @@ const REFERENCE = 'PC-000001-3F9A1C';
 const approved: GatewayTransaction = {
   id: 'wompi-1',
   reference: REFERENCE,
-  status: 'APPROVED',
+  status: GatewayStatus.Approved,
   statusMessage: null,
 };
 
 const event: PaymentEvent = {
   reference: REFERENCE,
   gatewayTransactionId: 'wompi-1',
-  status: 'APPROVED',
+  status: GatewayStatus.Approved,
   statusMessage: null,
 };
 
@@ -86,8 +87,8 @@ describe('HandlePaymentEventUseCase', () => {
   });
 
   it('payment event trusts the gateway over the status in the event body', async () => {
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: 'DECLINED' }));
-    const result = await useCase.execute({ ...event, status: 'APPROVED' });
+    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
+    const result = await useCase.execute({ ...event, status: GatewayStatus.Approved });
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('DECLINED');
     expect(db.copies.size).toBe(0);
@@ -138,7 +139,7 @@ describe('HandlePaymentEventUseCase', () => {
   });
 
   it('payment event is ok and changes nothing while the gateway is pending', async () => {
-    gateway.lookups.set('wompi-1', ok({ ...approved, status: 'PENDING' }));
+    gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Pending }));
     const result = await useCase.execute(event);
     expect(result.ok).toBe(true);
     expect(statusOf()).toBe('PENDING');

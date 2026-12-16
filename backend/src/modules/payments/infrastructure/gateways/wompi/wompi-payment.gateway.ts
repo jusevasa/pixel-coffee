@@ -1,18 +1,18 @@
 import { Logger } from '@nestjs/common';
 import { AppConfig } from '@/config/app-config';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
-import { ChargeRequest } from '@/modules/payments/domain/charge-request';
-import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { signIntegrity } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { AcceptanceTokens } from '@/modules/payments/domain/interfaces/acceptance-tokens.interface';
+import { ChargeRequest } from '@/modules/payments/domain/interfaces/charge-request.interface';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { signIntegrity } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 import { err, map, ok } from '@/shared/utils/result';
 
 const REQUEST_TIMEOUT_MS = 10_000;
-const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
+const KNOWN_STATUSES: readonly string[] = Object.values(GatewayStatus);
 const COLOMBIA_PHONE_PREFIX = '57';
 const TOKENIZATION_KEY_TTL_MS = 3_600_000;
 const PEM_PUBLIC_KEY_HEADER = '-----BEGIN PUBLIC KEY-----';

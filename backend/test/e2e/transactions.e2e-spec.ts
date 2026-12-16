@@ -5,7 +5,8 @@ import { createTestApp } from '@test/support/test-app';
 import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
 import { seedProducts } from '@/database/seed';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { ok } from '@/shared/utils/result';
 
 const JWT = 'aaaa.bbbb.cccc';
@@ -64,7 +65,7 @@ describe('transactions', () => {
     await reseed();
     gateway = new FakePaymentGateway();
     app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+      providers: [{ provide: PaymentGateway, useValue: gateway }],
     })) as NestExpressApplication;
     tintoId = (await productOf(app, 'tinto-espacial')).id;
   });
@@ -146,7 +147,7 @@ describe('transactions', () => {
     gateway.chargeResult = ok({
       id: 'wompi-2',
       reference: 'PC-000001-3F9A1C',
-      status: 'APPROVED',
+      status: GatewayStatus.Approved,
       statusMessage: null,
     });
     const moka = await productOf(app, 'moka-cohete');
@@ -298,7 +299,7 @@ describe('transactions', () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
       reference: 'PC-000001-3F9A1C',
-      status: 'APPROVED',
+      status: GatewayStatus.Approved,
       statusMessage: null,
     });
     const created = await post(randomUUID(), body(tintoId));
@@ -318,7 +319,7 @@ describe('transactions', () => {
     gateway.chargeResult = ok({
       id: 'gw-1',
       reference: 'PC-000001-3F9A1C',
-      status: 'APPROVED',
+      status: GatewayStatus.Approved,
       statusMessage: null,
     });
     const created = await post(randomUUID(), body(tintoId));
@@ -426,7 +427,7 @@ describe('transactions throttling', () => {
   beforeAll(async () => {
     await reseed();
     app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: new FakePaymentGateway() }],
+      providers: [{ provide: PaymentGateway, useValue: new FakePaymentGateway() }],
     })) as NestExpressApplication;
   });
 

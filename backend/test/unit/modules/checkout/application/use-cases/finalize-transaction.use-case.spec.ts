@@ -8,7 +8,8 @@ import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -73,7 +74,7 @@ describe('FinalizeTransactionUseCase', () => {
   });
 
   it('approved assigns copy 4, advances to 5 and marks delivery ASSIGNED', async () => {
-    const result = await run(gateway('APPROVED', 'Aprobada'));
+    const result = await run(gateway(GatewayStatus.Approved, 'Aprobada'));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -88,8 +89,8 @@ describe('FinalizeTransactionUseCase', () => {
   });
 
   it('approved twice is idempotent', async () => {
-    await run(gateway('APPROVED'));
-    const second = await run(gateway('APPROVED'));
+    await run(gateway(GatewayStatus.Approved));
+    const second = await run(gateway(GatewayStatus.Approved));
 
     expect(second.ok).toBe(true);
     if (!second.ok) return;
@@ -98,7 +99,7 @@ describe('FinalizeTransactionUseCase', () => {
   });
 
   it('declined releases the reserved stock', async () => {
-    const result = await run(gateway('DECLINED', 'Rechazada'));
+    const result = await run(gateway(GatewayStatus.Declined, 'Rechazada'));
 
     expect(result.ok).toBe(true);
     expect(status()).toBe('DECLINED');
@@ -108,8 +109,8 @@ describe('FinalizeTransactionUseCase', () => {
   });
 
   it('error after approved does nothing', async () => {
-    await run(gateway('APPROVED'));
-    await run(gateway('ERROR'));
+    await run(gateway(GatewayStatus.Approved));
+    await run(gateway(GatewayStatus.Error));
 
     expect(status()).toBe('APPROVED');
     expect(stock()).toBe(6);
@@ -130,7 +131,7 @@ describe('FinalizeTransactionUseCase', () => {
     await run({ kind: 'expire' });
     expect(stock()).toBe(7);
 
-    const result = await run(gateway('APPROVED'));
+    const result = await run(gateway(GatewayStatus.Approved));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -144,7 +145,7 @@ describe('FinalizeTransactionUseCase', () => {
     await run({ kind: 'expire' });
     setStock(0);
 
-    const result = await run(gateway('APPROVED'));
+    const result = await run(gateway(GatewayStatus.Approved));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -164,7 +165,7 @@ describe('FinalizeTransactionUseCase', () => {
       .spyOn(FakeInventoryRepository.prototype, 'reserveStock')
       .mockResolvedValue(false);
 
-    const approving = run(gateway('APPROVED')).finally(() => reserve.mockRestore());
+    const approving = run(gateway(GatewayStatus.Approved)).finally(() => reserve.mockRestore());
 
     await expect(approving).rejects.toThrow(
       `Stock reservation failed under lock for product ${product.id}`,
@@ -179,7 +180,7 @@ describe('FinalizeTransactionUseCase', () => {
   it('approved with an exhausted edition returns Conflict and stays PENDING', async () => {
     await seed({ nextCopyNumber: 10, quantity: 2 });
 
-    const result = await run(gateway('APPROVED'));
+    const result = await run(gateway(GatewayStatus.Approved));
 
     expect(result).toEqual(err(AppErrors.conflict('EDITION_EXHAUSTED')));
     expect(status()).toBe('PENDING');
@@ -190,7 +191,7 @@ describe('FinalizeTransactionUseCase', () => {
   it('approved for a work that no longer exists returns NotFound and stays PENDING', async () => {
     db.products.delete(product.id);
 
-    const result = await run(gateway('APPROVED'));
+    const result = await run(gateway(GatewayStatus.Approved));
 
     expect(result).toEqual(err(AppErrors.notFound('Product')));
     expect(status()).toBe('PENDING');
@@ -198,7 +199,7 @@ describe('FinalizeTransactionUseCase', () => {
   });
 
   it('pending outcome only stores the gateway id', async () => {
-    const result = await run(gateway('PENDING'));
+    const result = await run(gateway(GatewayStatus.Pending));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -222,7 +223,7 @@ describe('FinalizeTransactionUseCase', () => {
   it('unknown transaction returns NotFound', async () => {
     const result = await useCase.execute({
       transactionId: '00000000-0000-4000-8000-0000000000ff',
-      outcome: gateway('APPROVED'),
+      outcome: gateway(GatewayStatus.Approved),
     });
 
     expect(result).toEqual(err(AppErrors.notFound('Transaction')));
