@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
-import PixelCheck from '@/components/order/PixelCheck.vue';
+import PixelMark from '@/components/order/PixelMark.vue';
 import { Button } from '@/components/ui/button';
 import { BRAND_NAMES } from '@/domain/card/brand-names';
 import { orderNotice, workLine } from '@/domain/order/copies';
@@ -163,7 +163,7 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'approved'">
-      <PixelCheck />
+      <PixelMark kind="check" />
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p v-if="awaitingReview" class="text-sm">{{ reviewText }}</p>
       <p v-else class="text-sm">{{ message }}</p>
@@ -195,6 +195,7 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'declined'">
+      <PixelMark kind="cross" />
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ declinedReason }}</p>
       <p class="text-sm">{{ message }}</p>
@@ -215,6 +216,7 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'error'">
+      <PixelMark kind="cross" />
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ message }}</p>
     </template>

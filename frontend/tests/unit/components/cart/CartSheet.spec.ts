@@ -7,6 +7,12 @@ import { DOMWrapper, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CartSheet from '@/components/cart/CartSheet.vue';
 
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('vue-sonner', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-sonner')>()),
+  toast,
+}));
+
 let mounted: VueWrapper | null = null;
 
 async function open(store: Awaited<ReturnType<typeof inCart>>['store']) {
@@ -122,6 +128,38 @@ describe('CartSheet', () => {
     await flushPromises();
     expect(store.state.ui.cartOpen).toBe(false);
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('collection'));
+  });
+
+  it('Vaciar carrito empties it at once and the toast can undo it', async () => {
+    toast.mockClear();
+    const { store } = await inCart({
+      products: [aProduct(), aProduct({ id: 'p2', slug: 'brisa', name: 'Brisa' })],
+      items: [
+        { productId: 'p1', quantity: 2 },
+        { productId: 'p2', quantity: 1 },
+      ],
+    });
+    const { wrapper } = await open(store);
+    await buttonByText(wrapper, 'Vaciar carrito')?.trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([]);
+    expect(wrapper.text()).toContain('Tu carrito está vacío');
+    expect(toast).toHaveBeenCalledWith('Vaciaste el carrito', {
+      action: { label: 'Deshacer', onClick: expect.any(Function) },
+    });
+    await toast.mock.calls[0]?.[1].action.onClick();
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([
+      { productId: 'p1', quantity: 2 },
+      { productId: 'p2', quantity: 1 },
+    ]);
+  });
+
+  it('hides Vaciar carrito while a payment is in flight', async () => {
+    const { store } = await inCart();
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    const { wrapper } = await open(store);
+    expect(buttonByText(wrapper, 'Vaciar carrito')).toBeUndefined();
   });
 
   it('freezes the steppers and Quitar while a payment is in flight but keeps Continuar', async () => {

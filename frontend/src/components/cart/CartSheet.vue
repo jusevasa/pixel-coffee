@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { toast } from 'vue-sonner';
 import PixelCup from '@/components/layout/PixelCup.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
+import type { CartItem } from '@/store/modules/cart/state';
 import { payGuard } from '@/store/resume/pay-guard';
 import CartLineItem from './CartLineItem.vue';
 
@@ -36,6 +38,14 @@ function setQuantity(productId: string, quantity: number) {
 
 function remove(productId: string) {
   return store.dispatch('cart/remove', productId);
+}
+
+async function emptyCart() {
+  const removed: CartItem[] = await store.dispatch('cart/empty');
+  if (removed.length === 0) return;
+  toast('Vaciaste el carrito', {
+    action: { label: 'Deshacer', onClick: () => store.dispatch('cart/restore', removed) },
+  });
 }
 
 function close() {
@@ -73,8 +83,18 @@ watch(open, (value) => {
     <SheetContent
       class="w-full gap-0 border-l-2 border-border p-0 data-[state=closed]:duration-200 data-[state=open]:duration-200 motion-reduce:animate-none motion-reduce:transition-none sm:w-82.5 sm:max-w-none"
     >
-      <SheetHeader class="border-b-2 border-border pr-14">
+      <SheetHeader class="flex-row items-center justify-between gap-3 border-b-2 border-border pr-14">
         <SheetTitle class="font-pixel text-base uppercase">Tu carrito</SheetTitle>
+        <Button
+          v-if="!isEmpty && !frozen"
+          type="button"
+          variant="link"
+          size="sm"
+          class="h-auto p-0 text-xs text-destructive"
+          @click="emptyCart"
+        >
+          Vaciar carrito
+        </Button>
         <SheetDescription class="sr-only">Las obras que vas a comprar</SheetDescription>
       </SheetHeader>
       <div

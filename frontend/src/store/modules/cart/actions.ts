@@ -16,6 +16,8 @@ export interface CartActions {
   setQuantity: (payload: OrderItemInput) => void;
   remove: (productId: string) => void;
   clear: () => void;
+  empty: () => CartItem[];
+  restore: (items: readonly CartItem[]) => void;
   reconcile: () => string | null;
   applyShortages: (shortages: readonly StockShortage[]) => string | null;
 }
@@ -74,6 +76,22 @@ export function createCartActions(_deps: StoreDeps): ActionHandlers<CartContext,
     },
     clear({ commit }) {
       commit('CLEAR');
+    },
+    empty({ state, commit, rootState }) {
+      if (frozen(rootState)) return [];
+      const removed = state.items;
+      commit('SET_ITEMS', []);
+      return removed;
+    },
+    restore({ state, getters, commit, rootState }, items) {
+      if (frozen(rootState) || state.items.length > 0) return;
+      const restored = items
+        .map((item) => ({
+          ...item,
+          quantity: Math.min(item.quantity, getters.capFor(item.productId)),
+        }))
+        .filter((item) => item.quantity >= 1);
+      commit('SET_ITEMS', restored);
     },
     reconcile(context) {
       const { rootState } = context;
