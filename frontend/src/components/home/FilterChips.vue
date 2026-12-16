@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   FILTER_CHIPS,
   type FilterChipId,
@@ -11,6 +12,7 @@ import type { HomeQuery } from '@/domain/search/home-query.types';
 const props = defineProps<{ query: HomeQuery }>();
 const emit = defineEmits<{ change: [next: HomeQuery] }>();
 
+const { t } = useI18n();
 const chips = computed(() =>
   FILTER_CHIPS.map((chip) => ({ ...chip, active: isChipActive(chip.id, props.query) })),
 );
@@ -21,7 +23,7 @@ function pick(id: FilterChipId) {
 </script>
 
 <template>
-  <div role="group" aria-label="Filtros" class="flex gap-1.5 overflow-x-auto p-1">
+  <div role="group" :aria-label="t('ui.home.filters')" class="flex gap-1.5 overflow-x-auto p-1">
     <button
       v-for="chip in chips"
       :key="chip.id"

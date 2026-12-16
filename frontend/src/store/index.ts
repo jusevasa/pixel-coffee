@@ -1,5 +1,7 @@
 import type { InjectionKey } from 'vue';
 import { createStore, useStore } from 'vuex';
+import { initialLocale } from '@/i18n/initial-locale';
+import { LOCALE_STORAGE_KEY } from '@/i18n/locale.constants';
 import { createCartModule } from '@/store/modules/cart';
 import { createCatalogModule } from '@/store/modules/catalog';
 import { createCheckoutModule } from '@/store/modules/checkout';
@@ -10,6 +12,7 @@ import { CART_STORAGE_KEY, readPersistedCart } from '@/store/persistence/cart-pe
 import { createCartPersistencePlugin } from '@/store/persistence/cart-persistence.plugin';
 import { CROSS_TAB_MUTATIONS } from '@/store/persistence/cross-tab.mutations';
 import { createCrossTabSyncPlugin } from '@/store/persistence/cross-tab-sync.plugin';
+import { createLocalePlugin } from '@/store/persistence/locale.plugin';
 import { createPersistencePlugin } from '@/store/persistence/persistence.plugin';
 import { readPersisted } from '@/store/persistence/read-persisted';
 import { safeGetItem } from '@/store/persistence/safe-storage';
@@ -38,6 +41,7 @@ export function createAppStore(deps: StoreDeps): AppStore {
       createPersistencePlugin(deps.storage, deps.now),
       createCartPersistencePlugin(deps.storage),
       createCrossTabSyncPlugin(deps.storage, deps.storageEvents ?? null, deps.now),
+      createLocalePlugin(deps.storage),
     ],
   });
   const restored = readPersisted(safeGetItem(deps.storage), deps.now());
@@ -52,6 +56,8 @@ export function createAppStore(deps: StoreDeps): AppStore {
   if (cartItems) {
     store.replaceState({ ...store.state, cart: { ...store.state.cart, items: cartItems } });
   }
+  const locale = initialLocale(safeGetItem(deps.storage, LOCALE_STORAGE_KEY), deps.languages ?? []);
+  store.commit('ui/HYDRATE_LOCALE', locale);
   return store;
 }
 

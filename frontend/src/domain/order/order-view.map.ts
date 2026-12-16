@@ -1,5 +1,7 @@
 import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
 import type { OrderViewKind } from '@/domain/order/order-view.types';
+import { t } from '@/i18n';
+import { translated } from '@/i18n/translated';
 import type { TransactionStatus } from '@/services/types/transaction-status.types';
 
 export const STATUS_VIEW: Readonly<Record<TransactionStatus, OrderViewKind>> = {
@@ -12,81 +14,71 @@ export const STATUS_VIEW: Readonly<Record<TransactionStatus, OrderViewKind>> = {
 };
 
 interface OrderViewButtons {
-  back?: string;
-  retry?: string;
-  recheck?: string;
+  readonly back?: string;
+  readonly retry?: string;
+  readonly recheck?: string;
 }
 
 interface OrderViewCopy {
-  title: string;
-  message: string | null;
-  buttons: OrderViewButtons;
+  readonly title: string;
+  readonly message: string | null;
+  readonly buttons: OrderViewButtons;
 }
 
-const BACK = 'Volver a la tienda';
-const RETRY = 'Intentar con otra tarjeta';
-const RECHECK = 'Volver a consultar';
+const BACK = 'order.back';
+const RETRY = 'order.retry';
+const RECHECK = 'order.recheck';
+
+function view(
+  titleKey: string,
+  messageKey: string | null,
+  buttons: Readonly<Record<string, string>> = {},
+): OrderViewCopy {
+  return {
+    get title() {
+      return t(titleKey);
+    },
+    get message() {
+      return messageKey === null ? null : t(messageKey);
+    },
+    buttons: translated(buttons),
+  };
+}
 
 export const ORDER_VIEW_COPY: Readonly<Record<OrderViewKind, OrderViewCopy>> = {
-  loading: { title: 'Cargando pedido…', message: null, buttons: {} },
-  notFound: {
-    title: 'No encontramos ese pedido',
-    message: 'Revisa el enlace o vuelve a la tienda.',
-    buttons: { back: BACK },
+  loading: view('order.loading.title', null),
+  notFound: view('order.notFound.title', 'order.notFound.message', { back: BACK }),
+  network: {
+    get title() {
+      return FAILURE_COPY.loadOrder.fallback;
+    },
+    message: null,
+    buttons: translated({ recheck: RECHECK }),
   },
-  network: { title: FAILURE_COPY.loadOrder.fallback, message: null, buttons: { recheck: RECHECK } },
-  pending: {
-    title: 'Procesando tu pago',
-    message:
-      'Estamos confirmando con tu banco. Puede tardar unos segundos. Si cierras o recargas, retomamos donde ibas.',
-    buttons: {},
-  },
-  timeout: {
-    title: 'Seguimos confirmando',
-    message: 'Todavía no tenemos la respuesta de tu banco.',
-    buttons: { recheck: RECHECK },
-  },
-  approved: {
-    title: '¡Pago aprobado!',
-    message: 'Tu lámina ya tiene dueño. Guarda tu número de pedido.',
-    buttons: { back: BACK },
-  },
-  declined: {
-    title: 'Pago rechazado',
-    message: 'No se hizo ningún cobro y la obra sigue disponible para ti.',
-    buttons: { retry: RETRY, back: BACK },
-  },
-  error: {
-    title: 'No pudimos completar el pago',
-    message: 'No se hizo ningún cobro.',
-    buttons: { retry: RETRY, back: BACK },
-  },
-  expired: {
-    title: 'La reserva venció',
-    message: 'Pasaron 15 minutos sin confirmar el pago y la copia volvió a la tienda.',
-    buttons: { back: BACK },
-  },
+  pending: view('order.pending.title', 'order.pending.message'),
+  timeout: view('order.timeout.title', 'order.timeout.message', { recheck: RECHECK }),
+  approved: view('order.approved.title', 'order.approved.message', { back: BACK }),
+  declined: view('order.declined.title', 'order.declined.message', { retry: RETRY, back: BACK }),
+  error: view('order.error.title', 'order.error.message', { retry: RETRY, back: BACK }),
+  expired: view('order.expired.title', 'order.expired.message', { back: BACK }),
 };
 
-export const MANY_COPIES_MESSAGE: Readonly<Partial<Record<OrderViewKind, string>>> = {
-  approved: 'Tus láminas ya tienen dueño. Guarda tu número de pedido.',
-  declined: 'No se hizo ningún cobro y las copias siguen disponibles para ti.',
-  expired: 'Pasaron 15 minutos sin confirmar el pago y las copias volvieron a la tienda.',
-};
+export const MANY_COPIES_MESSAGE: Readonly<Partial<Record<OrderViewKind, string>>> = translated({
+  approved: 'order.approved.many',
+  declined: 'order.declined.many',
+  expired: 'order.expired.many',
+});
 
-export const REVIEW_MESSAGE = {
-  one: 'Tu pago se aprobó, pero la última copia se vendió mientras pagabas. Tu pedido quedó en revisión.',
-  many: 'Tu pago se aprobó, pero las últimas copias se vendieron mientras pagabas. Tu pedido quedó en revisión.',
-} as const;
+export const REVIEW_MESSAGE = translated({ one: 'order.review.one', many: 'order.review.many' });
 
-export const WORKS_LABEL = { one: 'Obra', many: 'Obras' } as const;
+export const WORKS_LABEL = translated({ one: 'order.works.one', many: 'order.works.many' });
 
-export const DECLINED_REASON: Readonly<Record<'DECLINED' | 'VOIDED', string>> = {
-  DECLINED: 'Tu banco no aprobó la transacción',
-  VOIDED: 'La transacción fue anulada',
-};
+export const DECLINED_REASON = translated({
+  DECLINED: 'order.declinedReason.DECLINED',
+  VOIDED: 'order.declinedReason.VOIDED',
+});
 
-export const STATUS_LABEL: Readonly<Record<'DECLINED' | 'VOIDED', string>> = {
-  DECLINED: 'Declinada',
-  VOIDED: 'Anulada',
-};
+export const STATUS_LABEL = translated({
+  DECLINED: 'order.statusLabel.DECLINED',
+  VOIDED: 'order.statusLabel.VOIDED',
+});

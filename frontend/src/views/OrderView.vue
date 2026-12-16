@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import OrderResult from '@/components/order/OrderResult.vue';
@@ -10,12 +11,13 @@ import { privateHead } from '@/domain/seo/page-heads';
 import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 
+const { t } = useI18n();
 const store = useAppStore();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const pageWidth = PAGE_WIDTH_CLASS;
 
-usePageHead(() => privateHead('Tu pedido'));
+usePageHead(() => privateHead(t('seo.order')));
 const transaction = computed(() => {
   const current = store.state.payment.transaction;
   return current && current.id === id.value ? current : null;

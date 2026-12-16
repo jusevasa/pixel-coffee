@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Minus, Plus } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{
@@ -11,12 +12,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<(event: 'update:modelValue', value: number) => void>();
 
+const { t } = useI18n();
 const canDecrease = computed(() => !props.disabled && props.max > 0 && props.modelValue > 1);
 const canIncrease = computed(() => !props.disabled && props.modelValue < props.max);
-const suffix = computed(() => (props.itemName ? ` de ${props.itemName}` : ''));
-const groupLabel = computed(() => `Cantidad${suffix.value}`);
-const decreaseLabel = computed(() => `Quitar una copia${suffix.value}`);
-const increaseLabel = computed(() => `Agregar una copia${suffix.value}`);
+function labelled(plain: string, named: string): string {
+  return props.itemName ? t(named, { name: props.itemName }) : t(plain);
+}
+
+const groupLabel = computed(() => labelled('ui.stepper.quantity', 'ui.stepper.quantityOf'));
+const decreaseLabel = computed(() => labelled('ui.stepper.decrease', 'ui.stepper.decreaseOf'));
+const increaseLabel = computed(() => labelled('ui.stepper.increase', 'ui.stepper.increaseOf'));
 
 function decrease() {
   emit('update:modelValue', props.modelValue - 1);
@@ -39,7 +44,7 @@ function increase() {
     >
       <Minus aria-hidden="true" />
     </Button>
-    <span aria-live="polite" aria-atomic="true" class="min-w-6 text-center font-pixel text-lg"><span class="sr-only">Cantidad: </span>{{ modelValue }}</span>
+    <span aria-live="polite" aria-atomic="true" class="min-w-6 text-center font-pixel text-lg"><span class="sr-only">{{ t('ui.stepper.current') }}</span>{{ modelValue }}</span>
     <Button
       type="button"
       variant="outline"

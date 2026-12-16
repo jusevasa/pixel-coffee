@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
@@ -16,6 +17,7 @@ import { useAppStore } from '@/store';
 import type { AddResult } from '@/store/modules/cart';
 import NotFoundView from './NotFoundView.vue';
 
+const { t } = useI18n();
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
@@ -32,7 +34,7 @@ const loadFailed = computed(() => store.state.catalog.status === 'error');
 const loadError = computed(() => store.state.catalog.error);
 const frozen = computed(() => store.state.payment.payAttempted);
 const addDisabled = computed(() => soldOut.value || frozen.value);
-const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
+const addLabel = computed(() => (soldOut.value ? t('domain.stock.soldOut') : t('ui.product.add')));
 
 usePageHead((origin) => {
   if (notFound.value) return notFoundHead();
@@ -48,7 +50,10 @@ const deliveryLine = computed(() => {
     .filter((city) => city.code !== 'BOG')
     .map((city) => city.deliveryFeeInCents);
   const rest = others.length > 0 ? Math.max(...others) : bogota.deliveryFeeInCents;
-  return `Envío a toda Colombia · Bogotá ${formatCop(bogota.deliveryFeeInCents)} · resto del país ${formatCop(rest)}`;
+  return t('ui.product.delivery', {
+    bogota: formatCop(bogota.deliveryFeeInCents),
+    rest: formatCop(rest),
+  });
 });
 
 async function ensureDelivery(signal: AbortSignal) {
@@ -133,8 +138,8 @@ async function addToCart() {
     class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
     :class="PAGE_WIDTH_CLASS"
   >
-    <nav aria-label="Migas de pan" class="md:col-span-2">
-      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection"><span aria-hidden="true">‹ </span>Colección</RouterLink>
+    <nav :aria-label="t('ui.product.breadcrumb')" class="md:col-span-2">
+      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection"><span aria-hidden="true">‹ </span>{{ t('ui.catalog.collection') }}</RouterLink>
     </nav>
     <div class="border-2 border-border bg-paper shadow-hard">
       <img
@@ -151,7 +156,7 @@ async function addToCart() {
     </div>
     <div class="flex min-w-0 flex-col gap-4">
       <h1 class="font-pixel text-2xl uppercase">{{ product.name }}</h1>
-      <p class="text-sm">Lámina impresa 30×30 cm · Edición numerada de {{ product.editionSize }}</p>
+      <p class="text-sm">{{ t('ui.product.format', { edition: product.editionSize }) }}</p>
       <p>{{ product.description }}</p>
       <StockIndicator :stock="product.stock" :edition-size="product.editionSize" />
       <p class="font-pixel text-2xl">{{ formatCop(product.priceInCents) }}</p>
@@ -166,7 +171,7 @@ async function addToCart() {
   </main>
   <main v-else-if="loadFailed" class="flex flex-col items-start gap-3 py-4" :class="PAGE_WIDTH_CLASS">
     <p>{{ loadError }}</p>
-    <Button type="button" data-testid="retry" @click="retry">Reintentar</Button>
+    <Button type="button" data-testid="retry" @click="retry">{{ t('ui.retry') }}</Button>
   </main>
   <ProductDetailSkeleton v-else />
 </template>

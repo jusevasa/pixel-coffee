@@ -10,4 +10,5 @@ export interface StoreDeps {
   newId: () => string;
   storage: Storage | null;
   storageEvents?: EventTarget | null;
+  languages?: readonly string[];
 }

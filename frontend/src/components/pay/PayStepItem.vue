@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { PayStep } from '@/store/types/pay-step';
@@ -14,9 +15,10 @@ const props = defineProps<{
 
 defineEmits<{ edit: [] }>();
 
+const { t } = useI18n();
 const testId = computed(() => `step-${props.value}`);
 const editId = computed(() => `edit-${props.value}`);
-const editLabel = computed(() => `Editar ${props.title.toLowerCase()}`);
+const editLabel = computed(() => t('ui.pay.editLabel', { step: props.title.toLowerCase() }));
 const locked = computed(() => props.state === 'locked');
 const done = computed(() => props.state === 'done');
 const closed = computed(() => props.state !== 'open');
@@ -64,7 +66,7 @@ const itemClass = computed(() => [
         :aria-label="editLabel"
         @click="$emit('edit')"
       >
-        Editar
+        {{ t('ui.pay.edit') }}
       </Button>
     </div>
     <p v-if="done" class="px-4 pb-4 text-sm">{{ summary }}</p>

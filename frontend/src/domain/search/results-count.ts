@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export function resultsCountLabel(count: number): string {
-  return count === 1 ? '1 obra encontrada' : `${count} obras encontradas`;
+  return t('domain.resultsCount', count);
 }

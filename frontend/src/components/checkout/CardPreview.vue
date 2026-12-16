@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { CardBrand } from '@/domain/card/card.types';
 import { formatCardNumber } from '@/domain/card/card-number';
 
@@ -10,6 +11,7 @@ const props = defineProps<{
   brand: CardBrand | null;
 }>();
 
+const { t } = useI18n();
 const formatted = computed(() => formatCardNumber(props.number));
 const visaDimmed = computed(() => props.brand !== null && props.brand !== 'VISA');
 const mastercardDimmed = computed(() => props.brand !== null && props.brand !== 'MASTERCARD');
@@ -49,8 +51,8 @@ const amexDimmed = computed(() => props.brand !== null && props.brand !== 'AMEX'
     </div>
     <span data-testid="preview-number" class="font-pixel text-base tracking-wider break-all sm:text-lg">{{ formatted || '•••• •••• •••• ••••' }}</span>
     <div class="flex items-center justify-between gap-2 font-pixel text-[10px] uppercase">
-      <span class="min-w-0 truncate" data-testid="preview-holder">{{ holder || 'Nombre Apellido' }}</span>
-      <span data-testid="preview-expiry">{{ expiry || 'MM/AA' }}</span>
+      <span class="min-w-0 truncate" data-testid="preview-holder">{{ holder || t('ui.card.previewHolder') }}</span>
+      <span data-testid="preview-expiry">{{ expiry || t('ui.card.expiryPlaceholder') }}</span>
     </div>
   </div>
 </template>

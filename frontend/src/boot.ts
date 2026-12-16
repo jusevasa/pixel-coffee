@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import type { Router, RouterHistory } from 'vue-router';
 import App from '@/App.vue';
 import { loadConfig } from '@/config';
+import { i18n } from '@/i18n';
 import { createAppRouter } from '@/router';
 import { createApiClient } from '@/services/api/create-api-client';
 import { createCardTokenizer } from '@/services/payments/create-card-tokenizer';
@@ -15,6 +16,7 @@ export interface BootOptions {
   env: { VITE_API_BASE_URL?: string };
   storage: Storage | null;
   storageEvents?: EventTarget | null;
+  languages?: readonly string[];
   fetchFn?: typeof fetch;
   target: string | Element;
   history?: RouterHistory;
@@ -38,10 +40,11 @@ export async function boot(options: BootOptions): Promise<BootResult> {
     newId: () => crypto.randomUUID(),
     storage: options.storage,
     storageEvents: options.storageEvents ?? null,
+    languages: options.languages ?? [],
   });
 
   const router = createAppRouter(options.history);
-  const app = createApp(App).use(router).use(store, storeKey);
+  const app = createApp(App).use(router).use(store, storeKey).use(i18n);
 
   const bootRoute = router.resolve(router.options.history.location);
   const target = bootTarget(store.state, bootRoute.name);

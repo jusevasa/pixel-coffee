@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
 import PixelMark from '@/components/order/PixelMark.vue';
@@ -20,6 +21,7 @@ import { useAppStore } from '@/store';
 
 const props = defineProps<{ orderId: string }>();
 
+const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 
@@ -153,11 +155,11 @@ async function retryWithNewCard() {
       <template v-if="view === 'pending'">
         <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
         <p class="text-sm">{{ message }}</p>
-        <span class="border-2 border-border bg-paper px-3 py-1 text-xs">Pedido {{ transaction?.reference }} · Pendiente</span>
+        <span class="border-2 border-border bg-paper px-3 py-1 text-xs">{{ t('ui.order.pendingBadge', { reference: transaction?.reference }) }}</span>
       </template>
       <template v-else>
         <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
-        <p class="text-sm">{{ message }} Pedido {{ transaction?.reference }}.</p>
+        <p class="text-sm">{{ message }} {{ t('ui.order.referenceLine', { reference: transaction?.reference }) }}</p>
         <Button type="button" data-testid="recheck" @click="recheck">{{ copy.buttons.recheck }}</Button>
       </template>
     </template>
@@ -175,19 +177,19 @@ async function retryWithNewCard() {
           </dd>
         </div>
         <div class="flex justify-between gap-3">
-          <dt class="shrink-0">Pedido</dt>
+          <dt class="shrink-0">{{ t('ui.order.order') }}</dt>
           <dd class="min-w-0 break-all">{{ transaction?.reference }}</dd>
         </div>
         <div v-if="transaction?.gatewayTransactionId" class="flex justify-between gap-3">
-          <dt class="shrink-0">Ref. de pago</dt>
+          <dt class="shrink-0">{{ t('ui.order.paymentRef') }}</dt>
           <dd class="min-w-0 break-all">{{ transaction.gatewayTransactionId }}</dd>
         </div>
         <div class="flex justify-between gap-3">
-          <dt class="shrink-0">Entrega</dt>
+          <dt class="shrink-0">{{ t('ui.pay.delivery') }}</dt>
           <dd class="min-w-0 text-right break-words">{{ deliveryLine }}</dd>
         </div>
         <div class="flex justify-between gap-3">
-          <dt class="shrink-0">Entrega estimada</dt>
+          <dt class="shrink-0">{{ t('ui.order.estimate') }}</dt>
           <dd class="min-w-0 text-right">{{ estimate }}</dd>
         </div>
       </dl>
@@ -201,15 +203,15 @@ async function retryWithNewCard() {
       <p class="text-sm">{{ message }}</p>
       <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
         <div class="flex justify-between gap-3">
-          <dt>Pedido</dt>
+          <dt>{{ t('ui.order.order') }}</dt>
           <dd class="min-w-0 break-all">{{ transaction?.reference }}</dd>
         </div>
         <div class="flex justify-between gap-3">
-          <dt>Estado</dt>
+          <dt>{{ t('ui.order.status') }}</dt>
           <dd class="font-semibold text-destructive">{{ statusLabel }}</dd>
         </div>
         <div class="flex justify-between gap-3">
-          <dt>Tarjeta</dt>
+          <dt>{{ t('ui.pay.card') }}</dt>
           <dd>{{ cardLine }}</dd>
         </div>
       </dl>

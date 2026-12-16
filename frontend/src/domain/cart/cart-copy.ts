@@ -1,22 +1,26 @@
 import type { CartChange } from '@/domain/cart/cart-change';
+import { t } from '@/i18n';
 
-export const FULL_CART_NOTICE = 'Tu carrito ya tiene 10 obras distintas';
+export function fullCartNotice(): string {
+  return t('domain.cart.full');
+}
 
 function copiesText(count: number): string {
-  return count === 1 ? `${count} copia` : `${count} copias`;
+  return t('domain.copies', count);
 }
 
 const SENTENCES: Record<CartChange['kind'], (change: CartChange) => string> = {
-  removed: (change) => `${change.name} se agotó.`,
-  reduced: (change) => `${change.name} bajó a ${copiesText(change.quantity)}.`,
+  removed: (change) => t('domain.cart.removed', { name: change.name }),
+  reduced: (change) =>
+    t('domain.cart.reduced', { name: change.name, copies: copiesText(change.quantity) }),
 };
 
 export function describeChanges(changes: readonly CartChange[]): string | null {
   if (changes.length === 0) return null;
   const sentences = changes.map((change) => SENTENCES[change.kind](change));
-  return `Ajustamos tu carrito: ${sentences.join(' ')}`;
+  return t('domain.cart.adjusted', { sentences: sentences.join(' ') });
 }
 
 export function cappedNotice(cap: number): string {
-  return `Solo puedes llevar ${copiesText(cap)} de esta obra`;
+  return t('domain.cart.capped', { copies: copiesText(cap) });
 }

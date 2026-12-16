@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { parseHomeQuery } from '@/domain/search/home-query';
 import { SEARCH_DEBOUNCE_MS } from '@/domain/search/search.constants';
@@ -8,6 +9,7 @@ import { searchLocation } from '@/domain/search/search-location';
 import PixelSearch from './PixelSearch.vue';
 import SearchField from './SearchField.vue';
 
+const { t } = useI18n();
 const COLLECTION_ROUTE = 'collection';
 
 const route = useRoute();
@@ -99,7 +101,7 @@ onBeforeUnmount(() => {
     <button
       ref="toggle"
       type="button"
-      aria-label="Buscar obra"
+      :aria-label="t('ui.search.label')"
       data-testid="mobile-search-toggle"
       :aria-expanded="open"
       class="inline-flex size-11 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden"
@@ -119,7 +121,7 @@ onBeforeUnmount(() => {
       </div>
       <button
         type="button"
-        aria-label="Cerrar búsqueda"
+        :aria-label="t('ui.search.close')"
         class="inline-flex size-11 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         @click="closeBar"
       >

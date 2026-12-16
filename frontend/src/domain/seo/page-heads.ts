@@ -1,16 +1,15 @@
 import { isFiltered } from '@/domain/search/home-query';
 import type { HomeQuery } from '@/domain/search/home-query.types';
 import type { PageHead } from '@/domain/seo/page-head.types';
-import {
-  DEFAULT_DESCRIPTION,
-  DESCRIPTION_MAX_LENGTH,
-  HOME_TITLE,
-  SCHEMA_CONTEXT,
-  SITE_NAME,
-} from '@/domain/seo/seo.constants';
+import { DESCRIPTION_MAX_LENGTH, SCHEMA_CONTEXT, SITE_NAME } from '@/domain/seo/seo.constants';
+import { t } from '@/i18n';
 import type { Product } from '@/services/types/product';
 
 const ELLIPSIS = '…';
+
+function defaultDescription(): string {
+  return t('seo.defaultDescription');
+}
 
 function pageTitle(name: string): string {
   return `${name} | ${SITE_NAME}`;
@@ -19,7 +18,7 @@ function pageTitle(name: string): string {
 function hiddenHead(title: string): PageHead {
   return {
     title: pageTitle(title),
-    description: DEFAULT_DESCRIPTION,
+    description: defaultDescription(),
     path: null,
     image: null,
     type: 'website',
@@ -30,7 +29,7 @@ function hiddenHead(title: string): PageHead {
 
 function shorten(text: string): string {
   const clean = text.trim().replace(/\s+/g, ' ');
-  if (clean === '') return DEFAULT_DESCRIPTION;
+  if (clean === '') return defaultDescription();
   if (clean.length <= DESCRIPTION_MAX_LENGTH) return clean;
   return `${clean.slice(0, DESCRIPTION_MAX_LENGTH - ELLIPSIS.length).trimEnd()}${ELLIPSIS}`;
 }
@@ -44,11 +43,11 @@ function pesos(cents: number): string {
 }
 
 export function collectionHead(query: HomeQuery): PageHead {
-  if (query.q !== '') return hiddenHead(`Resultados para «${query.q}»`);
-  if (isFiltered(query)) return hiddenHead('Colección filtrada');
+  if (query.q !== '') return hiddenHead(t('seo.results', { query: query.q }));
+  if (isFiltered(query)) return hiddenHead(t('seo.filtered'));
   return {
-    title: HOME_TITLE,
-    description: DEFAULT_DESCRIPTION,
+    title: t('seo.homeTitle'),
+    description: defaultDescription(),
     path: '/',
     image: null,
     type: 'website',
@@ -64,7 +63,7 @@ export function productHead(product: Product, origin: string): PageHead {
   const description = shorten(product.description);
   const availability = product.stock > 0 ? 'InStock' : 'SoldOut';
   return {
-    title: pageTitle(`${product.name} — Lámina en pixel art`),
+    title: pageTitle(t('seo.productTitle', { name: product.name })),
     description,
     path,
     image,
@@ -95,9 +94,9 @@ export function privateHead(title: string): PageHead {
 }
 
 export function notFoundHead(): PageHead {
-  return hiddenHead('Página no encontrada');
+  return hiddenHead(t('seo.notFound'));
 }
 
 export function loadingHead(): PageHead {
-  return hiddenHead('Cargando obra…');
+  return hiddenHead(t('seo.loading'));
 }

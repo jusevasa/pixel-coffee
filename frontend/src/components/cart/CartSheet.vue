@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import PixelCup from '@/components/layout/PixelCup.vue';
@@ -18,6 +19,7 @@ import type { CartItem } from '@/store/modules/cart/state';
 import { payGuard } from '@/store/resume/pay-guard';
 import CartLineItem from './CartLineItem.vue';
 
+const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 const route = useRoute();
@@ -43,8 +45,8 @@ function remove(productId: string) {
 async function emptyCart() {
   const removed: CartItem[] = await store.dispatch('cart/empty');
   if (removed.length === 0) return;
-  toast('Vaciaste el carrito', {
-    action: { label: 'Deshacer', onClick: () => store.dispatch('cart/restore', removed) },
+  toast(t('ui.cart.cleared'), {
+    action: { label: t('ui.cart.undo'), onClick: () => store.dispatch('cart/restore', removed) },
   });
 }
 
@@ -84,7 +86,7 @@ watch(open, (value) => {
       class="w-full gap-0 border-l-2 border-border p-0 data-[state=closed]:duration-200 data-[state=open]:duration-200 motion-reduce:animate-none motion-reduce:transition-none sm:w-82.5 sm:max-w-none"
     >
       <SheetHeader class="flex-row items-center justify-between gap-3 border-b-2 border-border pr-14">
-        <SheetTitle class="font-pixel text-base uppercase">Tu carrito</SheetTitle>
+        <SheetTitle class="font-pixel text-base uppercase">{{ t('ui.cart.title') }}</SheetTitle>
         <Button
           v-if="!isEmpty && !frozen"
           type="button"
@@ -93,17 +95,17 @@ watch(open, (value) => {
           class="h-auto p-0 text-xs text-destructive"
           @click="emptyCart"
         >
-          Vaciar carrito
+          {{ t('ui.cart.clear') }}
         </Button>
-        <SheetDescription class="sr-only">Las obras que vas a comprar</SheetDescription>
+        <SheetDescription class="sr-only">{{ t('ui.cart.description') }}</SheetDescription>
       </SheetHeader>
       <div
         v-if="isEmpty"
         class="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center"
       >
         <PixelCup :size="64" />
-        <p class="font-pixel text-sm uppercase">Tu carrito está vacío</p>
-        <Button type="button" @click="viewCollection">Ver colección</Button>
+        <p class="font-pixel text-sm uppercase">{{ t('ui.cart.empty') }}</p>
+        <Button type="button" @click="viewCollection">{{ t('ui.home.viewCollection') }}</Button>
       </div>
       <template v-else>
         <ul class="min-h-0 flex-1 overflow-y-auto">
@@ -119,12 +121,12 @@ watch(open, (value) => {
         </ul>
         <SheetFooter class="gap-3 border-t-2 border-border bg-paper">
           <p class="flex items-baseline justify-between font-pixel text-sm uppercase">
-            <span>Subtotal</span>
+            <span>{{ t('ui.summary.subtotal') }}</span>
             <span data-testid="cart-subtotal">{{ subtotal }}</span>
           </p>
-          <p class="text-xs">El envío y la tarifa se calculan en el pago</p>
-          <Button type="button" size="lg" class="w-full" @click="proceed">Continuar</Button>
-          <Button type="button" variant="outline" class="w-full" @click="close">Seguir comprando</Button>
+          <p class="text-xs">{{ t('ui.cart.shippingNote') }}</p>
+          <Button type="button" size="lg" class="w-full" @click="proceed">{{ t('ui.cart.proceed') }}</Button>
+          <Button type="button" variant="outline" class="w-full" @click="close">{{ t('ui.cart.keepShopping') }}</Button>
         </SheetFooter>
       </template>
     </SheetContent>

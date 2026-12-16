@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export function emptyResultsMessage(q: string): string {
-  return q ? `No encontramos obras con «${q}»` : 'No hay obras con estos filtros';
+  return q ? t('domain.emptyQuery', { query: q }) : t('domain.emptyFilters');
 }

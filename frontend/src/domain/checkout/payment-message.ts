@@ -1,6 +1,10 @@
-import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
+import { matchesMessage } from '@/i18n/matches-message';
+
+export function isTermsFailure(error: string | null): boolean {
+  return matchesMessage(error, 'errors.loadTerms');
+}
 
 export function paymentMessage(error: string | null, quoteError: string | null): string | null {
-  const shown = error === FAILURE_COPY.loadTerms.fallback ? null : error;
+  const shown = isTermsFailure(error) ? null : error;
   return shown ?? quoteError;
 }

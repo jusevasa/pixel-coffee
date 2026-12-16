@@ -155,6 +155,18 @@ describe('CartSheet', () => {
     ]);
   });
 
+  it('empties the cart in English and offers to undo it', async () => {
+    toast.mockClear();
+    const { store } = await inCart({ deps: { languages: ['en-US'] } });
+    const { wrapper } = await open(store);
+    await buttonByText(wrapper, 'Clear cart')?.trigger('click');
+    await flushPromises();
+    expect(store.state.cart.items).toEqual([]);
+    expect(toast).toHaveBeenCalledWith('You cleared your cart', {
+      action: { label: 'Undo', onClick: expect.any(Function) },
+    });
+  });
+
   it('hides Vaciar carrito while a payment is in flight', async () => {
     const { store } = await inCart();
     store.commit('payment/SET_PAY_ATTEMPTED', true);

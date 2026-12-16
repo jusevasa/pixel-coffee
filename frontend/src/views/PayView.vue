@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import BusyButton from '@/components/checkout/BusyButton.vue';
@@ -28,6 +29,7 @@ import type { PayStep } from '@/store/types/pay-step';
 
 type StepState = 'open' | 'done' | 'locked';
 
+const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 const actionBar = ACTION_BAR_CLASS;
@@ -38,7 +40,7 @@ const showPanel = ref(false);
 const leaving = ref(false);
 const summaryId = useId();
 
-usePageHead(() => privateHead('Pago'));
+usePageHead(() => privateHead(t('seo.pay')));
 
 const unanswered = computed(
   () => store.state.payment.payAttempted && store.state.payment.busy !== 'paying',
@@ -189,28 +191,28 @@ watch(unanswered, (now) => {
 
 <template>
   <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="PAGE_WIDTH_CLASS">
-    <h1 v-if="!showPanel" class="sr-only">Pago</h1>
+    <h1 v-if="!showPanel" class="sr-only">{{ t('seo.pay') }}</h1>
     <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
     <section v-else-if="leaving" class="flex flex-col gap-4" aria-live="polite">
       <OrderSummaryBar :total-in-cents="frozenTotal" :open="false" :controls="summaryId" />
-      <BusyButton type="button" size="lg" class="w-full" data-testid="pay" :busy="true" busy-label="Procesando…">
-        Pagar
+      <BusyButton type="button" size="lg" class="w-full" data-testid="pay" :busy="true" :busy-label="t('ui.pay.processing')">
+        {{ t('ui.pay.pay') }}
       </BusyButton>
     </section>
     <template v-else-if="ready">
       <OrderSummaryBar :total-in-cents="barTotal" :open="summaryOpen" :controls="summaryId" @toggle="toggleSummary" />
       <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
         <Accordion type="single" :model-value="step" class="flex flex-col gap-3 md:col-span-2">
-          <PayStepItem value="delivery" :number="1" title="Entrega" :state="states.delivery" :summary="deliveryLine" @edit="editStep('delivery')">
+          <PayStepItem value="delivery" :number="1" :title="t('ui.pay.delivery')" :state="states.delivery" :summary="deliveryLine" @edit="editStep('delivery')">
             <DeliveryForm class="pb-4" @submit="continueToCard">
               <div :class="actionBar">
                 <Button type="submit" size="lg" class="w-full" data-testid="continue-card">
-                  Continuar a la tarjeta
+                  {{ t('ui.pay.continueToCard') }}
                 </Button>
               </div>
             </DeliveryForm>
           </PayStepItem>
-          <PayStepItem value="card" :number="2" title="Tarjeta" :state="states.card" :summary="cardLine" @edit="editStep('card')">
+          <PayStepItem value="card" :number="2" :title="t('ui.pay.card')" :state="states.card" :summary="cardLine" @edit="editStep('card')">
             <div class="flex flex-col gap-4 pb-4">
               <fieldset :disabled="reviewing" class="flex min-w-0 flex-col gap-4 disabled:opacity-60">
                 <CardForm />
@@ -224,15 +226,15 @@ watch(unanswered, (now) => {
                   class="w-full"
                   data-testid="review-order"
                   :busy="reviewing"
-                  busy-label="Validando tarjeta…"
+                  :busy-label="t('ui.pay.validatingCard')"
                   @click="reviewOrder"
                 >
-                  Revisar pedido
+                  {{ t('ui.pay.reviewOrder') }}
                 </BusyButton>
               </div>
             </div>
           </PayStepItem>
-          <PayStepItem value="review" :number="3" title="Revisar y pagar" :state="states.review" summary="">
+          <PayStepItem value="review" :number="3" :title="t('ui.pay.reviewStep')" :state="states.review" summary="">
             <ReviewStep />
           </PayStepItem>
         </Accordion>

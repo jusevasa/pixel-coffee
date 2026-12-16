@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   SelectContent,
   SelectItem,
@@ -17,6 +18,7 @@ import { useAppStore } from '@/store';
 import CardPreview from './CardPreview.vue';
 import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
+const { t } = useI18n();
 const store = useAppStore();
 const ids = {
   number: useId(),
@@ -35,8 +37,8 @@ const ready = computed(
 );
 const meta = computed(() => store.state.checkout.cardMeta);
 const readyLabel = computed(() => {
-  if (!meta.value) return 'Tarjeta lista';
-  return `Tarjeta ${BRAND_NAMES[meta.value.brand]} •••• ${meta.value.last4} lista`;
+  if (!meta.value) return t('ui.card.ready');
+  return t('ui.card.readyWith', { brand: BRAND_NAMES[meta.value.brand], last4: meta.value.last4 });
 });
 const brandLabel = computed(() => {
   if (brand.value === null) return '';
@@ -117,13 +119,13 @@ function useAnother() {
       data-testid="use-another-card"
       @click="useAnother"
     >
-      Usar otra tarjeta
+      {{ t('ui.card.useAnother') }}
     </button>
   </div>
   <div v-else class="flex flex-col gap-4">
     <CardPreview :number="card.number" :holder="card.holder" :expiry="card.expiry" :brand="brand" />
     <div class="flex flex-col gap-1">
-      <label :for="ids.number" :class="labelClass">Número de tarjeta</label>
+      <label :for="ids.number" :class="labelClass">{{ t('ui.card.number') }}</label>
       <div class="relative">
         <input
           :id="ids.number"
@@ -144,11 +146,11 @@ function useAnother() {
           class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-pixel text-xs text-primary"
         >{{ brandLabel }}</span>
       </div>
-      <p :id="hintId" class="text-xs text-coffee/70">Aceptamos Visa, Mastercard y American Express. No se aceptan tarjetas virtuales.</p>
+      <p :id="hintId" class="text-xs text-coffee/70">{{ t('ui.card.hint') }}</p>
       <p v-if="errors.number" :id="errorId('number')" :class="errorClass">{{ errors.number }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.holder" :class="labelClass">Nombre en la tarjeta</label>
+      <label :for="ids.holder" :class="labelClass">{{ t('ui.card.holder') }}</label>
       <input
         :id="ids.holder"
         type="text"
@@ -165,13 +167,13 @@ function useAnother() {
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div class="flex min-w-0 flex-col gap-1">
-        <label :for="ids.expiry" :class="labelClass">Vence (MM/AA)</label>
+        <label :for="ids.expiry" :class="labelClass">{{ t('ui.card.expiry') }}</label>
         <input
           :id="ids.expiry"
           type="text"
           inputmode="numeric"
           autocomplete="cc-exp"
-          placeholder="MM/AA"
+          :placeholder="t('ui.card.expiryPlaceholder')"
           :class="fieldClass"
           :value="card.expiry"
           :aria-invalid="invalid('expiry')"
@@ -200,7 +202,7 @@ function useAnother() {
       </div>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.installments" :class="labelClass">Cuotas</label>
+      <label :for="ids.installments" :class="labelClass">{{ t('ui.card.installments') }}</label>
       <SelectRoot
         :model-value="String(card.installments)"
         @update:model-value="onInstallments"

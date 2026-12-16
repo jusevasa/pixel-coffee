@@ -2,9 +2,9 @@ import { aStore } from '@tests/support/factories/store.factory';
 import { describe, expect, it } from 'vitest';
 
 describe('ui module', () => {
-  it('starts with no notice and the cart closed', () => {
+  it('starts with no notice, the cart closed and in Spanish', () => {
     const { store } = aStore();
-    expect(store.state.ui).toEqual({ pendingNotice: null, cartOpen: false });
+    expect(store.state.ui).toEqual({ pendingNotice: null, cartOpen: false, locale: 'es' });
   });
 
   it('takeNotice returns the queued notice once', async () => {

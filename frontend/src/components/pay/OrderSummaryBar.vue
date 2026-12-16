@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { formatCop } from '@/domain/money';
 
 const props = defineProps<{ totalInCents: number; open: boolean; controls: string }>();
 
 defineEmits<{ toggle: [] }>();
 
-const label = computed(() => `Tu pedido · ${formatCop(props.totalInCents)}`);
+const { t } = useI18n();
+const label = computed(() => t('ui.summary.bar', { total: formatCop(props.totalInCents) }));
 const iconClass = computed(() => ({ 'rotate-180': props.open }));
 </script>
 

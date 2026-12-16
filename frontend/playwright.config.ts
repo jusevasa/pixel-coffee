@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     browserName: 'chromium',
+    locale: 'es-CO',
     trace: 'retain-on-failure',
   },
   projects: [

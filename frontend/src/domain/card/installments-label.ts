@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export function installmentsLabel(count: number): string {
-  return count === 1 ? '1 cuota' : `${count} cuotas`;
+  return t('domain.installments', count);
 }

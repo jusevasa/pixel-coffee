@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, type Locator, type Page } from '@playwr
 
 export const CART_KEY = 'pixel-coffee:cart:v1';
 export const FLOW_KEY = 'pixel-coffee:flow:v2';
+export const LOCALE_KEY = 'pixel-coffee:locale';
 export const APPROVED_CARD = '4242 4242 4242 4242';
 export const DECLINED_CARD = '4111 1111 1111 1111';
 export const CARD_CVC = '987';

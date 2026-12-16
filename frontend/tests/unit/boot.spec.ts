@@ -139,4 +139,18 @@ describe('boot', () => {
     const { router } = await bootInto(target, fetchFn, '/', storage);
     expect(router.currentRoute.value.name).toBe('collection');
   });
+
+  it('opens in English when the browser prefers it and nothing is stored', async () => {
+    const fetchFn = fetchWith(() => new Promise<Response>(() => undefined));
+    const { store } = await boot({
+      env: { VITE_API_BASE_URL: 'http://api.test/v1/' },
+      storage: memoryStorage(),
+      languages: ['en-US'],
+      fetchFn: fetchFn as unknown as typeof fetch,
+      target,
+      history: createMemoryHistory(),
+    });
+    expect(store.state.ui.locale).toBe('en');
+    expect(target.textContent).toContain('Skip to content');
+  });
 });
