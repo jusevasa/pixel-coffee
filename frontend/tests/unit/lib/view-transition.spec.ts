@@ -23,13 +23,15 @@ function makeRouter(): Router {
 
 function recordingEnv(router: Router, overrides: Partial<ViewTransitionEnv> = {}) {
   const seen: unknown[] = [];
-  const startViewTransition = vi.fn((update: () => Promise<void>): ViewTransitionHandle => {
-    seen.push(router.currentRoute.value.name);
-    const finished = update().then(() => {
+  const startViewTransition = vi.fn(
+    (update: () => Promise<void>, _kind?: string): ViewTransitionHandle => {
       seen.push(router.currentRoute.value.name);
-    });
-    return { ready: Promise.resolve(), finished };
-  });
+      const finished = update().then(() => {
+        seen.push(router.currentRoute.value.name);
+      });
+      return { ready: Promise.resolve(), finished };
+    },
+  );
   const env: ViewTransitionEnv = {
     startViewTransition,
     prefersReducedMotion: () => false,
@@ -49,6 +51,7 @@ describe('installObraTransitions', () => {
     await Promise.resolve();
     expect(startViewTransition).toHaveBeenCalledTimes(1);
     expect(seen).toEqual(['collection', 'product']);
+    expect(startViewTransition.mock.calls[0]?.[1]).toBe('obra');
   });
 
   it('wraps the way back from a work to the collection', async () => {
@@ -71,6 +74,7 @@ describe('installObraTransitions', () => {
     await Promise.resolve();
     expect(startViewTransition).toHaveBeenCalledTimes(1);
     expect(seen).toEqual(['pay', 'order']);
+    expect(startViewTransition.mock.calls[0]?.[1]).toBe('result');
     await router.push('/');
     await router.push('/pago');
     expect(startViewTransition).toHaveBeenCalledTimes(1);
@@ -240,14 +244,27 @@ describe('browserViewTransitionEnv', () => {
     expect(env.animatedByBrowser()).toBe(false);
   });
 
-  it('binds startViewTransition when the browser has it', () => {
-    const startViewTransition = vi.fn().mockReturnValue({});
-    vi.stubGlobal('document', Object.assign(Object.create(document), { startViewTransition }));
+  it('marks the page with the kind of transition while it runs', async () => {
+    const root = document.createElement('html');
+    let release: () => void = () => {};
+    const finished = new Promise<void>((done) => {
+      release = done;
+    });
+    const startViewTransition = vi.fn(() => {
+      expect(root.dataset.viewTransition).toBe('result');
+      return { ready: Promise.resolve(), finished };
+    });
+    vi.stubGlobal('document', { startViewTransition, documentElement: root });
     try {
       const env = browserViewTransitionEnv();
       const update = async () => {};
-      env.startViewTransition?.(update);
+      env.startViewTransition?.(update, 'result');
       expect(startViewTransition).toHaveBeenCalledWith(update);
+      expect(root.dataset.viewTransition).toBe('result');
+      release();
+      await finished;
+      await Promise.resolve();
+      expect(root.dataset.viewTransition).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
     }

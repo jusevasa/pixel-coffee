@@ -1,5 +1,5 @@
 import { nextTick } from 'vue';
-import type { Router } from 'vue-router';
+import type { RouteLocationNormalized, Router } from 'vue-router';
 import { isObraNavigation, isResultNavigation } from '@/lib/obra-transition';
 
 export interface ViewTransitionHandle {
@@ -7,13 +7,27 @@ export interface ViewTransitionHandle {
   finished: Promise<void>;
 }
 
+export type ViewTransitionKind = 'obra' | 'result';
+
 export interface ViewTransitionEnv {
-  startViewTransition: ((update: () => Promise<void>) => ViewTransitionHandle) | null;
+  startViewTransition:
+    | ((update: () => Promise<void>, kind: ViewTransitionKind) => ViewTransitionHandle)
+    | null;
   prefersReducedMotion: () => boolean;
   animatedByBrowser: () => boolean;
 }
 
 const noop = (): void => {};
+
+function startMarked(update: () => Promise<void>, kind: ViewTransitionKind): ViewTransitionHandle {
+  const root = document.documentElement;
+  root.dataset.viewTransition = kind;
+  const transition = document.startViewTransition(update);
+  transition.finished.catch(noop).finally(() => {
+    if (root.dataset.viewTransition === kind) delete root.dataset.viewTransition;
+  });
+  return transition;
+}
 
 export function browserViewTransitionEnv(): ViewTransitionEnv {
   let animated = false;
@@ -29,7 +43,7 @@ export function browserViewTransitionEnv(): ViewTransitionEnv {
   const hasApi =
     typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
   return {
-    startViewTransition: hasApi ? (update) => document.startViewTransition(update) : null,
+    startViewTransition: hasApi ? (update, kind) => startMarked(update, kind) : null,
     prefersReducedMotion: () =>
       typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
     animatedByBrowser: () => {
@@ -38,6 +52,14 @@ export function browserViewTransitionEnv(): ViewTransitionEnv {
       return was;
     },
   };
+}
+
+function transitionKind(
+  to: RouteLocationNormalized,
+  from: RouteLocationNormalized,
+): ViewTransitionKind | null {
+  if (isResultNavigation(to, from)) return 'result';
+  return isObraNavigation(to, from) ? 'obra' : null;
 }
 
 export function installObraTransitions(
@@ -49,12 +71,8 @@ export function installObraTransitions(
   });
   router.beforeResolve((to, from) => {
     const byBrowser = env.animatedByBrowser();
-    if (
-      byBrowser ||
-      !env.startViewTransition ||
-      env.prefersReducedMotion() ||
-      !(isObraNavigation(to, from) || isResultNavigation(to, from))
-    )
+    const kind = transitionKind(to, from);
+    if (byBrowser || !env.startViewTransition || env.prefersReducedMotion() || kind === null)
       return;
     const start = env.startViewTransition;
     return new Promise<void>((proceed) => {
@@ -67,7 +85,7 @@ export function installObraTransitions(
       const transition = start(() => {
         proceed();
         return settled;
-      });
+      }, kind);
       transition.ready.catch(noop);
       transition.finished.catch(noop);
     });

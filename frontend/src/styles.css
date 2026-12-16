@@ -189,6 +189,11 @@ img.pixelated {
   image-rendering: pixelated;
 }
 
+html[data-view-transition="result"]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
 ::view-transition-old(*),
 ::view-transition-new(*) {
   image-rendering: pixelated;
