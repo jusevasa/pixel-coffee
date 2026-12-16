@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import PixelSkeleton from '@/components/feedback/PixelSkeleton.vue';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import PageLayout from '@/components/layout/PageLayout.vue';
 
 const { t } = useI18n();
 </script>
 
 <template>
-  <main class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12" :class="PAGE_WIDTH_CLASS">
+  <PageLayout tag="main" class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
     <div role="status" aria-busy="true" class="contents">
       <span class="sr-only">{{ t('ui.catalog.loadingWork') }}</span>
       <div class="flex h-6 items-center md:col-span-2">
@@ -31,5 +31,5 @@ const { t } = useI18n();
         </div>
       </div>
     </div>
-  </main>
+  </PageLayout>
 </template>

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import PageLayout from '@/components/layout/PageLayout.vue';
 import OrderResult from '@/components/order/OrderResult.vue';
 import OrderSummary from '@/components/pay/OrderSummary.vue';
 import { isFinalStatus, keepsOrderSummary } from '@/domain/order/order-status';
@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 pt-4 pb-8" :class="PAGE_WIDTH_CLASS">
+  <PageLayout tag="main" class="flex flex-col gap-4 pt-4 pb-8">
     <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
       <div data-testid="order-result" :class="resultClass">
         <OrderResult :order-id="id" />
@@ -65,5 +65,5 @@ onBeforeUnmount(() => {
         <OrderSummary :lines="summaryLines" :amounts="amounts" />
       </aside>
     </div>
-  </main>
+  </PageLayout>
 </template>
