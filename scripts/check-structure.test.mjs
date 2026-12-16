@@ -439,3 +439,71 @@ test('query-writes: a command use case may use repositories', () => {
     [],
   );
 });
+
+test('query-writes: a query use case calling another use case', () => {
+  const content =
+    "import { Q } from '@/modules/x/application/queries/q.query';\nimport { QPort } from '@/modules/x/application/ports/in/q.port';\nimport { CPort } from '@/modules/x/application/ports/in/c.port';\nexport class QUseCase implements QPort {}";
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/use-cases/q.use-case.ts', content, R),
+    ['query-writes'],
+  );
+});
+
+test('query-writes: a query use case may implement its own port', () => {
+  const content =
+    "import { Q } from '@/modules/x/application/queries/q.query';\nimport { QPort } from '@/modules/x/application/ports/in/q.port';\nimport { R } from '@/modules/x/application/ports/out/readers/r.reader.port';\nexport class QUseCase implements QPort {}";
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/use-cases/q.use-case.ts', content, R),
+    [],
+  );
+});
+
+test('reader-writes: an infrastructure reader that writes', () => {
+  for (const call of [
+    'save',
+    'insert',
+    'update',
+    'delete',
+    'upsert',
+    'increment',
+    'decrement',
+    'remove',
+  ]) {
+    const content = `export class TypeOrmXReader {\n  run() {\n    return this.manager.${call}(X, {});\n  }\n}`;
+    assert.deepEqual(
+      checkFile(
+        'backend/src/modules/x/infrastructure/readers/typeorm/typeorm-x.reader.ts',
+        content,
+        R,
+      ),
+      ['reader-writes'],
+      call,
+    );
+  }
+});
+
+test('reader-writes: an infrastructure reader that only reads', () => {
+  const content =
+    'export class TypeOrmXReader {\n  run() {\n    return this.manager.findOne(X, {});\n  }\n}';
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/x/infrastructure/readers/typeorm/typeorm-x.reader.ts',
+      content,
+      R,
+    ),
+    [],
+  );
+});
+
+test('reader-writes: a repository may write', () => {
+  const content =
+    'export class TypeOrmXRepository {\n  run() {\n    return this.manager.save(X, {});\n  }\n}';
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/x/infrastructure/repositories/typeorm/typeorm-x.repository.ts',
+      content,
+      R,
+    ),
+    [],
+  );
+});

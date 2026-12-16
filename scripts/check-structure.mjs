@@ -55,6 +55,9 @@ const PORT_EXPORT = /^export\s+(?!abstract\s+class\b|type\s)/m;
 const QUERY_IMPORT = '/application/queries/';
 const WRITE_IMPORTS = ['/ports/out/repositories/'];
 const UNIT_OF_WORK_IMPORT = 'unit-of-work.port';
+const INBOUND_PORT_IMPORT = '/application/ports/in/';
+const READER_FOLDER = '/infrastructure/readers/';
+const WRITE_CALL = /\.(save|insert|update|delete|upsert|increment|decrement|remove)\(/;
 
 function inside(file, roots) {
   return roots.some((root) => file.startsWith(`${root}/`));
@@ -152,10 +155,17 @@ function queryWrites(file, content) {
   if (!file.includes(USE_CASE_FOLDER)) return false;
   const found = specifiers(content);
   if (!found.some((value) => value.includes(QUERY_IMPORT))) return false;
+  const ownPort = `${INBOUND_PORT_IMPORT}${file.split('/').pop().replace('.use-case.ts', '.port')}`;
   return found.some(
     (value) =>
-      WRITE_IMPORTS.some((write) => value.includes(write)) || value.endsWith(UNIT_OF_WORK_IMPORT),
+      WRITE_IMPORTS.some((write) => value.includes(write)) ||
+      value.endsWith(UNIT_OF_WORK_IMPORT) ||
+      (value.includes(INBOUND_PORT_IMPORT) && !value.endsWith(ownPort)),
   );
+}
+
+function readerWrites(file, content) {
+  return file.includes(READER_FOLDER) && WRITE_CALL.test(content);
 }
 
 function structureFailures(file, content) {
@@ -164,6 +174,7 @@ function structureFailures(file, content) {
   if (badPortShape(file, content)) failures.push('port-shape');
   if (impureDomain(file, content)) failures.push('domain-purity');
   if (queryWrites(file, content)) failures.push('query-writes');
+  if (readerWrites(file, content)) failures.push('reader-writes');
   return failures;
 }
 

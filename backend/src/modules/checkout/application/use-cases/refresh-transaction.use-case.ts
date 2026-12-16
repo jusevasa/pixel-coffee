@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { RefreshTransactionCommand } from '@/modules/checkout/application/commands/refresh-transaction.command';
 import { FinalizeTransactionPort } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
-import { GetTransactionPort } from '@/modules/checkout/application/ports/in/get-transaction.port';
+import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
 import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
-import { GetTransactionQuery } from '@/modules/checkout/application/queries/get-transaction.query';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
@@ -14,8 +14,8 @@ import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 
 @Injectable()
-export class GetTransactionUseCase implements GetTransactionPort {
-  private readonly logger = new Logger(GetTransactionUseCase.name);
+export class RefreshTransactionUseCase implements RefreshTransactionPort {
+  private readonly logger = new Logger(RefreshTransactionUseCase.name);
 
   constructor(
     private readonly transactions: TransactionReader,
@@ -23,8 +23,8 @@ export class GetTransactionUseCase implements GetTransactionPort {
     private readonly finalize: FinalizeTransactionPort,
   ) {}
 
-  async execute(query: GetTransactionQuery): Promise<Result<TransactionDetails, AppError>> {
-    const details = await this.transactions.findDetails(query.transactionId);
+  async execute(command: RefreshTransactionCommand): Promise<Result<TransactionDetails, AppError>> {
+    const details = await this.transactions.findDetails(command.transactionId);
     if (!details) return err(AppErrors.notFound('Transaction'));
     if (details.transaction.status !== TransactionStatus.Pending) return ok(details);
     return this.sync(details);

@@ -8,7 +8,7 @@ import { FixedClock } from '@test/fakes/fixed-clock';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
-import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
+import { RefreshTransactionUseCase } from '@/modules/checkout/application/use-cases/refresh-transaction.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
@@ -24,11 +24,11 @@ const approved: GatewayTransaction = {
   statusMessage: null,
 };
 
-describe('GetTransactionUseCase', () => {
+describe('RefreshTransactionUseCase', () => {
   let gateway: FakePaymentGateway;
   let transactions: FakeTransactionRepository;
   let finalize: FinalizeTransactionUseCase;
-  let useCase: GetTransactionUseCase;
+  let useCase: RefreshTransactionUseCase;
   let transactionId: string;
 
   async function seed(gatewayTransactionId: string | null) {
@@ -39,7 +39,7 @@ describe('GetTransactionUseCase', () => {
     gateway = new FakePaymentGateway();
     const clock = new FixedClock('2026-12-13T10:20:00.000Z');
     finalize = new FinalizeTransactionUseCase(transactions, unitOfWork, clock);
-    useCase = new GetTransactionUseCase(
+    useCase = new RefreshTransactionUseCase(
       transactions,
       new FakePaymentGatewayRegistry([gateway]),
       finalize,
@@ -93,7 +93,7 @@ describe('GetTransactionUseCase', () => {
     charging.lookups.set('wompi-1', ok(approved));
     const activeLookup = jest.spyOn(active, 'findById');
     const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
-    const result = await new GetTransactionUseCase(transactions, registry, finalize).execute({
+    const result = await new RefreshTransactionUseCase(transactions, registry, finalize).execute({
       transactionId,
     });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
