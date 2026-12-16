@@ -27,7 +27,7 @@ pnpm run dev
 
 1. Completa en `.env` las cuatro variables `WOMPI_*`. El archivo `.env` está ignorado por git.
 2. `db:up` levanta PostgreSQL 17 en el puerto 5433 y crea los usuarios `pixel` (dueño del esquema) y `pixel_app` (solo lee y escribe datos).
-3. `db:migrate` corre con el usuario `pixel`; `db:seed` carga las ocho obras de prueba de forma idempotente.
+3. `db:migrate` corre con el usuario `pixel`; `db:seed` carga las 28 obras de prueba de forma idempotente.
 4. `media:build` convierte las cuadrículas de `media/source/` en las imágenes WebP de `media/products/`.
 5. `dev` levanta la base, el backend y el front con recarga automática.
 
