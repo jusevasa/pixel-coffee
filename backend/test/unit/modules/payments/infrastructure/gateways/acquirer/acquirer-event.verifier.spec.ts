@@ -1,14 +1,14 @@
 import { AppConfig } from '@/config/app-config';
-import { WompiEventVerifier } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event.verifier';
-import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
-import { eventChecksum } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
+import { AcquirerEventVerifier } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event.verifier';
+import { AcquirerEventBody } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-signatures';
 
 const SECRET = 'test_events_secret_vector';
 const VECTOR_CHECKSUM = '45ce2563f15235e175788f0c55925770e594e40499ffac0cbbb2d19e4bc19583';
 
-const config = { wompi: { eventsSecret: SECRET } } as AppConfig;
+const config = { acquirer: { eventsSecret: SECRET } } as AppConfig;
 
-function body(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
+function body(overrides: Partial<AcquirerEventBody> = {}): AcquirerEventBody {
   return {
     event: 'transaction.updated',
     data: {
@@ -29,11 +29,11 @@ function body(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
   };
 }
 
-describe('WompiEventVerifier', () => {
-  const verifier = new WompiEventVerifier(config);
+describe('AcquirerEventVerifier', () => {
+  const verifier = new AcquirerEventVerifier(config);
 
-  it('declares wompi as its provider', () => {
-    expect(verifier.provider).toBe('wompi');
+  it('declares acquirer as its provider', () => {
+    expect(verifier.provider).toBe('acquirer');
   });
 
   it('accepts a valid event and builds the payment event', () => {

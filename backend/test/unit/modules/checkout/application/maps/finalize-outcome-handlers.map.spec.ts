@@ -1,5 +1,5 @@
 import { makeFakeCheckout } from '@test/fakes/checkout/make-fake-checkout';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
+import { buildNewDelivery, buildNewTransaction, totalFor } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import {
   applyOutcome,
@@ -70,10 +70,12 @@ describe('applyOutcome routes each outcome kind to its handler', () => {
     const { result, details } = await seedAndApply({
       kind: 'gateway',
       result: {
-        id: 'wompi-1',
+        id: 'acquirer-1',
         reference: 'PXL-1',
         status: GatewayStatus.Approved,
         statusMessage: null,
+        amountInCents: totalFor(1),
+        currency: 'COP',
       },
     });
 

@@ -57,7 +57,7 @@ describe('CreateTransactionUseCase', () => {
   function build(
     Transactions: typeof FakeTransactionRepository = FakeTransactionRepository,
     others: FakePaymentGateway[] = [],
-    activeProvider = 'wompi',
+    activeProvider = 'acquirer',
   ) {
     db = new InMemoryCheckoutDb(products);
     unitOfWork = new FakeUnitOfWork(db);
@@ -86,10 +86,12 @@ describe('CreateTransactionUseCase', () => {
   beforeEach(() => {
     build();
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
   });
 
@@ -105,10 +107,12 @@ describe('CreateTransactionUseCase', () => {
 
   it('create_finalizes_immediately_when_gateway_returns_final_status', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
@@ -117,10 +121,12 @@ describe('CreateTransactionUseCase', () => {
 
   it('create with declined releases the stock immediately', async () => {
     gateway.chargeResult = ok({
-      id: 'wompi-1',
+      id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Declined,
       statusMessage: 'x',
+      amountInCents: 0,
+      currency: 'COP',
     });
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('DECLINED');
@@ -323,6 +329,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-000001',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     build(FakeTransactionRepository, [active], 'fake-a');
     const result = await run();
@@ -386,7 +394,7 @@ describe('CreateTransactionUseCase', () => {
         cardBrand: CardBrand.Visa,
         cardLast4: '4242',
         installments: 1,
-        paymentProvider: 'wompi',
+        paymentProvider: 'acquirer',
         reservationExpiresAt: new Date('2026-12-13T15:15:00Z'),
         createdAt: new Date('2026-12-13T15:00:00Z'),
       });
@@ -414,6 +422,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     await insertOriginal();
     const result = await run();

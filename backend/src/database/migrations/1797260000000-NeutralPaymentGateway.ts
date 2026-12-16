@@ -5,13 +5,13 @@ export class NeutralPaymentGateway1797260000000 implements MigrationInterface {
 
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `ALTER TABLE transactions RENAME COLUMN wompi_transaction_id TO gateway_transaction_id`,
+      `ALTER TABLE transactions RENAME COLUMN provider_transaction_id TO gateway_transaction_id`,
     );
     await queryRunner.query(
-      `ALTER TABLE transactions RENAME CONSTRAINT transactions_wompi_transaction_id_key TO transactions_gateway_transaction_id_key`,
+      `ALTER TABLE transactions RENAME CONSTRAINT transactions_provider_transaction_id_key TO transactions_gateway_transaction_id_key`,
     );
     await queryRunner.query(
-      `ALTER TABLE transactions ADD COLUMN payment_provider text NOT NULL DEFAULT 'wompi'`,
+      `ALTER TABLE transactions ADD COLUMN payment_provider text NOT NULL DEFAULT 'acquirer'`,
     );
     await queryRunner.query(`ALTER TABLE transactions ALTER COLUMN payment_provider DROP DEFAULT`);
   }
@@ -19,10 +19,10 @@ export class NeutralPaymentGateway1797260000000 implements MigrationInterface {
   async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE transactions DROP COLUMN payment_provider`);
     await queryRunner.query(
-      `ALTER TABLE transactions RENAME CONSTRAINT transactions_gateway_transaction_id_key TO transactions_wompi_transaction_id_key`,
+      `ALTER TABLE transactions RENAME CONSTRAINT transactions_gateway_transaction_id_key TO transactions_provider_transaction_id_key`,
     );
     await queryRunner.query(
-      `ALTER TABLE transactions RENAME COLUMN gateway_transaction_id TO wompi_transaction_id`,
+      `ALTER TABLE transactions RENAME COLUMN gateway_transaction_id TO provider_transaction_id`,
     );
   }
 }

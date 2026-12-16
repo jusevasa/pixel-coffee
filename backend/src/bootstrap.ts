@@ -76,7 +76,7 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
 
   const document = SwaggerModule.createDocument(
     app,
-    new DocumentBuilder().setTitle('Pixel Coffee API').setVersion('1.0').build(),
+    new DocumentBuilder().setTitle('Pixel Coffee API').setVersion('1.0').addBearerAuth().build(),
   );
   SwaggerModule.setup('api/docs', app, document);
 }

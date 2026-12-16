@@ -48,7 +48,7 @@ describe('payments', () => {
   it('returns the public payment config', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/payments/config');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ provider: 'wompi', displayName: 'Wompi', client });
+    expect(res.body).toEqual({ provider: 'acquirer', displayName: 'Acquirer', client });
   });
 
   it('no longer serves the tokenization key route', async () => {

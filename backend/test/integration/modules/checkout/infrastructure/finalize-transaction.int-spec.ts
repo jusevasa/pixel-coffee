@@ -17,25 +17,24 @@ import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.en
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err } from '@/shared/utils/result';
 
-const APPROVED: Outcome = {
-  kind: 'gateway',
-  result: {
-    id: 'wompi-late',
-    reference: 'PXL-1',
-    status: GatewayStatus.Approved,
-    statusMessage: 'Aprobada',
-  },
-};
+let paidInCents = 0;
 
-const DECLINED: Outcome = {
-  kind: 'gateway',
-  result: {
-    id: 'wompi-late',
-    reference: 'PXL-1',
-    status: GatewayStatus.Declined,
-    statusMessage: 'Rechazada',
-  },
-};
+function gatewayOutcome(status: GatewayStatus, statusMessage: string): Outcome {
+  return {
+    kind: 'gateway',
+    result: {
+      id: 'acquirer-late',
+      reference: 'PXL-1',
+      status,
+      statusMessage,
+      amountInCents: paidInCents,
+      currency: 'COP',
+    },
+  };
+}
+
+const approved = (): Outcome => gatewayOutcome(GatewayStatus.Approved, 'Aprobada');
+const declined = (): Outcome => gatewayOutcome(GatewayStatus.Declined, 'Rechazada');
 
 interface TransactionRow {
   status: string;
@@ -80,6 +79,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     await start([product]);
     const created = await seedTransaction(unitOfWork, product.id, { quantity });
     transactionId = created.id;
+    paidInCents = created.amounts.totalInCents;
   }
 
   const transactionRow = async () =>
@@ -137,7 +137,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
   it('late approval with stock re-reserves and assigns copies from next_copy_number', async () => {
     await setup(3, 2);
     await useCase.execute({ transactionId, outcome: { kind: 'expire' } });
-    const result = await useCase.execute({ transactionId, outcome: APPROVED });
+    const result = await useCase.execute({ transactionId, outcome: approved() });
 
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect((await transactionRow()).needs_review).toBe(false);
@@ -150,7 +150,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     await setup(3, 2);
     await useCase.execute({ transactionId, outcome: { kind: 'expire' } });
     await owner.query('UPDATE products SET stock = 0 WHERE id = $1', [product.id]);
-    const result = await useCase.execute({ transactionId, outcome: APPROVED });
+    const result = await useCase.execute({ transactionId, outcome: approved() });
 
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     const row = await transactionRow();
@@ -189,13 +189,14 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
         ],
       });
       transactionId = created.id;
+      paidInCents = created.amounts.totalInCents;
       return created;
     }
 
     it('approve numbers the copies of each work from its own next_copy_number', async () => {
       await setupTwo(2, 1);
 
-      const result = await useCase.execute({ transactionId, outcome: APPROVED });
+      const result = await useCase.execute({ transactionId, outcome: approved() });
 
       expect(result.ok && result.value.transaction.status).toBe('APPROVED');
       expect(await copiesOf(first.id)).toEqual([4, 5]);
@@ -212,7 +213,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     it('decline releases the stock of every item', async () => {
       await setupTwo(2, 1);
 
-      const result = await useCase.execute({ transactionId, outcome: DECLINED });
+      const result = await useCase.execute({ transactionId, outcome: declined() });
 
       expect(result.ok && result.value.transaction.status).toBe('DECLINED');
       expect((await productRow(first.id)).stock).toBe(5);
@@ -226,7 +227,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
       expect((await productRow(first.id)).stock).toBe(5);
       expect((await productRow(second.id)).stock).toBe(6);
 
-      const result = await useCase.execute({ transactionId, outcome: APPROVED });
+      const result = await useCase.execute({ transactionId, outcome: approved() });
 
       expect(result.ok && result.value.transaction.status).toBe('APPROVED');
       const row = await transactionRow();
@@ -244,7 +245,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
       await useCase.execute({ transactionId, outcome: { kind: 'expire' } });
       await owner.query('UPDATE products SET stock = 0 WHERE id = $1', [second.id]);
 
-      const result = await useCase.execute({ transactionId, outcome: APPROVED });
+      const result = await useCase.execute({ transactionId, outcome: approved() });
 
       expect(result.ok && result.value.transaction.status).toBe('APPROVED');
       const row = await transactionRow();
@@ -260,7 +261,7 @@ describe('FinalizeTransactionUseCase over Postgres', () => {
     it('an exhausted edition on the second item rolls back the whole approval', async () => {
       await setupTwo(2, 2, { nextCopyNumber: 10, editionSize: 10 });
 
-      const result = await useCase.execute({ transactionId, outcome: APPROVED });
+      const result = await useCase.execute({ transactionId, outcome: approved() });
 
       expect(result).toEqual(err(AppErrors.conflict('EDITION_EXHAUSTED')));
       expect((await transactionRow()).status).toBe('PENDING');

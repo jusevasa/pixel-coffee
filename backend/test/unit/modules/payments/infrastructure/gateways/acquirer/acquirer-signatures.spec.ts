@@ -1,10 +1,10 @@
-import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
+import { AcquirerEventBody } from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-event-body';
 import {
   eventChecksum,
   signIntegrity,
-} from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
+} from '@/modules/payments/infrastructure/gateways/acquirer/acquirer-signatures';
 
-function vectorBody(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
+function vectorBody(overrides: Partial<AcquirerEventBody> = {}): AcquirerEventBody {
   return {
     event: 'transaction.updated',
     data: {
@@ -19,7 +19,7 @@ function vectorBody(overrides: Partial<WompiEventBody> = {}): WompiEventBody {
   };
 }
 
-describe('wompi signatures', () => {
+describe('acquirer signatures', () => {
   it('signIntegrity matches the official vector', () => {
     expect(
       signIntegrity(

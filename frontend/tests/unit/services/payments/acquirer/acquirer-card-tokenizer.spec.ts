@@ -1,8 +1,8 @@
 import { compactDecrypt, exportSPKI, generateKeyPair } from 'jose';
 import { describe, expect, it } from 'vitest';
+import { createAcquirerCardTokenizer } from '@/services/payments/acquirer/acquirer-card-tokenizer';
 import { TokenizationRejectedError } from '@/services/payments/tokenization-rejected.error';
 import { TokenizationUnavailableError } from '@/services/payments/tokenization-unavailable.error';
-import { createWompiCardTokenizer } from '@/services/payments/wompi/wompi-card-tokenizer';
 
 const card = {
   number: '4242424242424242',
@@ -33,12 +33,12 @@ async function setup(tokenResponse: () => Response) {
     return Promise.resolve(tokenResponse());
   }) as unknown as typeof fetch;
   const client = { publicKey: 'pub_test_x', apiUrl: 'https://w.example/v1', encryptionKey };
-  return { calls, privateKey, client, tokenizer: createWompiCardTokenizer(client, fetchFn) };
+  return { calls, privateKey, client, tokenizer: createAcquirerCardTokenizer(client, fetchFn) };
 }
 
 const okToken = () => json(201, { data: { id: 'tok_test_1', brand: 'VISA', last_four: '4242' } });
 
-describe('wompi card tokenizer', () => {
+describe('acquirer card tokenizer', () => {
   it('encrypts with the encryption key and posts only to the gateway', async () => {
     const { calls, privateKey, tokenizer } = await setup(okToken);
     await tokenizer.tokenize(card);
@@ -96,7 +96,7 @@ describe('wompi card tokenizer', () => {
   it('a rejected fetch becomes TokenizationUnavailableError', async () => {
     const { client } = await setup(okToken);
     const fetchFn = (() => Promise.reject(new TypeError('failed'))) as unknown as typeof fetch;
-    const error = await createWompiCardTokenizer(client, fetchFn)
+    const error = await createAcquirerCardTokenizer(client, fetchFn)
       .tokenize(card)
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(TokenizationUnavailableError);
@@ -108,7 +108,7 @@ describe('wompi card tokenizer', () => {
       calls.push({ url: 'x', init: undefined });
       return Promise.resolve(okToken());
     }) as unknown as typeof fetch;
-    const error = await createWompiCardTokenizer({ ...client, encryptionKey: '' }, fetchFn)
+    const error = await createAcquirerCardTokenizer({ ...client, encryptionKey: '' }, fetchFn)
       .tokenize(card)
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(TokenizationUnavailableError);

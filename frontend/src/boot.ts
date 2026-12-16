@@ -5,6 +5,7 @@ import { loadConfig } from '@/config';
 import { i18n } from '@/i18n';
 import { createAppRouter } from '@/router';
 import { createApiClient } from '@/services/api/create-api-client';
+import { createOrderKeys } from '@/services/api/create-order-keys';
 import { createCardTokenizer } from '@/services/payments/create-card-tokenizer';
 import { createPaymentConfigLoader } from '@/services/payments/payment-config.loader';
 import { type AppStore, createAppStore, storeKey } from '@/store';
@@ -29,7 +30,7 @@ export interface BootResult {
 
 export async function boot(options: BootOptions): Promise<BootResult> {
   const config = loadConfig({ VITE_API_BASE_URL: options.env.VITE_API_BASE_URL });
-  const api = createApiClient(config, options.fetchFn);
+  const api = createApiClient(config, options.fetchFn, createOrderKeys(options.storage));
   const paymentConfig = createPaymentConfigLoader(() => api.getPaymentConfig());
   safeRemoveItem(options.storage, LEGACY_STORAGE_KEY);
   const store = createAppStore({

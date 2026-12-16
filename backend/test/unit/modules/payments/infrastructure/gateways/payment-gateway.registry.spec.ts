@@ -13,22 +13,34 @@ function configWith(paymentProvider: string): AppConfig {
 }
 
 describe('ConfiguredPaymentGatewayRegistry', () => {
-  const gateway = new FakePaymentGateway('wompi', 'Wompi');
-  const verifier = verifierFor('wompi');
+  const gateway = new FakePaymentGateway('acquirer', 'Acquirer');
+  const verifier = verifierFor('acquirer');
 
   it('serves the configured gateway as the active one', () => {
-    const registry = new ConfiguredPaymentGatewayRegistry(configWith('wompi'), gateway, verifier);
+    const registry = new ConfiguredPaymentGatewayRegistry(
+      configWith('acquirer'),
+      gateway,
+      verifier,
+    );
     expect(registry.active()).toBe(gateway);
   });
 
   it('finds gateways and verifiers by provider name', () => {
-    const registry = new ConfiguredPaymentGatewayRegistry(configWith('wompi'), gateway, verifier);
-    expect(registry.get('wompi')).toBe(gateway);
-    expect(registry.verifier('wompi')).toBe(verifier);
+    const registry = new ConfiguredPaymentGatewayRegistry(
+      configWith('acquirer'),
+      gateway,
+      verifier,
+    );
+    expect(registry.get('acquirer')).toBe(gateway);
+    expect(registry.verifier('acquirer')).toBe(verifier);
   });
 
   it('answers null for a provider it does not know, inherited object keys included', () => {
-    const registry = new ConfiguredPaymentGatewayRegistry(configWith('wompi'), gateway, verifier);
+    const registry = new ConfiguredPaymentGatewayRegistry(
+      configWith('acquirer'),
+      gateway,
+      verifier,
+    );
     for (const provider of ['paypal', 'constructor', '__proto__', 'toString']) {
       expect(registry.get(provider)).toBeNull();
       expect(registry.verifier(provider)).toBeNull();

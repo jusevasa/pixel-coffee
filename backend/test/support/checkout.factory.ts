@@ -10,6 +10,10 @@ export type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: num
 const BASE_FEE_IN_CENTS = 300000;
 const DELIVERY_FEE_IN_CENTS = 800000;
 
+export function totalFor(quantity = 2, unitPriceInCents = 9000000): number {
+  return quantity * unitPriceInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS;
+}
+
 export function buildNewTransactionItem(
   productId: string,
   overrides: Partial<NewTransactionItem> = {},
@@ -50,7 +54,7 @@ export function buildNewTransaction(
     cardBrand: CardBrand.Visa,
     cardLast4: '4242',
     installments: 3,
-    paymentProvider: 'wompi',
+    paymentProvider: 'acquirer',
     reservationExpiresAt: new Date('2026-12-13T10:15:00.000Z'),
     createdAt: new Date('2026-12-13T10:00:00.000Z'),
     ...rest,

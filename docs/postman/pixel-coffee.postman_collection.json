@@ -310,7 +310,9 @@
               "  pm.expect(body.items).to.be.an('array').that.is.not.empty;",
               "  body.items.forEach((item) => pm.expect(item.assignedCopies).to.be.an('array'));",
               "  pm.expect(body.customer.maskedEmail).to.include('***');",
+              "  pm.expect(body.accessToken).to.be.a('string').that.is.not.empty;",
               "  pm.collectionVariables.set('transactionId', body.id);",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
               "});"
             ]
           }
@@ -342,7 +344,7 @@
           "host": ["{{baseUrl}}"],
           "path": ["transactions"]
         },
-        "description": "Requires the cardToken environment variable (a tok_ token tokenized against the Wompi sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because Wompi acceptance tokens are single-use."
+        "description": "Requires the cardToken environment variable (a tok_ token tokenized against the payment gateway sandbox with the public key) and a prior run of Products. Run Acceptance tokens right before each Create transaction, because the gateway acceptance tokens are single-use."
       },
       "response": []
     },
@@ -367,7 +369,7 @@
               "  });",
               "  pm.expect(body.delivery.cityCode).to.eql('BOG');",
               "  pm.expect(body).to.have.property('gatewayTransactionId');",
-              "  pm.expect(body).to.not.have.property('wompiTransactionId');",
+              "  pm.expect(body).to.not.have.property('providerTransactionId');",
               "});"
             ]
           }
@@ -375,7 +377,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
         "url": {
           "raw": "{{baseUrl}}/transactions/{{transactionId}}",
           "host": ["{{baseUrl}}"],
@@ -430,7 +437,7 @@
           "variable": [
             {
               "key": "provider",
-              "value": "wompi",
+              "value": "acquirer",
               "description": "Pasarela que envía el evento"
             }
           ]
@@ -467,6 +474,11 @@
     },
     {
       "key": "transactionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
       "value": "",
       "type": "string"
     }

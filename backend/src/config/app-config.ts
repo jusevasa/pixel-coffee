@@ -13,13 +13,15 @@ export interface AppConfig {
     sslCaPath: string | null;
   };
   paymentProvider: PaymentProvider;
-  wompi: {
+  acquirer: {
+    displayName: string;
     apiUrl: string;
     publicKey: string;
     privateKey: string;
     integritySecret: string;
     eventsSecret: string;
   };
+  orderTokenSecret: string;
   mediaBaseUrl: string;
   serveMedia: boolean;
   originVerifySecret: string | null;

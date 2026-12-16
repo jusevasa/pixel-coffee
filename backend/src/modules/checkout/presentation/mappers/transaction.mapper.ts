@@ -40,7 +40,7 @@ export class TransactionMapper {
         currency: 'COP',
       },
       card: { brand: t.cardBrand, last4: t.cardLast4, installments: t.installments },
-      customer: { maskedEmail: maskEmail(customer.email), fullName: customer.fullName },
+      customer: { maskedEmail: maskEmail(customer.email), fullName: delivery.recipientName },
       delivery: {
         cityCode: delivery.cityCode,
         cityName: city?.name ?? delivery.cityCode,

@@ -106,7 +106,7 @@ describe('OrderResult renders each status', () => {
     expect(text).toContain('De 2 a 3 días hábiles');
     expect(text).toContain('PC-0001');
     expect(text).toContain('Ref. de pago');
-    expect(text).not.toContain('Wompi');
+    expect(text).not.toContain('Acquirer');
     expect(text).toContain('15113-1702-89');
     expect(text).toContain('Calle 1 # 2-3, Bogotá');
     expect(text).toContain('Volver a la tienda');

@@ -1,4 +1,4 @@
-export interface WompiEventBody {
+export interface AcquirerEventBody {
   event: string;
   data: Record<string, unknown>;
   signature: { properties: string[]; checksum: string };

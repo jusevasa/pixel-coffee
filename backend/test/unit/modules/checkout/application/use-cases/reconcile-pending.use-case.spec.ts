@@ -5,7 +5,7 @@ import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
+import { buildNewDelivery, buildNewTransaction, totalFor } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
@@ -18,10 +18,12 @@ import { err, ok } from '@/shared/utils/result';
 const REFERENCE = 'PC-000001-3F9A1C';
 
 const approved: GatewayTransaction = {
-  id: 'wompi-1',
+  id: 'acquirer-1',
   reference: REFERENCE,
   status: GatewayStatus.Approved,
   statusMessage: null,
+  amountInCents: totalFor(1),
+  currency: 'COP',
 };
 
 describe('ReconcilePendingUseCase', () => {
@@ -81,12 +83,12 @@ describe('ReconcilePendingUseCase', () => {
       await repos.transactions.update(
         transactionId,
         [TransactionStatus.Pending],
-        { gatewayTransactionId: 'wompi-1' },
+        { gatewayTransactionId: 'acquirer-1' },
         clock.now(),
       );
       return ok(undefined);
     });
-    gateway.lookups.set('wompi-1', ok(approved));
+    gateway.lookups.set('acquirer-1', ok(approved));
     clock.advanceMinutes(5);
     const summary = await useCase.execute({ now: clock.now() });
     expect(summary.resolved).toBe(1);

@@ -11,10 +11,12 @@ const base = {
   DB_NAME: 'n',
   DB_MIGRATION_USER: 'm',
   DB_MIGRATION_PASSWORD: 'mp',
-  WOMPI_PUBLIC_KEY: 'a',
-  WOMPI_PRIVATE_KEY: 'b',
-  WOMPI_INTEGRITY_SECRET: 'c',
-  WOMPI_EVENTS_SECRET: 'd',
+  ACQUIRER_API_URL: 'https://sandbox.gateway.example/v1',
+  ACQUIRER_PUBLIC_KEY: 'a',
+  ACQUIRER_PRIVATE_KEY: 'b',
+  ACQUIRER_INTEGRITY_SECRET: 'c',
+  ACQUIRER_EVENTS_SECRET: 'd',
+  ORDER_TOKEN_SECRET: 'order-token-secret-for-unit-tests-0001',
 };
 
 function appSsl(env: NodeJS.ProcessEnv): unknown {

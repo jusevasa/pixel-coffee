@@ -132,7 +132,7 @@ export function describeTransactionRepositoryContract(
         cardLast4: '4242',
         installments: 3,
         gatewayTransactionId: null,
-        paymentProvider: 'wompi',
+        paymentProvider: 'acquirer',
         needsReview: false,
         finalizedAt: null,
       });

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { CatalogModule } from '@/modules/catalog/catalog.module';
 import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
@@ -10,6 +11,7 @@ import { HandlePaymentEventPort } from '@/modules/checkout/application/ports/in/
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { ReconcilePendingPort } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
 import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
+import { OrderAccess } from '@/modules/checkout/application/ports/out/order-access.port';
 import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
@@ -19,6 +21,7 @@ import { HandlePaymentEventUseCase } from '@/modules/checkout/application/use-ca
 import { QuoteTransactionUseCase } from '@/modules/checkout/application/use-cases/quote-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
 import { RefreshTransactionUseCase } from '@/modules/checkout/application/use-cases/refresh-transaction.use-case';
+import { HmacOrderAccess } from '@/modules/checkout/infrastructure/access/hmac-order-access';
 import { AssignedCopyEntity } from '@/modules/checkout/infrastructure/entities/assigned-copy.entity';
 import { CustomerEntity } from '@/modules/checkout/infrastructure/entities/customer.entity';
 import { DeliveryEntity } from '@/modules/checkout/infrastructure/entities/delivery.entity';
@@ -55,6 +58,11 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
       useFactory: (dataSource: DataSource) => new TypeOrmTransactionReader(dataSource.manager),
     },
     { provide: UnitOfWork, useClass: TypeOrmUnitOfWork },
+    {
+      provide: OrderAccess,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => new HmacOrderAccess(config.orderTokenSecret),
+    },
     { provide: GetDeliveryOptionsPort, useClass: GetDeliveryOptionsUseCase },
     { provide: FinalizeTransactionPort, useClass: FinalizeTransactionUseCase },
     { provide: QuoteTransactionPort, useClass: QuoteTransactionUseCase },

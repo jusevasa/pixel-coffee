@@ -21,8 +21,8 @@ interface Reply {
 
 interface Settings {
   apiUrl: string;
-  wompiUrl: string;
-  wompiPublicKey: string;
+  acquirerUrl: string;
+  acquirerPublicKey: string;
   originVerifySecret: string | null;
 }
 
@@ -112,9 +112,9 @@ function describeError(reply: Reply): string {
 
 async function tokenize(settings: Settings, number: string): Promise<CardToken | null> {
   const reply = await send(
-    `${settings.wompiUrl}/tokens/cards`,
+    `${settings.acquirerUrl}/tokens/cards`,
     'POST',
-    { Authorization: `Bearer ${settings.wompiPublicKey}` },
+    { Authorization: `Bearer ${settings.acquirerPublicKey}` },
     {
       number,
       cvc: '123',
@@ -191,10 +191,12 @@ function toOutcome(body: Json): Outcome {
   };
 }
 
-async function poll(settings: Settings, id: string): Promise<Outcome | null> {
+async function poll(settings: Settings, id: string, accessToken: string): Promise<Outcome | null> {
   const deadline = Date.now() + POLL_TIMEOUT_IN_MS;
   while (Date.now() < deadline) {
-    const reply = await api(settings, 'GET', `/transactions/${id}`);
+    const reply = await api(settings, 'GET', `/transactions/${id}`, {
+      Authorization: `Bearer ${accessToken}`,
+    });
     if (reply.status !== 200) {
       console.log(`  polling failed: ${describeError(reply)}`);
       return null;
@@ -234,13 +236,14 @@ async function purchase(
     },
   });
   const id = text(field(reply.body, 'id'));
-  if (reply.status !== 201 || id === null) {
+  const accessToken = text(field(reply.body, 'accessToken'));
+  if (reply.status !== 201 || id === null || accessToken === null) {
     console.log(`  create failed: ${describeError(reply)}`);
     return null;
   }
   const created = toOutcome(reply.body);
   console.log(`  created ${created.reference} (${created.status})`);
-  return created.status === 'PENDING' ? poll(settings, id) : created;
+  return created.status === 'PENDING' ? poll(settings, id, accessToken) : created;
 }
 
 async function readStocks(settings: Settings, products: Candidate[]): Promise<(number | null)[]> {
@@ -316,8 +319,8 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const settings: Settings = {
     apiUrl: stripTrailingSlashes(process.env.SANDBOX_API_URL?.trim() || DEFAULT_API_URL),
-    wompiUrl: stripTrailingSlashes(config.wompi.apiUrl),
-    wompiPublicKey: config.wompi.publicKey,
+    acquirerUrl: stripTrailingSlashes(config.acquirer.apiUrl),
+    acquirerPublicKey: config.acquirer.publicKey,
     originVerifySecret: config.originVerifySecret,
   };
   console.log(`api: ${settings.apiUrl}`);
