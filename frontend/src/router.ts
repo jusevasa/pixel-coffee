@@ -5,6 +5,7 @@ import {
   type Router,
   type RouterHistory,
 } from 'vue-router';
+import { installRouteFocus } from '@/lib/route-focus';
 import { installObraTransitions } from '@/lib/view-transition';
 
 export const routes: RouteRecordRaw[] = [
@@ -40,5 +41,6 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
     },
   });
   installObraTransitions(router);
+  installRouteFocus(router);
   return router;
 }

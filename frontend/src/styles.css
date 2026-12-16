@@ -121,6 +121,10 @@
   }
 }
 
+#contenido h1:focus {
+  outline: none;
+}
+
 img.pixelated {
   image-rendering: pixelated;
 }
