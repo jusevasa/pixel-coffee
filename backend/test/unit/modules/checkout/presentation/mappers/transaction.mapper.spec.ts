@@ -118,17 +118,16 @@ describe('TransactionMapper', () => {
     ]);
   });
 
-  it.each(Object.values(TransactionStatus))(
-    'serializes the status %s as its text value',
-    (status) => {
-      const base = details();
-      const view = mapper.toResponse({ ...base, transaction: { ...base.transaction, status } });
-      const json = JSON.parse(JSON.stringify(view));
-      expect(typeof json.status).toBe('string');
-      expect(json.status).toBe(String(status));
-      expect(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']).toContain(
-        json.status,
-      );
-    },
-  );
+  it.each([
+    [TransactionStatus.Pending, 'PENDING'],
+    [TransactionStatus.Approved, 'APPROVED'],
+    [TransactionStatus.Declined, 'DECLINED'],
+    [TransactionStatus.Voided, 'VOIDED'],
+    [TransactionStatus.Error, 'ERROR'],
+    [TransactionStatus.Expired, 'EXPIRED'],
+  ])('serializes the status %s as the text %s', (status, text) => {
+    const base = details();
+    const view = mapper.toResponse({ ...base, transaction: { ...base.transaction, status } });
+    expect(JSON.parse(JSON.stringify(view)).status).toBe(text);
+  });
 });
