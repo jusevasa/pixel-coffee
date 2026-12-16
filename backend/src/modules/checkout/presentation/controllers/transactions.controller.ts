@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiHeader,
@@ -14,8 +15,11 @@ import { Throttle } from '@nestjs/throttler';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
+import { OrderAccess } from '@/modules/checkout/application/ports/out/order-access.port';
 import { IdempotencyKey } from '@/modules/checkout/presentation/decorators/idempotency-key.decorator';
+import { OrderToken } from '@/modules/checkout/presentation/decorators/order-token.decorator';
 import { CreateTransactionRequestDto } from '@/modules/checkout/presentation/dtos/create-transaction.request.dto';
+import { CreatedTransactionResponseDto } from '@/modules/checkout/presentation/dtos/created-transaction.response.dto';
 import { QuoteRequestDto } from '@/modules/checkout/presentation/dtos/quote.request.dto';
 import { QuoteResponseDto } from '@/modules/checkout/presentation/dtos/quote.response.dto';
 import { TransactionResponseDto } from '@/modules/checkout/presentation/dtos/transaction.response.dto';
@@ -37,6 +41,7 @@ export class TransactionsController {
     private readonly refreshTransaction: RefreshTransactionPort,
     private readonly transactionMapper: TransactionMapper,
     private readonly quoteMapper: QuoteMapper,
+    private readonly orderAccess: OrderAccess,
   ) {}
 
   @Post('quote')
@@ -65,8 +70,8 @@ export class TransactionsController {
   })
   @ApiCreatedResponse({
     description:
-      'Transacción creada o repetida; el estado devuelto puede ser PENDING, APPROVED, DECLINED o ERROR',
-    type: TransactionResponseDto,
+      'Transacción creada o repetida; el estado devuelto puede ser PENDING, APPROVED, DECLINED o ERROR. Incluye accessToken, la credencial para consultarla',
+    type: CreatedTransactionResponseDto,
   })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
   @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'NOT_FOUND' })
@@ -82,25 +87,36 @@ export class TransactionsController {
   async create(
     @Body() dto: CreateTransactionRequestDto,
     @IdempotencyKey() key: string,
-  ): Promise<TransactionResponseDto> {
+  ): Promise<CreatedTransactionResponseDto> {
     const details = unwrapResult(
       await this.createTransaction.execute({ ...dto, idempotencyKey: key }),
     );
-    return this.transactionMapper.toResponse(details);
+    return {
+      ...this.transactionMapper.toResponse(details),
+      accessToken: this.orderAccess.issue(details.transaction.id),
+    };
   }
 
   @Get(':id')
+  @ApiBearerAuth()
   @ApiOkResponse({
-    description: 'Estado actual de la transacción',
+    description:
+      'Estado actual de la transacción. Exige Authorization: Bearer con el accessToken que devolvió su creación',
     type: TransactionResponseDto,
   })
   @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'VALIDATION_ERROR' })
-  @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'NOT_FOUND' })
+  @ApiNotFoundResponse({
+    type: ApiErrorResponse,
+    description: 'NOT_FOUND; también cuando falta el accessToken o no corresponde',
+  })
   @ApiResponse({ status: 429, type: ApiErrorResponse, description: 'RATE_LIMITED' })
   async detail(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @OrderToken() accessToken: string | null,
   ): Promise<TransactionResponseDto> {
-    const details = unwrapResult(await this.refreshTransaction.execute({ transactionId: id }));
+    const details = unwrapResult(
+      await this.refreshTransaction.execute({ transactionId: id, accessToken }),
+    );
     return this.transactionMapper.toResponse(details);
   }
 }

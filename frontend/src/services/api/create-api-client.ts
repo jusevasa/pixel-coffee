@@ -2,11 +2,14 @@ import type { AppConfig } from '@/config';
 import { REQUEST_TIMEOUT_MS } from '@/services/api/api.constants';
 import { ApiError } from '@/services/api/api.error';
 import type { ApiClient } from '@/services/api/api-client.interface';
+import { createOrderKeys } from '@/services/api/create-order-keys';
 import { NetworkError } from '@/services/api/network.error';
+import type { OrderKeys } from '@/services/api/order-keys.interface';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { RequestOptions } from '@/services/api/request-options.types';
 import { withTimeout } from '@/services/api/with-timeout';
 import type { AcceptanceTokens } from '@/services/types/acceptance-tokens';
+import type { CreateTransactionInput } from '@/services/types/create-transaction-input';
 import type { DeliveryOptions } from '@/services/types/delivery';
 import type { PaymentConfig } from '@/services/types/payment-config';
 import type { Product } from '@/services/types/product';
@@ -16,6 +19,8 @@ import type { StockShortage } from '@/services/types/stock-shortage';
 import type { TransactionView } from '@/services/types/transaction-view';
 
 const GENERIC_MESSAGE = 'Algo salió mal. Intenta de nuevo.';
+
+type CreatedTransaction = TransactionView & { accessToken?: unknown };
 
 interface Envelope {
   error?: { code?: unknown; message?: unknown; fields?: unknown; shortages?: unknown };
@@ -67,6 +72,7 @@ function toSearchPath(filters: ProductFilters): string {
 export function createApiClient(
   config: AppConfig,
   fetchFn: typeof fetch = globalThis.fetch.bind(globalThis),
+  orderKeys: OrderKeys = createOrderKeys(null),
 ): ApiClient {
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const callerSignal = init.signal;
@@ -99,8 +105,29 @@ export function createApiClient(
     });
   }
 
-  function get<T>(path: string, options?: RequestOptions) {
-    return request<T>(path, { signal: options?.signal });
+  function get<T>(path: string, options?: RequestOptions, headers: Record<string, string> = {}) {
+    return request<T>(path, { headers, signal: options?.signal });
+  }
+
+  async function createTransaction(
+    input: CreateTransactionInput,
+    idempotencyKey: string,
+    options?: RequestOptions,
+  ): Promise<TransactionView> {
+    const { accessToken, ...view } = await post<CreatedTransaction>(
+      '/transactions',
+      input,
+      { 'Idempotency-Key': idempotencyKey },
+      options,
+    );
+    if (typeof accessToken === 'string') orderKeys.remember(view.id, accessToken);
+    return view;
+  }
+
+  function getTransaction(id: string, options?: RequestOptions): Promise<TransactionView> {
+    const key = orderKeys.find(id);
+    const headers: Record<string, string> = key === null ? {} : { Authorization: `Bearer ${key}` };
+    return get<TransactionView>(`/transactions/${encodeURIComponent(id)}`, options, headers);
   }
 
   return {
@@ -111,9 +138,7 @@ export function createApiClient(
     getAcceptanceTokens: (options) => get<AcceptanceTokens>('/payments/acceptance-tokens', options),
     getPaymentConfig: (options) => get<PaymentConfig>('/payments/config', options),
     quote: (req, options) => post<Quote>('/transactions/quote', req, {}, options),
-    createTransaction: (input, idempotencyKey, options) =>
-      post<TransactionView>('/transactions', input, { 'Idempotency-Key': idempotencyKey }, options),
-    getTransaction: (id, options) =>
-      get<TransactionView>(`/transactions/${encodeURIComponent(id)}`, options),
+    createTransaction,
+    getTransaction,
   };
 }

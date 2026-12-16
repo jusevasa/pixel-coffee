@@ -16,6 +16,8 @@ import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 
 const OUT_OF_STOCK_AFTER_PAYMENT = 'OUT_OF_STOCK_AFTER_PAYMENT';
+const AMOUNT_MISMATCH = 'AMOUNT_MISMATCH';
+const CURRENCY = 'COP';
 
 function withProducts(items: readonly TransactionItemRecord[], products: readonly ProductRecord[]) {
   return products.flatMap((product) =>
@@ -109,6 +111,31 @@ async function approve(
   return assignAll(ctx, lines);
 }
 
+function paidAsCharged({ current }: FinalizeContext, result: GatewayTransaction): boolean {
+  return result.amountInCents === current.amounts.totalInCents && result.currency === CURRENCY;
+}
+
+async function rejectMismatch(
+  ctx: FinalizeContext,
+  result: GatewayTransaction,
+): Promise<Result<void, AppError>> {
+  const { repos, current, now } = ctx;
+  const review: TransactionPatch = {
+    needsReview: true,
+    statusMessage: AMOUNT_MISMATCH,
+    gatewayTransactionId: result.id,
+  };
+  if (current.status === TransactionStatus.Expired) {
+    await repos.transactions.update(current.id, [TransactionStatus.Expired], review, now);
+    return ok(undefined);
+  }
+  return cancel(ctx, TransactionStatus.Error, {
+    ...review,
+    status: TransactionStatus.Error,
+    finalizedAt: now,
+  });
+}
+
 async function applyGateway(
   ctx: FinalizeContext,
   result: GatewayTransaction,
@@ -130,7 +157,9 @@ async function applyGateway(
     gatewayTransactionId: result.id,
     finalizedAt: now,
   };
-  if (result.status === GatewayStatus.Approved) return approve(ctx, patch);
+  if (result.status === GatewayStatus.Approved) {
+    return paidAsCharged(ctx, result) ? approve(ctx, patch) : rejectMismatch(ctx, result);
+  }
   return cancel(ctx, status, patch);
 }
 

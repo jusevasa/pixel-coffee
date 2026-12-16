@@ -5,7 +5,7 @@ import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
+import { buildNewDelivery, buildNewTransaction, totalFor } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
@@ -22,6 +22,8 @@ const approved: GatewayTransaction = {
   reference: REFERENCE,
   status: GatewayStatus.Approved,
   statusMessage: null,
+  amountInCents: totalFor(1),
+  currency: 'COP',
 };
 
 describe('ReconcilePendingUseCase', () => {

@@ -10,8 +10,6 @@ export class FakeCustomerRepository implements CustomerRepository {
     const email = input.email.toLowerCase();
     const existing = [...this.db.customers.values()].find((c) => c.email.toLowerCase() === email);
     if (existing) {
-      existing.fullName = input.fullName;
-      existing.phone = input.phone;
       return Promise.resolve({ ...existing });
     }
     this.db.customerSeq += 1;

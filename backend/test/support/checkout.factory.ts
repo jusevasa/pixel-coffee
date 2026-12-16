@@ -10,6 +10,10 @@ export type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: num
 const BASE_FEE_IN_CENTS = 300000;
 const DELIVERY_FEE_IN_CENTS = 800000;
 
+export function totalFor(quantity = 2, unitPriceInCents = 9000000): number {
+  return quantity * unitPriceInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS;
+}
+
 export function buildNewTransactionItem(
   productId: string,
   overrides: Partial<NewTransactionItem> = {},

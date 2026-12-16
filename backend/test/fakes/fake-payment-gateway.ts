@@ -22,6 +22,7 @@ export class FakePaymentGateway implements PaymentGateway {
   chargeResult: Result<GatewayTransaction, AppError> = err(AppErrors.gatewayUnavailable());
   lookups = new Map<string, Result<GatewayTransaction | null, AppError>>();
   chargeCalls: ChargeRequest[] = [];
+  private readonly charged = new Map<string, number>();
 
   constructor(
     readonly provider: string = 'acquirer',
@@ -38,14 +39,26 @@ export class FakePaymentGateway implements PaymentGateway {
 
   charge(request: ChargeRequest): Promise<Result<GatewayTransaction, AppError>> {
     this.chargeCalls.push(request);
-    return Promise.resolve(this.chargeResult);
+    this.charged.set(request.reference, request.amountInCents);
+    if (!this.chargeResult.ok) return Promise.resolve(this.chargeResult);
+    return Promise.resolve(
+      ok({ ...this.chargeResult.value, amountInCents: request.amountInCents }),
+    );
   }
 
   findById(id: string): Promise<Result<GatewayTransaction | null, AppError>> {
-    return Promise.resolve(this.lookups.get(id) ?? ok(null));
+    return Promise.resolve(this.asCharged(this.lookups.get(id) ?? ok(null)));
   }
 
   findByReference(reference: string): Promise<Result<GatewayTransaction | null, AppError>> {
-    return Promise.resolve(this.lookups.get(reference) ?? ok(null));
+    return Promise.resolve(this.asCharged(this.lookups.get(reference) ?? ok(null)));
+  }
+
+  private asCharged<T extends GatewayTransaction | null>(
+    result: Result<T, AppError>,
+  ): Result<T, AppError> {
+    if (!result.ok || result.value === null) return result;
+    const amountInCents = this.charged.get(result.value.reference);
+    return amountInCents === undefined ? result : ok({ ...result.value, amountInCents });
   }
 }

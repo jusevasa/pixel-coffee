@@ -35,6 +35,11 @@ function readString(source: Json | null, key: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+function readNumber(source: Json | null, key: string): number | null {
+  const value = source?.[key];
+  return typeof value === 'number' ? value : null;
+}
+
 export class AcquirerPaymentGateway implements PaymentGateway {
   readonly provider = 'acquirer';
   readonly displayName: string;
@@ -174,7 +179,15 @@ export class AcquirerPaymentGateway implements PaymentGateway {
     const id = readString(data, 'id');
     const reference = readString(data, 'reference');
     const status = readString(data, 'status');
-    if (id === null || reference === null || status === null) {
+    const amountInCents = readNumber(data, 'amount_in_cents');
+    const currency = readString(data, 'currency');
+    if (
+      id === null ||
+      reference === null ||
+      status === null ||
+      amountInCents === null ||
+      currency === null
+    ) {
       this.logger.error('La pasarela devolvió una transacción con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
@@ -187,6 +200,8 @@ export class AcquirerPaymentGateway implements PaymentGateway {
       reference,
       status,
       statusMessage: readString(data, 'status_message'),
+      amountInCents,
+      currency,
     });
   }
 

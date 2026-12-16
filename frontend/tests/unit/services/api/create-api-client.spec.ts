@@ -4,6 +4,7 @@ import { REQUEST_TIMEOUT_MS } from '@/services/api/api.constants';
 import { ApiError } from '@/services/api/api.error';
 import type { ApiClient } from '@/services/api/api-client.interface';
 import { createApiClient } from '@/services/api/create-api-client';
+import { createOrderKeys } from '@/services/api/create-order-keys';
 import { NetworkError } from '@/services/api/network.error';
 import { RequestAbortedError } from '@/services/api/request-aborted.error';
 import type { RequestOptions } from '@/services/api/request-options.types';
@@ -88,6 +89,28 @@ describe('api client', () => {
       'Idempotency-Key': '6f1c9a0e-7d34-4c5b-9d3e-0a1b2c3d4e5f',
     });
     expect(JSON.parse(calls[0].init?.body as string)).toEqual(input);
+  });
+
+  it('createTransaction remembers the accessToken and does not hand it to the caller', async () => {
+    const orderKeys = createOrderKeys(null);
+    const { fetchFn } = fakeFetch(() => json(201, { id: 't1', accessToken: 'key-1' }));
+    const view = await createApiClient(config, fetchFn, orderKeys).createTransaction(
+      {} as never,
+      '6f1c9a0e-7d34-4c5b-9d3e-0a1b2c3d4e5f',
+    );
+    expect(view).toEqual({ id: 't1' });
+    expect(orderKeys.find('t1')).toBe('key-1');
+  });
+
+  it('getTransaction sends the key of that order as a Bearer token, and none for other orders', async () => {
+    const orderKeys = createOrderKeys(null);
+    orderKeys.remember('t1', 'key-1');
+    const { calls, fetchFn } = fakeFetch(() => json(200, { id: 't1' }));
+    const client = createApiClient(config, fetchFn, orderKeys);
+    await client.getTransaction('t1');
+    await client.getTransaction('t2');
+    expect(calls[0].init?.headers).toEqual({ Authorization: 'Bearer key-1' });
+    expect(calls[1].init?.headers).toEqual({});
   });
 
   it('an error envelope becomes ApiError', async () => {

@@ -9,6 +9,7 @@ const base: NodeJS.ProcessEnv = {
   ACQUIRER_PRIVATE_KEY: 'prv',
   ACQUIRER_INTEGRITY_SECRET: 'int',
   ACQUIRER_EVENTS_SECRET: 'evt',
+  ORDER_TOKEN_SECRET: 'order-token-secret-for-unit-tests-0001',
 };
 
 describe('loadConfig', () => {
@@ -28,6 +29,15 @@ describe('loadConfig', () => {
     expect(loadConfig(base).acquirer.displayName).toBe('la pasarela de pago');
     expect(loadConfig({ ...base, ACQUIRER_DISPLAY_NAME: 'Mi Pasarela' }).acquirer.displayName).toBe(
       'Mi Pasarela',
+    );
+  });
+
+  it('requires an order token secret of at least 32 characters', () => {
+    const env = { ...base };
+    delete env.ORDER_TOKEN_SECRET;
+    expect(() => loadConfig(env)).toThrow(/ORDER_TOKEN_SECRET es obligatoria/);
+    expect(() => loadConfig({ ...base, ORDER_TOKEN_SECRET: 'corto' })).toThrow(
+      /ORDER_TOKEN_SECRET debe tener al menos 32 caracteres/,
     );
   });
 

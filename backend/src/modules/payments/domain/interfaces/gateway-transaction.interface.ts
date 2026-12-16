@@ -5,4 +5,6 @@ export interface GatewayTransaction {
   reference: string;
   status: GatewayStatus;
   statusMessage: string | null;
+  amountInCents: number;
+  currency: string;
 }

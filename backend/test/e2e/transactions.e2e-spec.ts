@@ -149,6 +149,8 @@ describe('transactions', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const moka = await productOf(app, 'moka-cohete');
     const res = await post(
@@ -295,16 +297,62 @@ describe('transactions', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
+  it('POST returns an accessToken, the same one when the purchase is replayed', async () => {
+    const key = randomUUID();
+    const first = await post(key, body(tintoId));
+    const replay = await post(key, body(tintoId));
+    expect(first.status).toBe(201);
+    expect(first.body.accessToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(replay.body.id).toBe(first.body.id);
+    expect(replay.body.accessToken).toBe(first.body.accessToken);
+  });
+
+  it('GET without the accessToken of that transaction answers 404', async () => {
+    const mine = await post(randomUUID(), body(tintoId));
+    const other = await post(randomUUID(), body(tintoId));
+    const url = `/api/v1/transactions/${mine.body.id}`;
+
+    const anonymous = await request(app.getHttpServer()).get(url);
+    const foreign = await request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${other.body.accessToken}`);
+    const malformed = await request(app.getHttpServer()).get(url).set('Authorization', 'Bearer x');
+
+    for (const res of [anonymous, foreign, malformed]) {
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    }
+  });
+
+  it('GET shows the name given with the order even if a later purchase reuses the email', async () => {
+    const first = await post(randomUUID(), body(tintoId));
+    const second = body(tintoId);
+    second.customer.fullName = 'Otra Persona';
+    await post(randomUUID(), second);
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${first.body.id}`)
+      .set('Authorization', `Bearer ${first.body.accessToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.customer.fullName).toBe(first.body.customer.fullName);
+    expect(res.body.customer.fullName).not.toBe('Otra Persona');
+  });
+
   it('GET an approved transaction shows copy 4 and product stock 6', async () => {
     gateway.chargeResult = ok({
       id: 'acquirer-1',
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const created = await post(randomUUID(), body(tintoId));
     expect(created.status).toBe(201);
-    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${created.body.id}`)
+      .set('Authorization', `Bearer ${created.body.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('APPROVED');
     expect(res.body.items).toHaveLength(1);
@@ -321,10 +369,14 @@ describe('transactions', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const created = await post(randomUUID(), body(tintoId));
     expect(created.body.gatewayTransactionId).toBe('gw-1');
-    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${created.body.id}`);
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${created.body.id}`)
+      .set('Authorization', `Bearer ${created.body.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.gatewayTransactionId).toBe('gw-1');
     expect(res.body).not.toHaveProperty('providerTransactionId');

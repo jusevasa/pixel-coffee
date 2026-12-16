@@ -16,6 +16,7 @@ const base = {
   ACQUIRER_PRIVATE_KEY: 'b',
   ACQUIRER_INTEGRITY_SECRET: 'c',
   ACQUIRER_EVENTS_SECRET: 'd',
+  ORDER_TOKEN_SECRET: 'order-token-secret-for-unit-tests-0001',
 };
 
 function appSsl(env: NodeJS.ProcessEnv): unknown {

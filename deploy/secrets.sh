@@ -40,6 +40,7 @@ log "Secretos generados"
 put_secret_once ORIGIN_VERIFY_SECRET
 put_secret_once DB_PASSWORD
 put_secret_once DB_MIGRATION_PASSWORD
+put_secret_once ORDER_TOKEN_SECRET
 
 log "Configuración"
 put NODE_ENV String production

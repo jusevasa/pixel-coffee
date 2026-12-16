@@ -9,6 +9,7 @@ process.env.ACQUIRER_PUBLIC_KEY = 'pub_test_fake';
 process.env.ACQUIRER_PRIVATE_KEY = 'prv_test_fake';
 process.env.ACQUIRER_INTEGRITY_SECRET = 'test_integrity_secret';
 process.env.ACQUIRER_EVENTS_SECRET = 'test_events_secret_vector';
+process.env.ORDER_TOKEN_SECRET = 'test_order_token_secret_0123456789abcdef';
 process.env.RECONCILIATION_ENABLED = 'false';
 process.env.SERVE_MEDIA = 'true';
 process.env.ORIGIN_VERIFY_SECRET = '';

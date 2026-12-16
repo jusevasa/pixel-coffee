@@ -6,6 +6,7 @@ import {
   DEFAULT_MEDIA_BASE_URL,
   DEFAULT_PAYMENT_PROVIDER,
   DEFAULT_PORT,
+  MIN_SECRET_LENGTH,
   NODE_ENVS,
 } from '@/config/config.constants';
 import { readDbSsl } from '@/config/db-ssl';
@@ -22,6 +23,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     if (value === undefined) {
       problems.push(`${name} es obligatoria`);
       return '';
+    }
+    return value;
+  };
+  const secret = (name: string): string => {
+    const value = text(name);
+    if (value !== '' && value.length < MIN_SECRET_LENGTH) {
+      problems.push(`${name} debe tener al menos ${MIN_SECRET_LENGTH} caracteres`);
     }
     return value;
   };
@@ -80,6 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       integritySecret: text('ACQUIRER_INTEGRITY_SECRET'),
       eventsSecret: text('ACQUIRER_EVENTS_SECRET'),
     },
+    orderTokenSecret: secret('ORDER_TOKEN_SECRET'),
     mediaBaseUrl: text('MEDIA_BASE_URL', DEFAULT_MEDIA_BASE_URL),
     serveMedia: bool('SERVE_MEDIA', false),
     originVerifySecret: raw('ORIGIN_VERIFY_SECRET') ?? null,

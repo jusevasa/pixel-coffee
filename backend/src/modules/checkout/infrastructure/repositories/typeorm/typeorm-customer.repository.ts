@@ -16,7 +16,7 @@ export class TypeOrmCustomerRepository implements CustomerRepository {
       `INSERT INTO customers (email, full_name, phone, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $4)
        ON CONFLICT (email) DO UPDATE
-         SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone, updated_at = EXCLUDED.updated_at
+         SET updated_at = customers.updated_at
        RETURNING id, email, full_name, phone`,
       [input.email, input.fullName, input.phone, now],
     );

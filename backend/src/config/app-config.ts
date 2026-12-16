@@ -21,6 +21,7 @@ export interface AppConfig {
     integritySecret: string;
     eventsSecret: string;
   };
+  orderTokenSecret: string;
   mediaBaseUrl: string;
   serveMedia: boolean;
   originVerifySecret: string | null;

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RefreshTransactionCommand } from '@/modules/checkout/application/commands/refresh-transaction.command';
 import { FinalizeTransactionPort } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
+import { OrderAccess } from '@/modules/checkout/application/ports/out/order-access.port';
 import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
@@ -21,9 +22,13 @@ export class RefreshTransactionUseCase implements RefreshTransactionPort {
     private readonly transactions: TransactionReader,
     private readonly registry: PaymentGatewayRegistry,
     private readonly finalize: FinalizeTransactionPort,
+    private readonly access: OrderAccess,
   ) {}
 
   async execute(command: RefreshTransactionCommand): Promise<Result<TransactionDetails, AppError>> {
+    if (!this.access.grants(command.transactionId, command.accessToken)) {
+      return err(AppErrors.notFound('Transaction'));
+    }
     const details = await this.transactions.findDetails(command.transactionId);
     if (!details) return err(AppErrors.notFound('Transaction'));
     if (details.transaction.status !== TransactionStatus.Pending) return ok(details);

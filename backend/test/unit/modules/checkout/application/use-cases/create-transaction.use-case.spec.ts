@@ -90,6 +90,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
   });
 
@@ -109,6 +111,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Approved,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
@@ -121,6 +125,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Declined,
       statusMessage: 'x',
+      amountInCents: 0,
+      currency: 'COP',
     });
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('DECLINED');
@@ -323,6 +329,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-000001',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     build(FakeTransactionRepository, [active], 'fake-a');
     const result = await run();
@@ -414,6 +422,8 @@ describe('CreateTransactionUseCase', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     await insertOriginal();
     const result = await run();

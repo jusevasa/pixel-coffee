@@ -7,3 +7,4 @@ export const DEFAULT_DB_HOST = 'localhost';
 export const DEFAULT_DB_PORT = 5433;
 export const DEFAULT_MEDIA_BASE_URL = '/media';
 export const DEFAULT_ACQUIRER_DISPLAY_NAME = 'la pasarela de pago';
+export const MIN_SECRET_LENGTH = 32;

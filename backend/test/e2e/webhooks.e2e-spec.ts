@@ -55,12 +55,15 @@ describe('acquirer webhook', () => {
   let gateway: FakePaymentGateway;
   let transactionId: string;
   let reference: string;
+  let accessToken: string;
 
   const approvedLookup = (): GatewayTransaction => ({
     id: ACQUIRER_ID,
     reference,
     status: GatewayStatus.Approved,
     statusMessage: null,
+    amountInCents: 0,
+    currency: 'COP',
   });
 
   const send = (body: AcquirerEventBody, checksum = body.signature.checksum) =>
@@ -71,7 +74,9 @@ describe('acquirer webhook', () => {
 
   const detail = async (): Promise<TransactionBody> => {
     gateway.lookups.clear();
-    const res = await request(app.getHttpServer()).get(`/api/v1/transactions/${transactionId}`);
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${transactionId}`)
+      .set('Authorization', `Bearer ${accessToken}`);
     return res.body as TransactionBody;
   };
 
@@ -91,14 +96,17 @@ describe('acquirer webhook', () => {
       reference: 'PC-000001-3F9A1C',
       status: GatewayStatus.Pending,
       statusMessage: null,
+      amountInCents: 0,
+      currency: 'COP',
     });
     const created = await request(app.getHttpServer())
       .post('/api/v1/transactions')
       .set('Idempotency-Key', randomUUID())
       .send(purchase(productId));
-    const createdBody = created.body as { id: string; reference: string };
+    const createdBody = created.body as { id: string; reference: string; accessToken: string };
     transactionId = createdBody.id;
     reference = createdBody.reference;
+    accessToken = createdBody.accessToken;
     gateway.lookups.clear();
   });
 

@@ -3,7 +3,7 @@ import { FakeTransactionRepository } from '@test/fakes/checkout/fake-transaction
 import { FakeUnitOfWork } from '@test/fakes/checkout/fake-unit-of-work';
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FixedClock } from '@test/fakes/fixed-clock';
-import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
+import { buildNewDelivery, buildNewTransaction, totalFor } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { Outcome } from '@/modules/checkout/application/types/finalize-outcome.types';
@@ -15,10 +15,19 @@ import { err, ok } from '@/shared/utils/result';
 
 const CLOCK_START = '2026-12-13T10:20:00.000Z';
 
+let paidInCents = 0;
+
 function gateway(status: GatewayTransaction['status'], message: string | null = null): Outcome {
   return {
     kind: 'gateway',
-    result: { id: 'acquirer-1', reference: 'PXL-1', status, statusMessage: message },
+    result: {
+      id: 'acquirer-1',
+      reference: 'PXL-1',
+      status,
+      statusMessage: message,
+      amountInCents: paidInCents,
+      currency: 'COP',
+    },
   };
 }
 
@@ -37,6 +46,7 @@ describe('FinalizeTransactionUseCase', () => {
       nextCopyNumber: options.nextCopyNumber ?? 4,
       editionSize: 10,
     });
+    paidInCents = totalFor(options.quantity ?? 1);
     db = new InMemoryCheckoutDb([product]);
     const unitOfWork = new FakeUnitOfWork(db);
     clock = new FixedClock(CLOCK_START);
@@ -139,6 +149,48 @@ describe('FinalizeTransactionUseCase', () => {
     expect(result.value.items[0].assignedCopies).toEqual([4]);
     expect(result.value.delivery.status).toBe('ASSIGNED');
     expect(stock()).toBe(6);
+  });
+
+  it('an approval for another amount ends in ERROR for review and releases the stock', async () => {
+    paidInCents -= 1;
+
+    const result = await run(gateway(GatewayStatus.Approved));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.transaction.status).toBe('ERROR');
+    expect(result.value.transaction.needsReview).toBe(true);
+    expect(result.value.transaction.statusMessage).toBe('AMOUNT_MISMATCH');
+    expect(result.value.transaction.gatewayTransactionId).toBe('acquirer-1');
+    expect(result.value.items[0].assignedCopies).toEqual([]);
+    expect(result.value.delivery.status).toBe('CANCELLED');
+    expect(nextCopy()).toBe(4);
+    expect(stock()).toBe(7);
+  });
+
+  it('an approval in another currency is not accepted', async () => {
+    const outcome = gateway(GatewayStatus.Approved);
+    if (outcome.kind !== 'gateway') return;
+
+    const result = await run({ ...outcome, result: { ...outcome.result, currency: 'USD' } });
+
+    expect(result.ok && result.value.transaction.status).toBe('ERROR');
+    expect(result.ok && result.value.items[0].assignedCopies).toEqual([]);
+  });
+
+  it('a late approval for another amount stays EXPIRED and is flagged for review', async () => {
+    await run({ kind: 'expire' });
+    paidInCents -= 1;
+
+    const result = await run(gateway(GatewayStatus.Approved));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.transaction.status).toBe('EXPIRED');
+    expect(result.value.transaction.needsReview).toBe(true);
+    expect(result.value.transaction.statusMessage).toBe('AMOUNT_MISMATCH');
+    expect(result.value.items[0].assignedCopies).toEqual([]);
+    expect(stock()).toBe(7);
   });
 
   it('late approval without stock goes to review', async () => {

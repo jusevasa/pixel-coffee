@@ -48,7 +48,14 @@ const merchantInfo = {
 };
 
 const transactionBody = {
-  data: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'PENDING', status_message: null },
+  data: {
+    id: 'tx-1',
+    reference: 'PC-000001-3F9A1C',
+    status: 'PENDING',
+    status_message: null,
+    amount_in_cents: 9300000,
+    currency: 'COP',
+  },
 };
 
 const charge: ChargeRequest = {
@@ -81,7 +88,14 @@ describe('AcquirerPaymentGateway', () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'PENDING', statusMessage: null },
+      value: {
+        id: 'tx-1',
+        reference: 'PC-000001-3F9A1C',
+        status: 'PENDING',
+        statusMessage: null,
+        amountInCents: 9300000,
+        currency: 'COP',
+      },
     });
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('https://acquirer.test/v1/transactions');
@@ -152,6 +166,17 @@ describe('AcquirerPaymentGateway', () => {
     if (!result.ok) expect(result.error.kind).toBe('GatewayUnavailable');
   });
 
+  it('a transaction without amount or currency becomes GatewayUnavailable', async () => {
+    const { amount_in_cents: _amount, ...withoutAmount } = transactionBody.data;
+    const { currency: _currency, ...withoutCurrency } = transactionBody.data;
+    for (const data of [withoutAmount, withoutCurrency]) {
+      const { fetchFn } = fakeFetch(() => jsonResponse(200, { data }));
+      const result = await new AcquirerPaymentGateway(config, fetchFn).findById('tx-1');
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('GatewayUnavailable');
+    }
+  });
+
   it('findById reads the transaction with the private key', async () => {
     const { fetchFn, calls } = fakeFetch(() =>
       jsonResponse(200, { data: { ...transactionBody.data, status: 'APPROVED' } }),
@@ -159,7 +184,14 @@ describe('AcquirerPaymentGateway', () => {
     const result = await new AcquirerPaymentGateway(config, fetchFn).findById('tx-1');
     expect(result).toEqual({
       ok: true,
-      value: { id: 'tx-1', reference: 'PC-000001-3F9A1C', status: 'APPROVED', statusMessage: null },
+      value: {
+        id: 'tx-1',
+        reference: 'PC-000001-3F9A1C',
+        status: 'APPROVED',
+        statusMessage: null,
+        amountInCents: 9300000,
+        currency: 'COP',
+      },
     });
     expect(calls[0].url).toBe('https://acquirer.test/v1/transactions/tx-1');
     expect((calls[0].init.headers as Record<string, string>).authorization).toBe('Bearer prv_x');

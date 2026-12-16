@@ -16,7 +16,7 @@ export function describeCustomerRepositoryContract(name: string, makeCheckout: M
       await handle.close();
     });
 
-    it('upsert_customer_is_case_insensitive', async () => {
+    it('upsert_customer_is_case_insensitive_and_keeps_the_first_name_and_phone', async () => {
       const result = await handle.unitOfWork.run(async (repos) => {
         const first = await repos.customers.upsert(
           { email: 'Laura@Correo.com', fullName: 'Laura Uno', phone: '3001111111' },
@@ -31,8 +31,8 @@ export function describeCustomerRepositoryContract(name: string, makeCheckout: M
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.value.second.id).toBe(result.value.first.id);
-      expect(result.value.second.fullName).toBe('Laura Dos');
-      expect(result.value.second.phone).toBe('3002222222');
+      expect(result.value.second.fullName).toBe('Laura Uno');
+      expect(result.value.second.phone).toBe('3001111111');
     });
   });
 }
