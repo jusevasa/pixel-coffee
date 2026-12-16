@@ -172,14 +172,23 @@ describe('HeaderSearch', () => {
     expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('moka');
   });
 
-  it('does not navigate when the route clears the text', async () => {
+  it('keeps the search on a work page without navigating', async () => {
     const { wrapper, router } = await render('/?q=moka');
     await router.push('/obras/tinto-espacial');
     await flushPromises();
-    expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('');
+    expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('moka');
     await vi.runAllTimersAsync();
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/obras/tinto-espacial');
+  });
+
+  it('follows the collection URL again when coming back from a work page', async () => {
+    const { wrapper, router } = await render('/?q=moka');
+    await router.push('/obras/tinto-espacial');
+    await flushPromises();
+    await router.push('/');
+    await flushPromises();
+    expect((desktopInput(wrapper).element as HTMLInputElement).value).toBe('');
   });
 
   it('drops q when the text is cleared', async () => {
