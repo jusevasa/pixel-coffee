@@ -7,14 +7,34 @@ import { parseGrid, renderGrid } from './grids';
 
 const SOURCE_DIR = path.join(__dirname, 'source');
 const CATALOG_SLUGS = [
+  'abuelo-tipica',
+  'aeropress-forzuda',
+  'borbon-rosado',
+  'cafeto-colombia',
+  'castillo-cafetero',
+  'caturra-chiquito',
+  'chemex-de-corbatin',
   'chiva-cafetera',
+  'cold-brew-polar',
   'colibri-cafetero',
   'gato-barista',
+  'geisha-de-gala',
+  'grano-asoleado',
+  'grano-biche',
+  'grano-buho',
+  'grano-canela',
   'grano-dormilon',
+  'grano-equilibrista',
+  'grano-frances',
   'grano-vueltiao',
+  'greca-locomotora',
   'moka-cohete',
+  'olla-de-tinto',
   'prensa-submarina',
+  'sifon-alquimista',
+  'tabi-gigante',
   'tinto-espacial',
+  'v60-lluvioso',
 ];
 
 function transparentRows(): string[] {

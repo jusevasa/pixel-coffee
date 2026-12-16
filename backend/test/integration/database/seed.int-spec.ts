@@ -14,7 +14,7 @@ describe('seed', () => {
     await ds.destroy();
   });
 
-  it('seeds the eight products with the expected stock and next copy', async () => {
+  it('seeds the 28 products with the expected stock and next copy', async () => {
     await seedProducts(ds);
     const rows = await selectRows<{
       slug: string;
@@ -22,7 +22,8 @@ describe('seed', () => {
       next_copy_number: number;
       image_path: string;
     }>(ds, `SELECT slug, stock, next_copy_number, image_path FROM products`);
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(28);
+    expect(rows.every((row) => row.image_path === `products/${row.slug}.v1.webp`)).toBe(true);
     const bySlug = Object.fromEntries(rows.map((row) => [row.slug, row]));
     expect(bySlug['tinto-espacial']).toMatchObject({ stock: 7, next_copy_number: 4 });
     expect(bySlug['tinto-espacial'].image_path).toBe('products/tinto-espacial.v1.webp');
@@ -44,6 +45,6 @@ describe('seed', () => {
       ds,
       `SELECT count(*)::int AS count FROM products`,
     );
-    expect(count).toBe(8);
+    expect(count).toBe(28);
   });
 });

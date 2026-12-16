@@ -19,10 +19,10 @@ describe('products', () => {
     await app.close();
   });
 
-  it('GET /api/v1/products returns eight products with imageUrl', async () => {
+  it('GET /api/v1/products returns the 28 products with imageUrl', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/products');
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(8);
+    expect(res.body).toHaveLength(28);
     expect(res.body[0]).toEqual({
       id: expect.any(String),
       slug: 'tinto-espacial',
@@ -75,7 +75,7 @@ describe('products', () => {
   it('GET /api/v1/products?q=%20%20 ignores a blank search', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/products?q=%20%20');
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(8);
+    expect(res.body).toHaveLength(28);
   });
 
   it('GET /api/v1/products combines availability and price filters', async () => {
