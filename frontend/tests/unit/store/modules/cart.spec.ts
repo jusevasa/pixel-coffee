@@ -79,6 +79,45 @@ describe('cart module', () => {
     expect(store.state.cart.items).toEqual([]);
   });
 
+  it('empty hands back the works it removed and restore puts them back', async () => {
+    const store = storeWith([aProduct({ id: 'a' }), aProduct({ id: 'b' })]);
+    await store.dispatch('cart/add', { productId: 'a', quantity: 2 });
+    await store.dispatch('cart/add', { productId: 'b', quantity: 1 });
+    const removed = await store.dispatch('cart/empty');
+    expect(removed).toEqual([
+      { productId: 'a', quantity: 2 },
+      { productId: 'b', quantity: 1 },
+    ]);
+    expect(store.state.cart.items).toEqual([]);
+    expect(store.state.cart.changedAt).not.toBeNull();
+    await store.dispatch('cart/restore', removed);
+    expect(store.state.cart.items).toEqual(removed);
+  });
+
+  it('restore keeps what was added after emptying and respects the stock of today', async () => {
+    const store = storeWith([aProduct({ id: 'a', stock: 10 }), aProduct({ id: 'b' })]);
+    await store.dispatch('cart/add', { productId: 'a', quantity: 4 });
+    const removed = await store.dispatch('cart/empty');
+    await store.dispatch('cart/add', { productId: 'b', quantity: 1 });
+    await store.dispatch('cart/restore', removed);
+    expect(store.state.cart.items).toEqual([{ productId: 'b', quantity: 1 }]);
+    await store.dispatch('cart/empty');
+    store.commit('catalog/SET_STOCK', { productId: 'a', stock: 2 });
+    await store.dispatch('cart/restore', removed);
+    expect(store.state.cart.items).toEqual([{ productId: 'a', quantity: 2 }]);
+  });
+
+  it('empty and restore change nothing while a payment attempt is unanswered', async () => {
+    const store = storeWith([aProduct({ id: 'a' })]);
+    await store.dispatch('cart/add', { productId: 'a', quantity: 1 });
+    store.commit('payment/SET_PAY_ATTEMPTED', true);
+    expect(await store.dispatch('cart/empty')).toEqual([]);
+    expect(store.state.cart.items).toEqual([{ productId: 'a', quantity: 1 }]);
+    store.commit('cart/SET_ITEMS', []);
+    await store.dispatch('cart/restore', [{ productId: 'a', quantity: 1 }]);
+    expect(store.state.cart.items).toEqual([]);
+  });
+
   it('exposes lines, totals and order items, skipping unknown products', async () => {
     const store = storeWith([
       aProduct({ id: 'a', priceInCents: 100 }),
