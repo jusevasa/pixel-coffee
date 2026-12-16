@@ -27,6 +27,29 @@ const USE_CASE_FOLDER = '/application/use-cases/';
 const CLASS_HEADER = /^export\s+(?:abstract\s+)?class\s[^{]*/m;
 const CONSTRUCTOR = /constructor\s*\([^{]*/g;
 const USE_CASE_TYPE = /:\s*\w*UseCase\b/;
+export const STRUCTURED_ROOTS = [];
+const UNSTRUCTURED_PREFIXES = ['backend/src/shared/http/'];
+const SUFFIX_FOLDERS = [
+  ['ports', '.port.ts'],
+  ['use-cases', '.use-case.ts'],
+  ['commands', '.command.ts'],
+  ['queries', '.query.ts'],
+  ['dtos', '.dto.ts'],
+  ['entities', '.entity.ts'],
+  ['enums', '.enum.ts'],
+  ['constants', '.constants.ts'],
+  ['interfaces', '.interface.ts'],
+  ['types', '.types.ts'],
+  ['maps', '.map.ts'],
+  ['mappers', '.mapper.ts'],
+  ['controllers', '.controller.ts'],
+  ['pipes', '.pipe.ts'],
+  ['decorators', '.decorator.ts'],
+];
+const PORT_EXPORT = /^export\s+(?!abstract\s+class\b|type\s)/m;
+const QUERY_IMPORT = '/application/queries/';
+const WRITE_IMPORTS = ['/ports/out/repositories/'];
+const UNIT_OF_WORK_IMPORT = 'unit-of-work.port';
 
 function inside(file, roots) {
   return roots.some((root) => file.startsWith(`${root}/`));
@@ -91,7 +114,55 @@ function injectsUseCase(content) {
   return [...content.matchAll(CONSTRUCTOR)].some((match) => USE_CASE_TYPE.test(match[0]));
 }
 
-export function checkFile(file, content) {
+function isStructured(file, structuredRoots) {
+  if (UNSTRUCTURED_PREFIXES.some((prefix) => file.startsWith(prefix))) return false;
+  return structuredRoots.some((root) => file.startsWith(root));
+}
+
+function folderSegments(file) {
+  return file.split('/').slice(0, -1);
+}
+
+function misplacedBySuffix(file) {
+  const segments = folderSegments(file);
+  const name = file.split('/').at(-1);
+  return SUFFIX_FOLDERS.some(
+    ([folder, suffix]) => segments.includes(folder) !== name.endsWith(suffix),
+  );
+}
+
+function badPortShape(file, content) {
+  if (!folderSegments(file).includes('ports')) return false;
+  return content.includes('Symbol(') || PORT_EXPORT.test(content);
+}
+
+function impureDomain(file, content) {
+  if (!folderSegments(file).includes('domain')) return false;
+  return specifiers(content).some(
+    (value) => value.startsWith('@nestjs/') || value === 'typeorm' || value.startsWith('typeorm/'),
+  );
+}
+
+function queryWrites(file, content) {
+  if (!file.includes(USE_CASE_FOLDER)) return false;
+  const found = specifiers(content);
+  if (!found.some((value) => value.includes(QUERY_IMPORT))) return false;
+  return found.some(
+    (value) =>
+      WRITE_IMPORTS.some((write) => value.includes(write)) || value.endsWith(UNIT_OF_WORK_IMPORT),
+  );
+}
+
+function structureFailures(file, content) {
+  const failures = [];
+  if (misplacedBySuffix(file)) failures.push('suffix-folder');
+  if (badPortShape(file, content)) failures.push('port-shape');
+  if (impureDomain(file, content)) failures.push('domain-purity');
+  if (queryWrites(file, content)) failures.push('query-writes');
+  return failures;
+}
+
+export function checkFile(file, content, structuredRoots = STRUCTURED_ROOTS) {
   if (isExcluded(file)) return [];
   const failures = [];
   const inSrc = inside(file, SRC_ROOTS);
@@ -128,6 +199,9 @@ export function checkFile(file, content) {
   }
   if (file.startsWith('backend/src/') && file.endsWith('.ts') && injectsUseCase(content)) {
     failures.push('use-case-injection');
+  }
+  if (file.endsWith('.ts') && isStructured(file, structuredRoots)) {
+    failures.push(...structureFailures(file, content));
   }
   return failures;
 }
