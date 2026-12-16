@@ -10,15 +10,13 @@ import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
 import { TypeOrmProductReader } from '@/modules/catalog/infrastructure/readers/typeorm/typeorm-product.reader';
-import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
-import {
-  CheckoutRepositories,
-  UnitOfWork,
-} from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { CreateTransactionPayload } from '@/modules/checkout/application/commands/create-transaction.command';
+import { CheckoutRepositories } from '@/modules/checkout/application/interfaces/checkout-repositories.interface';
+import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
-import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
-import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
+import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/repositories/typeorm/typeorm-transaction.repository';
+import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/unit-of-work/typeorm/typeorm.unit-of-work';
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
@@ -56,7 +54,7 @@ class MeetingUnitOfWork implements UnitOfWork {
   }
 }
 
-function inputFor(buyer: number, productIds: string[]): CreateTransactionInput {
+function inputFor(buyer: number, productIds: string[]): CreateTransactionPayload {
   return {
     items: productIds.map((productId) => ({ productId, quantity: 1 })),
     customer: {
@@ -110,8 +108,8 @@ describe('Concurrent reservations over Postgres', () => {
 
   const buyInOppositeOrders = () =>
     Promise.all([
-      useCase.execute({ input: inputFor(1, [low.id, high.id]), idempotencyKey: randomUUID() }),
-      useCase.execute({ input: inputFor(2, [high.id, low.id]), idempotencyKey: randomUUID() }),
+      useCase.execute({ ...inputFor(1, [low.id, high.id]), idempotencyKey: randomUUID() }),
+      useCase.execute({ ...inputFor(2, [high.id, low.id]), idempotencyKey: randomUUID() }),
     ]);
 
   const stocks = async (db: DataSource) =>
@@ -158,8 +156,8 @@ describe('Concurrent reservations over Postgres', () => {
     const input = inputFor(1, [low.id]);
 
     const results = await Promise.all([
-      useCase.execute({ input, idempotencyKey: key }),
-      useCase.execute({ input, idempotencyKey: key }),
+      useCase.execute({ ...input, idempotencyKey: key }),
+      useCase.execute({ ...input, idempotencyKey: key }),
     ]);
 
     const ids = results.map((result) => (result.ok ? result.value.transaction.id : result.error));

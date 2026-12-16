@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { NewTransactionItem } from '@/modules/checkout/domain/records/new-transaction-item';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
+import { NewDelivery } from '@/modules/checkout/domain/interfaces/new-delivery.interface';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
+import { NewTransactionItem } from '@/modules/checkout/domain/interfaces/new-transaction-item.interface';
+import { CityCode } from '@/shared/enums/city-code.enum';
 
 export type NewTransactionOverrides = Partial<NewTransaction> & { quantity?: number };
 
@@ -45,7 +47,7 @@ export function buildNewTransaction(
       deliveryFeeInCents: DELIVERY_FEE_IN_CENTS,
       totalInCents: subtotalInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS,
     },
-    cardBrand: 'VISA',
+    cardBrand: CardBrand.Visa,
     cardLast4: '4242',
     installments: 3,
     paymentProvider: 'wompi',
@@ -61,7 +63,7 @@ export function buildNewDelivery(transactionId: string): NewDelivery {
     transactionId,
     recipientName: 'Laura Gómez',
     phone: '3001234567',
-    cityCode: 'BOG',
+    cityCode: CityCode.Bog,
     addressLine: 'Calle 1 # 2-3',
     addressDetail: 'Apto 401',
     feeInCents: 800000,

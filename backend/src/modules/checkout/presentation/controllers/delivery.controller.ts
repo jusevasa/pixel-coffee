@@ -1,18 +1,13 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import {
-  GET_DELIVERY_OPTIONS_PORT,
-  GetDeliveryOptionsPort,
-} from '@/modules/checkout/application/ports/in/get-delivery-options.port';
-import { DeliveryOptionsResponseDto } from '@/modules/checkout/presentation/dto/delivery-options.response.dto';
+import { GetDeliveryOptionsPort } from '@/modules/checkout/application/ports/in/get-delivery-options.port';
+import { DeliveryOptionsResponseDto } from '@/modules/checkout/presentation/dtos/delivery-options.response.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
 
 @ApiTags('delivery')
 @Controller('delivery')
 export class DeliveryController {
-  constructor(
-    @Inject(GET_DELIVERY_OPTIONS_PORT) private readonly getDeliveryOptions: GetDeliveryOptionsPort,
-  ) {}
+  constructor(private readonly getDeliveryOptions: GetDeliveryOptionsPort) {}
 
   @Get('cities')
   @ApiOkResponse({ type: DeliveryOptionsResponseDto })

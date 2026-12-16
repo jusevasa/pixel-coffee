@@ -1,15 +1,15 @@
 import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
-import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
-import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
-import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
-import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
-import { TransactionItemOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction-item.orm-entity';
+import { AssignedCopyEntity } from '@/modules/checkout/infrastructure/entities/assigned-copy.entity';
+import { CustomerEntity } from '@/modules/checkout/infrastructure/entities/customer.entity';
+import { DeliveryEntity } from '@/modules/checkout/infrastructure/entities/delivery.entity';
+import { TransactionEntity } from '@/modules/checkout/infrastructure/entities/transaction.entity';
+import { TransactionItemEntity } from '@/modules/checkout/infrastructure/entities/transaction-item.entity';
 
 export const CHECKOUT_ENTITIES = [
   ProductEntity,
-  CustomerOrmEntity,
-  TransactionOrmEntity,
-  TransactionItemOrmEntity,
-  DeliveryOrmEntity,
-  AssignedCopyOrmEntity,
+  CustomerEntity,
+  TransactionEntity,
+  TransactionItemEntity,
+  DeliveryEntity,
+  AssignedCopyEntity,
 ];

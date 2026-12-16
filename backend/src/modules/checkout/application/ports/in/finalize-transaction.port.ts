@@ -1,13 +1,10 @@
-import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { FinalizeTransactionCommand } from '@/modules/checkout/application/commands/finalize-transaction.command';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { UseCase } from '@/shared/ports/use-case.port';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 
-export interface FinalizeTransactionPort
-  extends UseCase<
-    { transactionId: string; outcome: Outcome },
-    Result<TransactionDetails, AppError>
-  > {}
-
-export const FINALIZE_TRANSACTION_PORT = Symbol('FINALIZE_TRANSACTION_PORT');
+export abstract class FinalizeTransactionPort extends UseCase<
+  FinalizeTransactionCommand,
+  Result<TransactionDetails, AppError>
+> {}

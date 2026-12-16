@@ -1,26 +1,23 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
-import { CreateTransactionCommand } from '@/modules/checkout/application/ports/in/create-transaction.command';
-import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import {
+  CreateTransactionCommand,
+  CreateTransactionPayload,
+} from '@/modules/checkout/application/commands/create-transaction.command';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
-import {
-  FINALIZE_TRANSACTION_PORT,
-  FinalizeTransactionPort,
-} from '@/modules/checkout/application/ports/in/finalize-transaction.port';
-import { InventoryRepository } from '@/modules/checkout/application/ports/out/inventory.repository.port';
-import {
-  TRANSACTION_READER,
-  TransactionReader,
-} from '@/modules/checkout/application/ports/out/transaction-reader.port';
-import {
-  UNIT_OF_WORK,
-  UnitOfWork,
-} from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { FinalizeTransactionPort } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
+import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
+import { InventoryRepository } from '@/modules/checkout/application/ports/out/repositories/inventory.repository.port';
+import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
-import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
-import { RESERVATION_MINUTES } from '@/modules/checkout/domain/checkout.constants';
-import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
-import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
+import { RESERVATION_MINUTES } from '@/modules/checkout/domain/constants/checkout.constants';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
+import { OrderAmounts } from '@/modules/checkout/domain/interfaces/order-amounts.interface';
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
+import { PricedItem } from '@/modules/checkout/domain/interfaces/priced-item.interface';
+import { PricedOrder } from '@/modules/checkout/domain/interfaces/priced-order.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import {
   parseColombianPhone,
   parseEmail,
@@ -37,14 +34,10 @@ import {
   parseInstallments,
   parseLast4,
 } from '@/modules/checkout/domain/parsers/payment.parsers';
-import { priceItems } from '@/modules/checkout/domain/pricing';
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { PricedItem } from '@/modules/checkout/domain/records/priced-item';
-import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
-import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
-import { findShortages } from '@/modules/checkout/domain/stock-shortages';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/services/order-items';
+import { priceItems } from '@/modules/checkout/domain/services/pricing';
+import { formatReference, referenceSuffix } from '@/modules/checkout/domain/services/reference';
+import { findShortages } from '@/modules/checkout/domain/services/stock-shortages';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AppErrors } from '@/shared/errors/app-errors';
@@ -79,15 +72,15 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   constructor(
     private readonly products: ProductReader,
     private readonly registry: PaymentGatewayRegistry,
-    @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
-    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
-    @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
+    private readonly transactions: TransactionReader,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly finalize: FinalizeTransactionPort,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
   ) {}
 
   async execute(command: CreateTransactionCommand): Promise<Result<TransactionDetails, AppError>> {
-    const { input, idempotencyKey } = command;
+    const { idempotencyKey, ...input } = command;
     const valid = validateAll({
       items: parseItems(input.items),
       email: parseEmail(input.customer.email),
@@ -125,7 +118,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
   }
 
   private async place(
-    input: CreateTransactionInput,
+    input: CreateTransactionPayload,
     key: string,
     valid: Valid,
     hash: string,
@@ -239,7 +232,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
 
   private async charge(
     gateway: PaymentGateway,
-    input: CreateTransactionInput,
+    input: CreateTransactionPayload,
     valid: Valid,
     placed: Placed,
   ): Promise<Result<TransactionDetails, AppError>> {

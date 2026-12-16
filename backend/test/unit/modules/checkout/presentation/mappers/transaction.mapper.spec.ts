@@ -1,8 +1,10 @@
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { AppConfig } from '@/config/app-config';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { TransactionMapper } from '@/modules/checkout/presentation/mappers/transaction.mapper';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 
 function details(): TransactionDetails {
   const product = buildProduct({
@@ -16,7 +18,7 @@ function details(): TransactionDetails {
   return {
     transaction: {
       ...stored,
-      status: 'APPROVED',
+      status: TransactionStatus.Approved,
       statusMessage: null,
       gatewayTransactionId: 'gw-1',
       needsReview: false,
@@ -29,7 +31,7 @@ function details(): TransactionDetails {
       fullName: 'Laura Gómez',
       phone: '3001234567',
     },
-    delivery: { ...delivery, status: 'ASSIGNED', cancelReason: null },
+    delivery: { ...delivery, status: DeliveryStatus.Assigned, cancelReason: null },
     items: [
       {
         item: { ...items[0], transactionId: created.id },
@@ -114,5 +116,18 @@ describe('TransactionMapper', () => {
       'reservationExpiresAt',
       'status',
     ]);
+  });
+
+  it.each([
+    [TransactionStatus.Pending, 'PENDING'],
+    [TransactionStatus.Approved, 'APPROVED'],
+    [TransactionStatus.Declined, 'DECLINED'],
+    [TransactionStatus.Voided, 'VOIDED'],
+    [TransactionStatus.Error, 'ERROR'],
+    [TransactionStatus.Expired, 'EXPIRED'],
+  ])('serializes the status %s as the text %s', (status, text) => {
+    const base = details();
+    const view = mapper.toResponse({ ...base, transaction: { ...base.transaction, status } });
+    expect(JSON.parse(JSON.stringify(view)).status).toBe(text);
   });
 });

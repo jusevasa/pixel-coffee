@@ -1,5 +1,5 @@
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
 import { parseItems, parseQuantity } from '@/modules/checkout/domain/parsers/order.parsers';
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
 import { err, ok } from '@/shared/utils/result';
 
 function itemsOf(count: number): OrderItem[] {

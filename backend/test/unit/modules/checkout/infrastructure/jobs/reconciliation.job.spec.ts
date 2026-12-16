@@ -30,6 +30,6 @@ describe('ReconciliationJob', () => {
 
   it('run reconciles with the clock time when enabled', async () => {
     await build(true).run();
-    expect(execute).toHaveBeenCalledWith(clock.now());
+    expect(execute).toHaveBeenCalledWith({ now: clock.now() });
   });
 });

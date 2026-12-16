@@ -1,4 +1,4 @@
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';

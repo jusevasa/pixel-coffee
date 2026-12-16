@@ -1,4 +1,4 @@
-import { CheckoutRepositories } from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { CheckoutRepositories } from '@/modules/checkout/application/interfaces/checkout-repositories.interface';
 import { FakeCustomerRepository } from './fake-customer.repository';
 import { FakeDeliveryRepository } from './fake-delivery.repository';
 import { FakeInventoryRepository } from './fake-inventory.repository';

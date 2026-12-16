@@ -5,7 +5,7 @@ import {
   NewTransactionOverrides,
 } from '@test/support/checkout.factory';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
 import { ok } from '@/shared/utils/result';
 
 export const NOW = new Date('2026-12-13T10:00:00.000Z');

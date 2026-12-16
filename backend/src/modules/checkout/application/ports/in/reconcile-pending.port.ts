@@ -1,6 +1,8 @@
-import { ReconcileSummary } from '@/modules/checkout/application/ports/in/reconcile-summary';
+import { ReconcilePendingCommand } from '@/modules/checkout/application/commands/reconcile-pending.command';
+import { ReconcileSummaryDto } from '@/modules/checkout/application/dtos/reconcile-summary.dto';
 import { UseCase } from '@/shared/ports/use-case.port';
 
-export interface ReconcilePendingPort extends UseCase<Date, ReconcileSummary> {}
-
-export const RECONCILE_PENDING_PORT = Symbol('RECONCILE_PENDING_PORT');
+export abstract class ReconcilePendingPort extends UseCase<
+  ReconcilePendingCommand,
+  ReconcileSummaryDto
+> {}

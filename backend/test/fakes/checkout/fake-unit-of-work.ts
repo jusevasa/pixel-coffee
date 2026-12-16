@@ -1,7 +1,5 @@
-import {
-  CheckoutRepositories,
-  UnitOfWork,
-} from '@/modules/checkout/application/ports/out/unit-of-work.port';
+import { CheckoutRepositories } from '@/modules/checkout/application/interfaces/checkout-repositories.interface';
+import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';

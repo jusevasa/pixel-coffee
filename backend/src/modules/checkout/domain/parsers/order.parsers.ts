@@ -1,5 +1,5 @@
-import { MAX_ITEMS, MAX_QUANTITY } from '@/modules/checkout/domain/checkout.constants';
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
+import { MAX_ITEMS, MAX_QUANTITY } from '@/modules/checkout/domain/constants/checkout.constants';
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
 import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 

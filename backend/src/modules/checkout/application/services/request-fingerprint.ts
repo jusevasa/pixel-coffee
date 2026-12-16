@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
-import { sortByProduct } from '@/modules/checkout/domain/order-items';
+import { CreateTransactionPayload } from '@/modules/checkout/application/commands/create-transaction.command';
+import { sortByProduct } from '@/modules/checkout/domain/services/order-items';
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -14,7 +14,7 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
-export function fingerprint(input: CreateTransactionInput): string {
+export function fingerprint(input: CreateTransactionPayload): string {
   const payment = {
     cardToken: input.payment.cardToken,
     installments: input.payment.installments,

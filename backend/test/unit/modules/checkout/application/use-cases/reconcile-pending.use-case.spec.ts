@@ -11,6 +11,7 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -69,7 +70,7 @@ describe('ReconcilePendingUseCase', () => {
   it('reconcile resolves a pending transaction the gateway approved', async () => {
     gateway.lookups.set(REFERENCE, ok(approved));
     clock.advanceMinutes(5);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary).toEqual({ resolved: 1, expired: 0, skipped: 0 });
     expect(statusOf()).toBe('APPROVED');
     expect([...db.copies.values()]).toEqual([[4]]);
@@ -79,7 +80,7 @@ describe('ReconcilePendingUseCase', () => {
     await unitOfWork.run(async (repos) => {
       await repos.transactions.update(
         transactionId,
-        ['PENDING'],
+        [TransactionStatus.Pending],
         { gatewayTransactionId: 'wompi-1' },
         clock.now(),
       );
@@ -87,14 +88,14 @@ describe('ReconcilePendingUseCase', () => {
     });
     gateway.lookups.set('wompi-1', ok(approved));
     clock.advanceMinutes(5);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary.resolved).toBe(1);
     expect(statusOf()).toBe('APPROVED');
   });
 
   it('reconcile expires a reservation older than fifteen minutes with no gateway record', async () => {
     clock.advanceMinutes(16);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary).toEqual({ resolved: 0, expired: 1, skipped: 0 });
     expect(statusOf()).toBe('EXPIRED');
     expect(db.products.values().next().value?.stock).toBe(7);
@@ -103,7 +104,7 @@ describe('ReconcilePendingUseCase', () => {
   it('reconcile expires a reservation the gateway still reports as pending', async () => {
     gateway.lookups.set(REFERENCE, ok({ ...approved, status: GatewayStatus.Pending }));
     clock.advanceMinutes(16);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary.expired).toBe(1);
     expect(statusOf()).toBe('EXPIRED');
   });
@@ -111,7 +112,7 @@ describe('ReconcilePendingUseCase', () => {
   it('reconcile keeps a fresh pending transaction untouched', async () => {
     gateway.lookups.set(REFERENCE, ok({ ...approved, status: GatewayStatus.Pending }));
     clock.advanceMinutes(5);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary).toEqual({ resolved: 0, expired: 0, skipped: 0 });
     expect(statusOf()).toBe('PENDING');
   });
@@ -119,14 +120,14 @@ describe('ReconcilePendingUseCase', () => {
   it('reconcile skips when the gateway is unavailable', async () => {
     gateway.lookups.set(REFERENCE, err(AppErrors.gatewayUnavailable()));
     clock.advanceMinutes(16);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary).toEqual({ resolved: 0, expired: 0, skipped: 1 });
     expect(statusOf()).toBe('PENDING');
   });
 
   it('reconcile ignores transactions younger than thirty seconds', async () => {
     gateway.lookups.set(REFERENCE, ok(approved));
-    const summary = await useCase.execute(new Date(clock.now().getTime() + 20_000));
+    const summary = await useCase.execute({ now: new Date(clock.now().getTime() + 20_000) });
     expect(summary).toEqual({ resolved: 0, expired: 0, skipped: 0 });
     expect(statusOf()).toBe('PENDING');
   });
@@ -136,7 +137,7 @@ describe('ReconcilePendingUseCase', () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.spyOn(gateway, 'findByReference').mockRejectedValueOnce(new Error('boom'));
     clock.advanceMinutes(5);
-    const summary = await useCase.execute(clock.now());
+    const summary = await useCase.execute({ now: clock.now() });
     expect(summary).toEqual({ resolved: 0, expired: 0, skipped: 1 });
     expect(statusOf()).toBe('PENDING');
   });

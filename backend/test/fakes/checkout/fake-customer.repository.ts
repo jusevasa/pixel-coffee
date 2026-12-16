@@ -1,6 +1,6 @@
-import { CustomerRepository } from '@/modules/checkout/application/ports/out/customer.repository.port';
-import { CustomerRecord } from '@/modules/checkout/domain/records/customer.record';
-import { CustomerInput } from '@/modules/checkout/domain/records/customer-input';
+import { CustomerRepository } from '@/modules/checkout/application/ports/out/repositories/customer.repository.port';
+import { CustomerRecord } from '@/modules/checkout/domain/interfaces/customer.interface';
+import { CustomerInput } from '@/modules/checkout/domain/interfaces/customer-input.interface';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 
 export class FakeCustomerRepository implements CustomerRepository {

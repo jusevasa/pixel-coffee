@@ -11,6 +11,7 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -57,7 +58,7 @@ describe('GetTransactionUseCase', () => {
       if (gatewayTransactionId) {
         await repos.transactions.update(
           transaction.id,
-          ['PENDING'],
+          [TransactionStatus.Pending],
           { gatewayTransactionId },
           clock.now(),
         );
@@ -71,7 +72,7 @@ describe('GetTransactionUseCase', () => {
   it('get syncs a pending transaction that the gateway already approved', async () => {
     await seed('wompi-1');
     gateway.lookups.set('wompi-1', ok(approved));
-    const result = await useCase.execute(transactionId);
+    const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect(result.ok && result.value.items[0].assignedCopies).toEqual([4]);
   });
@@ -79,7 +80,7 @@ describe('GetTransactionUseCase', () => {
   it('get falls back to reference when there is no gateway id', async () => {
     await seed(null);
     gateway.lookups.set(REFERENCE, ok(approved));
-    const result = await useCase.execute(transactionId);
+    const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect(result.ok && result.value.transaction.gatewayTransactionId).toBe('wompi-1');
   });
@@ -92,9 +93,9 @@ describe('GetTransactionUseCase', () => {
     charging.lookups.set('wompi-1', ok(approved));
     const activeLookup = jest.spyOn(active, 'findById');
     const registry = new FakePaymentGatewayRegistry([active, charging], 'fake-a');
-    const result = await new GetTransactionUseCase(transactions, registry, finalize).execute(
+    const result = await new GetTransactionUseCase(transactions, registry, finalize).execute({
       transactionId,
-    );
+    });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
     expect(result.ok && result.value.transaction.paymentProvider).toBe('wompi');
     expect(activeLookup).not.toHaveBeenCalled();
@@ -104,7 +105,7 @@ describe('GetTransactionUseCase', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     await seed('wompi-1');
     gateway.lookups.set('wompi-1', err(AppErrors.gatewayUnavailable()));
-    const result = await useCase.execute(transactionId);
+    const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).not.toContain('laura@correo.com');
@@ -114,22 +115,22 @@ describe('GetTransactionUseCase', () => {
   it('get leaves a pending transaction alone while the gateway is still pending', async () => {
     await seed('wompi-1');
     gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Pending }));
-    const result = await useCase.execute(transactionId);
+    const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('PENDING');
   });
 
   it('get does not call the gateway for a transaction that is already final', async () => {
     await seed('wompi-1');
     gateway.lookups.set('wompi-1', ok(approved));
-    await useCase.execute(transactionId);
+    await useCase.execute({ transactionId });
     gateway.lookups.set('wompi-1', ok({ ...approved, status: GatewayStatus.Declined }));
-    const result = await useCase.execute(transactionId);
+    const result = await useCase.execute({ transactionId });
     expect(result.ok && result.value.transaction.status).toBe('APPROVED');
   });
 
   it('get returns NotFound for an unknown id', async () => {
     await seed(null);
-    const result = await useCase.execute('00000000-0000-4000-8000-000000000000');
+    const result = await useCase.execute({ transactionId: '00000000-0000-4000-8000-000000000000' });
     expect(!result.ok && result.error.kind).toBe('NotFound');
   });
 });

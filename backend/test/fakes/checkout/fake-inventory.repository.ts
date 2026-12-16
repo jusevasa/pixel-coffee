@@ -1,5 +1,5 @@
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
-import { InventoryRepository } from '@/modules/checkout/application/ports/out/inventory.repository.port';
+import { InventoryRepository } from '@/modules/checkout/application/ports/out/repositories/inventory.repository.port';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 
 export class FakeInventoryRepository implements InventoryRepository {

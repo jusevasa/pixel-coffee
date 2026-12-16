@@ -1,4 +1,4 @@
-import type { CityCode } from '@/shared/types/city-code.types';
+import type { CityCode } from '@/shared/enums/city-code.enum';
 
 export interface City {
   code: CityCode;

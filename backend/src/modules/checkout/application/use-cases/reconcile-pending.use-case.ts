@@ -1,38 +1,34 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
-import {
-  FINALIZE_TRANSACTION_PORT,
-  FinalizeTransactionPort,
-} from '@/modules/checkout/application/ports/in/finalize-transaction.port';
+import { Injectable, Logger } from '@nestjs/common';
+import { ReconcilePendingCommand } from '@/modules/checkout/application/commands/reconcile-pending.command';
+import { ReconcileSummaryDto } from '@/modules/checkout/application/dtos/reconcile-summary.dto';
+import { FinalizeTransactionPort } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import { ReconcilePendingPort } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
-import { ReconcileSummary } from '@/modules/checkout/application/ports/in/reconcile-summary';
-import {
-  TRANSACTION_READER,
-  TransactionReader,
-} from '@/modules/checkout/application/ports/out/transaction-reader.port';
+import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { Outcome } from '@/modules/checkout/application/types/finalize-outcome.types';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 
 const MIN_AGE_IN_MS = 30_000;
 const BATCH_LIMIT = 50;
 
-type Step = keyof ReconcileSummary | 'untouched';
+type Step = keyof ReconcileSummaryDto | 'untouched';
 
 @Injectable()
 export class ReconcilePendingUseCase implements ReconcilePendingPort {
   private readonly logger = new Logger(ReconcilePendingUseCase.name);
 
   constructor(
-    @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
+    private readonly transactions: TransactionReader,
     private readonly registry: PaymentGatewayRegistry,
-    @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
+    private readonly finalize: FinalizeTransactionPort,
   ) {}
 
-  async execute(now: Date): Promise<ReconcileSummary> {
+  async execute({ now }: ReconcilePendingCommand): Promise<ReconcileSummaryDto> {
     const cutoff = new Date(now.getTime() - MIN_AGE_IN_MS);
     const pending = await this.transactions.listPendingCreatedBefore(cutoff, BATCH_LIMIT);
-    const summary: ReconcileSummary = { resolved: 0, expired: 0, skipped: 0 };
+    const summary: ReconcileSummaryDto = { resolved: 0, expired: 0, skipped: 0 };
     for (const transaction of pending) {
       const step = await this.reconcileOne(transaction, now);
       if (step !== 'untouched') summary[step] += 1;
@@ -55,7 +51,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
     const found = await lookupGatewayTransaction(this.registry, transaction);
     if (!found.ok) return 'skipped';
     const gatewayResult = found.value;
-    if (gatewayResult && gatewayResult.status !== 'PENDING') {
+    if (gatewayResult && gatewayResult.status !== GatewayStatus.Pending) {
       return this.apply(transaction, { kind: 'gateway', result: gatewayResult }, 'resolved');
     }
     if (transaction.reservationExpiresAt.getTime() < now.getTime()) {

@@ -1,9 +1,9 @@
-import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
 import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 
 const MAX_INSTALLMENTS = 36;
-const CARD_BRANDS: readonly CardBrand[] = ['VISA', 'MASTERCARD', 'AMEX'];
+const CARD_BRANDS: readonly CardBrand[] = [CardBrand.Visa, CardBrand.Mastercard, CardBrand.Amex];
 const LAST4_PATTERN = /^\d{4}$/;
 
 export function parseInstallments(raw: number): Result<number, string> {

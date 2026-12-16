@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  ParseUUIDPipe,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -20,23 +11,14 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import {
-  CREATE_TRANSACTION_PORT,
-  CreateTransactionPort,
-} from '@/modules/checkout/application/ports/in/create-transaction.port';
-import {
-  GET_TRANSACTION_PORT,
-  GetTransactionPort,
-} from '@/modules/checkout/application/ports/in/get-transaction.port';
-import {
-  QUOTE_TRANSACTION_PORT,
-  QuoteTransactionPort,
-} from '@/modules/checkout/application/ports/in/quote-transaction.port';
+import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
+import { GetTransactionPort } from '@/modules/checkout/application/ports/in/get-transaction.port';
+import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { IdempotencyKey } from '@/modules/checkout/presentation/decorators/idempotency-key.decorator';
-import { CreateTransactionRequestDto } from '@/modules/checkout/presentation/dto/create-transaction.request.dto';
-import { QuoteRequestDto } from '@/modules/checkout/presentation/dto/quote.request.dto';
-import { QuoteResponseDto } from '@/modules/checkout/presentation/dto/quote.response.dto';
-import { TransactionResponseDto } from '@/modules/checkout/presentation/dto/transaction.response.dto';
+import { CreateTransactionRequestDto } from '@/modules/checkout/presentation/dtos/create-transaction.request.dto';
+import { QuoteRequestDto } from '@/modules/checkout/presentation/dtos/quote.request.dto';
+import { QuoteResponseDto } from '@/modules/checkout/presentation/dtos/quote.response.dto';
+import { TransactionResponseDto } from '@/modules/checkout/presentation/dtos/transaction.response.dto';
 import { QuoteMapper } from '@/modules/checkout/presentation/mappers/quote.mapper';
 import { TransactionMapper } from '@/modules/checkout/presentation/mappers/transaction.mapper';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
@@ -50,9 +32,9 @@ const QUOTE_LIMIT_PER_MINUTE = 30;
 @Controller('transactions')
 export class TransactionsController {
   constructor(
-    @Inject(QUOTE_TRANSACTION_PORT) private readonly quoteTransaction: QuoteTransactionPort,
-    @Inject(CREATE_TRANSACTION_PORT) private readonly createTransaction: CreateTransactionPort,
-    @Inject(GET_TRANSACTION_PORT) private readonly getTransaction: GetTransactionPort,
+    private readonly quoteTransaction: QuoteTransactionPort,
+    private readonly createTransaction: CreateTransactionPort,
+    private readonly getTransaction: GetTransactionPort,
     private readonly transactionMapper: TransactionMapper,
     private readonly quoteMapper: QuoteMapper,
   ) {}
@@ -102,7 +84,7 @@ export class TransactionsController {
     @IdempotencyKey() key: string,
   ): Promise<TransactionResponseDto> {
     const details = unwrapResult(
-      await this.createTransaction.execute({ input: dto, idempotencyKey: key }),
+      await this.createTransaction.execute({ ...dto, idempotencyKey: key }),
     );
     return this.transactionMapper.toResponse(details);
   }
@@ -118,7 +100,7 @@ export class TransactionsController {
   async detail(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ): Promise<TransactionResponseDto> {
-    const details = unwrapResult(await this.getTransaction.execute(id));
+    const details = unwrapResult(await this.getTransaction.execute({ transactionId: id }));
     return this.transactionMapper.toResponse(details);
   }
 }
