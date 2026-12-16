@@ -24,7 +24,7 @@ function update(value: string | number) {
     <Input
       :id="inputId"
       type="search"
-      class="pl-9"
+      class="pl-9 [&::-webkit-search-cancel-button]:appearance-none"
       placeholder="Buscar obra…"
       autocomplete="off"
       enterkeyhint="search"

@@ -14,6 +14,13 @@ describe('SearchField', () => {
     expect(label.text()).toBe('Buscar obra');
   });
 
+  it('hides the browser clear button so the bar keeps a single close', () => {
+    const wrapper = mount(SearchField, { props: { modelValue: 'tur' } });
+    expect(wrapper.get('input').classes()).toContain(
+      '[&::-webkit-search-cancel-button]:appearance-none',
+    );
+  });
+
   it('emits update:modelValue when typing', async () => {
     const wrapper = mount(SearchField, { props: { modelValue: '' } });
     await wrapper.get('input').setValue('gato');
