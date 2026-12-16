@@ -10,7 +10,7 @@ import EmptyResults from '@/components/home/EmptyResults.vue';
 import FilterChips from '@/components/home/FilterChips.vue';
 import HomeHero from '@/components/home/HomeHero.vue';
 import LastCopiesStrip from '@/components/home/LastCopiesStrip.vue';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import PageLayout from '@/components/layout/PageLayout.vue';
 import { Button } from '@/components/ui/button';
 import { lastCopies } from '@/domain/catalog/last-copies';
 import { shelfWorks } from '@/domain/catalog/shelf-works';
@@ -28,7 +28,7 @@ const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
 
-const section = useTemplateRef<HTMLElement>('section');
+const section = useTemplateRef<InstanceType<typeof PageLayout>>('section');
 const heading = useTemplateRef<HTMLElement>('heading');
 
 const gridClass = COLLECTION_GRID_CLASS;
@@ -130,7 +130,7 @@ function clearSearch() {
 
 function browse() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  section.value?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  section.value?.element?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   heading.value?.focus({ preventScroll: true });
 }
 
@@ -158,7 +158,7 @@ onBeforeRouteLeave((to) => {
       <HomeHero :works="heroWorks" :count-line="heroCountLine" @browse="browse" />
       <LastCopiesStrip v-if="showStrip" :products="stripProducts" />
     </template>
-    <section id="coleccion" ref="section" class="flex flex-col gap-3 py-4 lg:gap-4 lg:py-6" :class="PAGE_WIDTH_CLASS">
+    <PageLayout tag="section" id="coleccion" ref="section" class="flex flex-col gap-3 py-4 lg:gap-4 lg:py-6">
       <component :is="headingTag" ref="heading" tabindex="-1" class="sr-only">{{ t('ui.catalog.collection') }}</component>
       <FilterChips :query="query" @change="changeFilters" />
       <p role="status" data-testid="results-status" class="sr-only">{{ statusText }}</p>
@@ -176,6 +176,6 @@ onBeforeRouteLeave((to) => {
       >
         <ProductCard v-for="product in shownProducts" :key="product.id" :product="product" />
       </div>
-    </section>
+    </PageLayout>
   </main>
 </template>

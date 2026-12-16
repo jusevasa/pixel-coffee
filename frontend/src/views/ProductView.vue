@@ -6,7 +6,7 @@ import { toast } from 'vue-sonner';
 import ProductDetailSkeleton from '@/components/catalog/ProductDetailSkeleton.vue';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import StockIndicator from '@/components/catalog/StockIndicator.vue';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import PageLayout from '@/components/layout/PageLayout.vue';
 import { Button } from '@/components/ui/button';
 import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
@@ -133,11 +133,7 @@ async function addToCart() {
 
 <template>
   <NotFoundView v-if="notFound" />
-  <main
-    v-else-if="product"
-    class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
-    :class="PAGE_WIDTH_CLASS"
-  >
+  <PageLayout tag="main" v-else-if="product" class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
     <nav :aria-label="t('ui.product.breadcrumb')" class="md:col-span-2">
       <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection"><span aria-hidden="true">‹ </span>{{ t('ui.catalog.collection') }}</RouterLink>
     </nav>
@@ -168,10 +164,10 @@ async function addToCart() {
         <p v-if="deliveryLine" class="text-center text-xs md:text-left">{{ deliveryLine }}</p>
       </div>
     </div>
-  </main>
-  <main v-else-if="loadFailed" class="flex flex-col items-start gap-3 py-4" :class="PAGE_WIDTH_CLASS">
+  </PageLayout>
+  <PageLayout tag="main" v-else-if="loadFailed" class="flex flex-col items-start gap-3 py-4">
     <p>{{ loadError }}</p>
     <Button type="button" data-testid="retry" @click="retry">{{ t('ui.retry') }}</Button>
-  </main>
+  </PageLayout>
   <ProductDetailSkeleton v-else />
 </template>

@@ -88,7 +88,7 @@ test('never overflows on iPhone SE on the home with the search open', async ({ p
     .getByRole('group', { name: 'Filtros' })
     .evaluate((row) => row.scrollTo({ left: row.scrollWidth }));
   await expectNoOverflow(page);
-  await page.getByRole('button', { name: 'Cerrar búsqueda' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByTestId('mobile-search')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.goto(`/?q=${LONGEST_QUERY}`);

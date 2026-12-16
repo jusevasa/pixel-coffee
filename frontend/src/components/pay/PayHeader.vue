@@ -3,15 +3,15 @@ import { Lock } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import LocaleSwitch from '@/components/layout/LocaleSwitch.vue';
+import PageLayout from '@/components/layout/PageLayout.vue';
 import PixelLogo from '@/components/layout/PixelLogo.vue';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 
 const { t } = useI18n();
 </script>
 
 <template>
   <header class="border-b-2 border-border bg-cream">
-    <div class="flex items-center justify-between py-3" :class="PAGE_WIDTH_CLASS">
+    <PageLayout class="flex items-center justify-between py-3">
       <RouterLink to="/" :aria-label="t('header.homeLink')"><PixelLogo /></RouterLink>
       <div class="flex items-center gap-3">
         <p class="flex items-center gap-2 font-pixel text-xs uppercase">
@@ -20,6 +20,6 @@ const { t } = useI18n();
         </p>
         <LocaleSwitch />
       </div>
-    </div>
+    </PageLayout>
   </header>
 </template>

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { HERO_WORK_CLASSES } from '@/components/home/hero-work-classes.constants';
-import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import PageLayout from '@/components/layout/PageLayout.vue';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/services/types/product';
 
@@ -20,7 +20,7 @@ const shelf = computed(() =>
 
 <template>
   <section data-testid="home-hero" class="bg-coffee text-paper">
-    <div class="flex flex-col items-center pt-5 text-center lg:pt-8" :class="PAGE_WIDTH_CLASS">
+    <PageLayout class="flex flex-col items-center pt-5 text-center lg:pt-8">
       <h1 class="font-pixel text-sm uppercase md:text-lg lg:text-2xl">{{ t('ui.home.title') }}</h1>
       <p v-if="countLine" class="mt-1.5 text-xs opacity-85 lg:text-sm">{{ countLine }}</p>
       <Button
@@ -39,7 +39,7 @@ const shelf = computed(() =>
           >
         </div>
       </div>
-    </div>
+    </PageLayout>
     <div class="mt-2 h-2.5 w-full border-t-4 border-shelf-edge bg-shelf" />
   </section>
 </template>

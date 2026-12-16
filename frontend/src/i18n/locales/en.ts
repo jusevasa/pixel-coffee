@@ -12,7 +12,8 @@ export const en: MessageSchema = {
     search: {
       label: 'Search works',
       placeholder: 'Search works…',
-      close: 'Close search',
+      clear: 'Clear search',
+      cancel: 'Cancel',
     },
     home: {
       title: 'Coffee in pixels, for your wall',
