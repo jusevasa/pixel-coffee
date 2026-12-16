@@ -1,5 +1,5 @@
-const TERMS_REQUIRED = 'Debes aceptar los términos para continuar';
+import { t } from '@/i18n';
 
 export function validateTerms(accepted: boolean): string | undefined {
-  return accepted ? undefined : TERMS_REQUIRED;
+  return accepted ? undefined : t('domain.termsRequired');
 }

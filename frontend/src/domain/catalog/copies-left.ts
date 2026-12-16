@@ -1,6 +1,6 @@
+import { t } from '@/i18n';
 import type { Product } from '@/services/types/product';
 
 export function copiesLeftLabel(product: Product): string {
-  const left = product.stock === 1 ? 'queda 1' : `quedan ${product.stock}`;
-  return `${product.name} · ${left}`;
+  return `${product.name} · ${t('domain.left', product.stock)}`;
 }

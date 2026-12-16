@@ -1,13 +1,23 @@
 import type { HomeQuery } from '@/domain/search/home-query.types';
 import { PRICE_CAP_IN_CENTS } from '@/domain/search/search.constants';
+import { t } from '@/i18n';
 
 export type FilterChipId = 'all' | 'available' | 'low' | 'priceCap';
 
-export const FILTER_CHIPS: readonly { id: FilterChipId; label: string }[] = [
-  { id: 'all', label: 'Todas' },
-  { id: 'available', label: 'Disponibles' },
-  { id: 'low', label: 'Últimas copias' },
-  { id: 'priceCap', label: 'Hasta $70.000' },
+function chip(id: FilterChipId): { readonly id: FilterChipId; readonly label: string } {
+  return {
+    id,
+    get label() {
+      return t(`domain.chips.${id}`);
+    },
+  };
+}
+
+export const FILTER_CHIPS: readonly { readonly id: FilterChipId; readonly label: string }[] = [
+  chip('all'),
+  chip('available'),
+  chip('low'),
+  chip('priceCap'),
 ];
 
 const ACTIVE: Readonly<Record<FilterChipId, (query: HomeQuery) => boolean>> = {

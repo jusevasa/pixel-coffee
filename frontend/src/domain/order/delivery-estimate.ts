@@ -1,9 +1,11 @@
-const ESTIMATES: Readonly<Record<string, string>> = {
-  BOG: 'De 2 a 3 días hábiles',
+import { t } from '@/i18n';
+
+const ESTIMATE_KEYS: Readonly<Record<string, string>> = {
+  BOG: 'domain.estimate.bogota',
 };
 
-const DEFAULT_ESTIMATE = 'De 4 a 6 días hábiles';
+const DEFAULT_ESTIMATE_KEY = 'domain.estimate.other';
 
 export function deliveryEstimate(cityCode: string): string {
-  return ESTIMATES[cityCode] ?? DEFAULT_ESTIMATE;
+  return t(ESTIMATE_KEYS[cityCode] ?? DEFAULT_ESTIMATE_KEY);
 }

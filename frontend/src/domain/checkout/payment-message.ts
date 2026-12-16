@@ -1,6 +1,9 @@
-import { FAILURE_COPY } from '@/domain/errors/failure-copy.map';
+import { en } from '@/i18n/locales/en';
+import { es } from '@/i18n/locales/es';
+
+const TERMS_FAILURES: ReadonlySet<string> = new Set([es.errors.loadTerms, en.errors.loadTerms]);
 
 export function paymentMessage(error: string | null, quoteError: string | null): string | null {
-  const shown = error === FAILURE_COPY.loadTerms.fallback ? null : error;
+  const shown = error !== null && TERMS_FAILURES.has(error) ? null : error;
   return shown ?? quoteError;
 }

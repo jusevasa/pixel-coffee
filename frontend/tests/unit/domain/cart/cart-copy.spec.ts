@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cappedNotice, describeChanges, FULL_CART_NOTICE } from '@/domain/cart/cart-copy';
+import { cappedNotice, describeChanges, fullCartNotice } from '@/domain/cart/cart-copy';
 
 describe('cart copy', () => {
   it('describes removals and reductions in cart order', () => {
@@ -24,6 +24,6 @@ describe('cart copy', () => {
   });
 
   it('exposes the full cart notice', () => {
-    expect(FULL_CART_NOTICE).toBe('Tu carrito ya tiene 10 obras distintas');
+    expect(fullCartNotice()).toBe('Tu carrito ya tiene 10 obras distintas');
   });
 });
