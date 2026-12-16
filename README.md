@@ -4,7 +4,7 @@ Tienda de láminas impresas de ilustraciones de café en pixel art, en ediciones
 
 Cada obra es una edición limitada. Al aprobarse el pago, el comprador recibe una copia numerada (por ejemplo, la #4 de 10) y esa copia no se repite jamás.
 
-Estado actual: el backend y el front están completos, con el flujo de compra de cinco pasos probado de punta a punta contra el sandbox de Wompi. El despliegue está pendiente (ver más abajo).
+Estado actual: el backend y el front están completos, con el flujo de compra de cinco pasos probado de punta a punta contra el sandbox de Wompi. Está desplegado en AWS en https://d2c33jigtglnoe.cloudfront.net (ver [Despliegue](#despliegue)).
 
 ## Requisitos
 
@@ -470,8 +470,35 @@ pnpm run db:reset
 - **Usuarios de base de datos:** la app se conecta como `pixel_app`, que no es dueño del esquema; migraciones y seed corren como `pixel`.
 - **Cabecera de origen:** con `ORIGIN_VERIFY_SECRET` definido, la API rechaza con 403 lo que no traiga `X-Origin-Verify`. Está pensado para el tramo CloudFront a servidor en el despliegue.
 
-## Pendiente
+## Despliegue
 
-### Despliegue
+Todo vive en una cuenta personal de AWS, en `us-east-1`. Los scripts de `deploy/` se detienen si la cuenta no es la de `deploy/config.sh`.
 
-CloudFront con un bucket de S3 para el front y otro para las imágenes, el backend en una instancia EC2 y PostgreSQL en RDS, con secretos en SSM Parameter Store y migraciones y seed en el servidor. Este documento se completará con esos pasos.
+```
+CloudFront ─┬─ /api/*   → EC2 t4g.micro (Docker, puerto 3000 solo para CloudFront) → RDS Postgres privada
+            ├─ /media/* → S3 con las obras
+            └─ /*       → S3 con el front (rutas de la SPA a index.html)
+```
+
+- **Secretos:** en SSM Parameter Store, bajo `/pixel-coffee/*`. Las llaves de Wompi y las contraseñas son SecureString. La EC2 arma su archivo de entorno desde ahí en cada despliegue.
+- **Sin SSH:** la EC2 no tiene el puerto 22 abierto. Un timer de systemd revisa cada 15 s el parámetro `/pixel-coffee/deploy/image`. Si cambió, crea el rol `pixel_app`, corre migraciones y seed, reemplaza el contenedor, comprueba `/api/v1/health` y deja el resultado en `/pixel-coffee/deploy/status` y `/deploy/log`. Es por pull porque el plan Free de AWS no permite SSM Run Command.
+- **CloudFront a EC2:** va por HTTP con la cabecera `X-Origin-Verify` y un grupo de seguridad que solo acepta la lista de prefijos de CloudFront.
+
+### Despliegue automático
+
+Cada push a `main` corre el CI (`.github/workflows/ci.yml`). Si pasa, `.github/workflows/deploy.yml` construye la imagen ARM en un runner ARM de GitHub, la sube a ECR, publica la etiqueta en SSM, espera a que la EC2 reporte `ok`, sube el front y las obras a S3 e invalida CloudFront. GitHub entra a AWS por OIDC con el rol `pixel-coffee-github-deploy`, que solo acepta este repositorio en `main`; no hay llaves guardadas en GitHub.
+
+### Desde cero, a mano
+
+Con el perfil `pixel-coffee` del AWS CLI:
+
+```bash
+ENV_FILE=.env bash deploy/secrets.sh
+bash deploy/infra.sh
+bash deploy/github-oidc.sh
+ALERT_EMAIL=tu@correo bash deploy/budget.sh
+bash deploy/release-backend.sh
+bash deploy/release-front.sh
+```
+
+`infra.sh` se puede repetir sin duplicar recursos. La RDS tarda unos 10 minutos en crearse y CloudFront entre 5 y 15.
