@@ -95,8 +95,18 @@ function load() {
   return store.dispatch('catalog/fetchProducts', { signal: current.signal });
 }
 
+let firstRun = true;
+
+function holdsAnotherSearch(): boolean {
+  const stored = store.state.search.query;
+  return stored !== null && JSON.stringify(stored) !== JSON.stringify(query.value);
+}
+
 function runQuery() {
   searchController?.abort();
+  const stale = firstRun && holdsAnotherSearch();
+  firstRun = false;
+  if (stale) void store.dispatch('search/reset');
   if (!filtered.value) {
     searchController = null;
     return store.dispatch('search/reset');
