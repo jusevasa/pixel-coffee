@@ -6,19 +6,19 @@ import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
 import { FinalizeTransactionPort } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import { GetDeliveryOptionsPort } from '@/modules/checkout/application/ports/in/get-delivery-options.port';
-import { GetTransactionPort } from '@/modules/checkout/application/ports/in/get-transaction.port';
 import { HandlePaymentEventPort } from '@/modules/checkout/application/ports/in/handle-payment-event.port';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
 import { ReconcilePendingPort } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
+import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
 import { TransactionReader } from '@/modules/checkout/application/ports/out/readers/transaction.reader.port';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { GetDeliveryOptionsUseCase } from '@/modules/checkout/application/use-cases/get-delivery-options.use-case';
-import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/use-cases/handle-payment-event.use-case';
 import { QuoteTransactionUseCase } from '@/modules/checkout/application/use-cases/quote-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
+import { RefreshTransactionUseCase } from '@/modules/checkout/application/use-cases/refresh-transaction.use-case';
 import { AssignedCopyEntity } from '@/modules/checkout/infrastructure/entities/assigned-copy.entity';
 import { CustomerEntity } from '@/modules/checkout/infrastructure/entities/customer.entity';
 import { DeliveryEntity } from '@/modules/checkout/infrastructure/entities/delivery.entity';
@@ -59,7 +59,7 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
     { provide: FinalizeTransactionPort, useClass: FinalizeTransactionUseCase },
     { provide: QuoteTransactionPort, useClass: QuoteTransactionUseCase },
     { provide: CreateTransactionPort, useClass: CreateTransactionUseCase },
-    { provide: GetTransactionPort, useClass: GetTransactionUseCase },
+    { provide: RefreshTransactionPort, useClass: RefreshTransactionUseCase },
     { provide: ReconcilePendingPort, useClass: ReconcilePendingUseCase },
     { provide: HandlePaymentEventPort, useClass: HandlePaymentEventUseCase },
     TransactionMapper,

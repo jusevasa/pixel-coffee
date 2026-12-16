@@ -34,6 +34,8 @@ describe('transaction transitions', () => {
   });
 
   it('sourcesFor reads from the transition map', () => {
-    expect(sourcesFor(TransactionStatus.Approved)).toBe(TRANSITION_SOURCES.APPROVED);
+    expect(sourcesFor(TransactionStatus.Approved)).toBe(
+      TRANSITION_SOURCES[TransactionStatus.Approved],
+    );
   });
 });

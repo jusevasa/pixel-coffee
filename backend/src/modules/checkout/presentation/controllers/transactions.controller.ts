@@ -12,8 +12,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
-import { GetTransactionPort } from '@/modules/checkout/application/ports/in/get-transaction.port';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
+import { RefreshTransactionPort } from '@/modules/checkout/application/ports/in/refresh-transaction.port';
 import { IdempotencyKey } from '@/modules/checkout/presentation/decorators/idempotency-key.decorator';
 import { CreateTransactionRequestDto } from '@/modules/checkout/presentation/dtos/create-transaction.request.dto';
 import { QuoteRequestDto } from '@/modules/checkout/presentation/dtos/quote.request.dto';
@@ -34,7 +34,7 @@ export class TransactionsController {
   constructor(
     private readonly quoteTransaction: QuoteTransactionPort,
     private readonly createTransaction: CreateTransactionPort,
-    private readonly getTransaction: GetTransactionPort,
+    private readonly refreshTransaction: RefreshTransactionPort,
     private readonly transactionMapper: TransactionMapper,
     private readonly quoteMapper: QuoteMapper,
   ) {}
@@ -100,7 +100,7 @@ export class TransactionsController {
   async detail(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ): Promise<TransactionResponseDto> {
-    const details = unwrapResult(await this.getTransaction.execute({ transactionId: id }));
+    const details = unwrapResult(await this.refreshTransaction.execute({ transactionId: id }));
     return this.transactionMapper.toResponse(details);
   }
 }

@@ -1,4 +1,7 @@
-import { CreateTransactionPayload } from '@/modules/checkout/application/commands/create-transaction.command';
+import {
+  CreateTransactionCommand,
+  CreateTransactionPayload,
+} from '@/modules/checkout/application/commands/create-transaction.command';
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';
@@ -63,5 +66,10 @@ describe('fingerprint', () => {
       payment: { ...a.payment, acceptanceToken: 'fresh', personalAuthToken: 'fresh' },
     };
     expect(fingerprint(fresh)).toBe(fingerprint(a));
+  });
+  it('fingerprint only covers the order, whatever else the caller passes', () => {
+    const a = validInput();
+    const command: CreateTransactionCommand = { ...a, idempotencyKey: 'key-1' };
+    expect(fingerprint(command)).toBe(fingerprint(a));
   });
 });

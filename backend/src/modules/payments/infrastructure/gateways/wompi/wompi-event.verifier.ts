@@ -2,19 +2,19 @@ import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { PaymentEventVerifier } from '@/modules/payments/application/ports/out/payment-event-verifier.port';
-import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
+import { isGatewayStatus } from '@/modules/payments/domain/services/gateway-status';
 import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
 import {
   eventChecksum,
   resolveEventValues,
 } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
+
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 
-const KNOWN_STATUSES: readonly string[] = Object.values(GatewayStatus);
 const TRANSACTION_UPDATED = 'transaction.updated';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -62,14 +62,14 @@ export class WompiEventVerifier implements PaymentEventVerifier {
       typeof id !== 'string' ||
       typeof reference !== 'string' ||
       typeof status !== 'string' ||
-      !KNOWN_STATUSES.includes(status)
+      !isGatewayStatus(status)
     ) {
       return err(AppErrors.unauthorized());
     }
     return ok({
       reference,
       gatewayTransactionId: id,
-      status: status as GatewayStatus,
+      status,
       statusMessage: typeof statusMessage === 'string' ? statusMessage : null,
     });
   }

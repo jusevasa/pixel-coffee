@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { AppConfig } from '@/config/app-config';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { AcceptanceTokens } from '@/modules/payments/domain/interfaces/acceptance-tokens.interface';
 import { ChargeRequest } from '@/modules/payments/domain/interfaces/charge-request.interface';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { isGatewayStatus } from '@/modules/payments/domain/services/gateway-status';
 import { signIntegrity } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
@@ -12,7 +12,6 @@ import { Result } from '@/shared/types/result.types';
 import { err, map, ok } from '@/shared/utils/result';
 
 const REQUEST_TIMEOUT_MS = 10_000;
-const KNOWN_STATUSES: readonly string[] = Object.values(GatewayStatus);
 const COLOMBIA_PHONE_PREFIX = '57';
 const TOKENIZATION_KEY_TTL_MS = 3_600_000;
 const PEM_PUBLIC_KEY_HEADER = '-----BEGIN PUBLIC KEY-----';
@@ -177,14 +176,14 @@ export class WompiPaymentGateway implements PaymentGateway {
       this.logger.error('Wompi devolvió una transacción con forma inesperada');
       return err(AppErrors.gatewayUnavailable());
     }
-    if (!KNOWN_STATUSES.includes(status)) {
+    if (!isGatewayStatus(status)) {
       this.logger.error(`Wompi devolvió un estado desconocido: ${status}`);
       return err(AppErrors.gatewayUnavailable());
     }
     return ok({
       id,
       reference,
-      status: status as GatewayStatus,
+      status,
       statusMessage: readString(data, 'status_message'),
     });
   }
