@@ -247,3 +247,4 @@ echo "  ${DISTRIBUTION_ID} en https://${DISTRIBUTION_DOMAIN}"
 
 log "Listo"
 echo "Sigue con deploy/release-backend.sh y deploy/release-front.sh."
+echo "Después, para cifrar el tramo de CloudFront a la EC2: ORIGIN_DOMAIN=<subdominio> bash deploy/origin-tls.sh"

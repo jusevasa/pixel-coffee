@@ -308,17 +308,17 @@ Resultados de la última corrida:
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 97,73 %   | 80 %       |
-| Funciones  | 97,65 %   | 80 %       |
-| Ramas      | 92,07 %   | 75 %       |
-| Sentencias | 97,28 %   | sin umbral |
+| Líneas     | 97,64 %   | 80 %       |
+| Funciones  | 96,56 %   | 80 %       |
+| Ramas      | 92,95 %   | 75 %       |
+| Sentencias | 97,23 %   | sin umbral |
 
 | Suite                    | Archivos | Tests |
 | ------------------------ | -------- | ----- |
-| Unitarias                | 44       | 298   |
+| Unitarias                | 47       | 331   |
 | Integración (PostgreSQL) | 12       | 65    |
-| e2e (Supertest)          | 9        | 112   |
-| Total                    | 65       | 475   |
+| e2e (Supertest)          | 9        | 116   |
+| Total                    | 68       | 512   |
 
 La cobertura mide `backend/src` sin los archivos de test ni `main.ts`.
 
@@ -423,14 +423,14 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 878 tests en 106 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 979 tests en 122 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |
-| Líneas     | 99,16 %   | 80 %       |
-| Funciones  | 98,77 %   | 80 %       |
-| Ramas      | 95,73 %   | 75 %       |
-| Sentencias | 98,83 %   | sin umbral |
+| Líneas     | 99,39 %   | 80 %       |
+| Funciones  | 99,07 %   | 80 %       |
+| Ramas      | 95,98 %   | 75 %       |
+| Sentencias | 99,09 %   | sin umbral |
 
 ### E2E con Playwright
 
@@ -481,14 +481,14 @@ pnpm run db:reset
 Todo vive en una cuenta personal de AWS, en `us-east-1`. Los scripts de `deploy/` se detienen si la cuenta no es la de `deploy/config.sh`.
 
 ```
-CloudFront ─┬─ /api/*   → EC2 t4g.micro (Docker, puerto 3000 solo para CloudFront) → RDS Postgres privada
+CloudFront ─┬─ /api/*   → EC2 t4g.micro (Caddy con TLS en el 443 solo para CloudFront → API en Docker) → RDS Postgres privada
             ├─ /media/* → S3 con las obras
             └─ /*       → S3 con el front (rutas de la SPA a index.html)
 ```
 
-- **Secretos:** en SSM Parameter Store, bajo `/pixel-coffee/*`. Las llaves de la pasarela y las contraseñas son SecureString. La EC2 arma su archivo de entorno desde ahí en cada despliegue.
+- **Secretos:** en SSM Parameter Store, bajo `/pixel-coffee/*`. Las llaves de la pasarela y las contraseñas son SecureString. La EC2 arma su archivo de entorno desde ahí en cada despliegue. La contraseña del usuario de migraciones solo llega a los contenedores efímeros que crean el rol, migran y siembran; el contenedor de la API arranca sin `DB_MIGRATION_*`.
 - **Sin SSH:** la EC2 no tiene el puerto 22 abierto. Un timer de systemd revisa cada 15 s el parámetro `/pixel-coffee/deploy/image`. Si cambió, crea el rol `pixel_app`, corre migraciones y seed, reemplaza el contenedor, comprueba `/api/v1/health` y deja el resultado en `/pixel-coffee/deploy/status` y `/deploy/log`. Es por pull porque el plan Free de AWS no permite SSM Run Command.
-- **CloudFront a EC2:** va por HTTP con la cabecera `X-Origin-Verify` y un grupo de seguridad que solo acepta la lista de prefijos de CloudFront.
+- **CloudFront a EC2:** va cifrado. Un contenedor de Caddy termina TLS en el 443 con un certificado de Let's Encrypt para un subdominio gratuito de DuckDNS que apunta a la IP elástica, y reenvía a la API por la red interna de Docker conservando el `X-Forwarded-For` de CloudFront. El grupo de seguridad solo acepta el 443 desde la lista de prefijos de CloudFront; el 80 queda abierto porque Let's Encrypt valida y renueva por ahí, y Caddy solo responde el reto y redirige. La API sigue exigiendo la cabecera `X-Origin-Verify`. El subdominio vive en SSM (`/pixel-coffee/ORIGIN_DOMAIN`), no en el repositorio. Sin ese parámetro, el despliegue queda como recién creado: HTTP por el puerto 3000, solo desde CloudFront.
 
 ### Despliegue automático
 
@@ -506,5 +506,13 @@ ALERT_EMAIL=tu@correo bash deploy/budget.sh
 bash deploy/release-backend.sh
 bash deploy/release-front.sh
 ```
+
+Para cifrar el tramo de CloudFront a la EC2, crea un subdominio en [DuckDNS](https://www.duckdns.org), apúntalo a la IP elástica de la API y corre:
+
+```bash
+ORIGIN_DOMAIN=mi-subdominio.duckdns.org bash deploy/origin-tls.sh
+```
+
+Con `DUCKDNS_TOKEN=...` delante, el script también actualiza la IP en DuckDNS; el token no se guarda en ningún lado. El cambio es sin corte: abre el 80 y, de forma temporal, el 443; arranca Caddy redesplegando la misma imagen; espera a que `https://<subdominio>/api/v1/health` responda con certificado válido; cambia el origen de CloudFront a `https-only`; y al final cierra el 3000 y deja el 443 solo para CloudFront. Si algo falla antes del cambio de origen, CloudFront sigue por el 3000. Se puede repetir.
 
 `infra.sh` se puede repetir sin duplicar recursos. La RDS tarda unos 10 minutos en crearse y CloudFront entre 5 y 15.
