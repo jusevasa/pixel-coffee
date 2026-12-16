@@ -20,6 +20,11 @@ if [[ -z "${SKIP_BUILD:-}" ]]; then
   "$BUILDER" push "$IMAGE"
 fi
 
+if (( $(wc -c < deploy/remote/release.sh) > 4096 )) || grep -q '{{' deploy/remote/release.sh; then
+  echo "deploy/remote/release.sh no cabe en un parámetro de SSM: pasa de 4096 bytes o usa llaves dobles." >&2
+  exit 1
+fi
+
 log "Despliegue en ${INSTANCE_ID}"
 awsp ssm put-parameter --name "${SSM_PREFIX}/deploy/release-script" --type String --value "file://deploy/remote/release.sh" --overwrite >/dev/null
 awsp ssm put-parameter --name "${SSM_PREFIX}/deploy/image" --type String --value "$IMAGE" --overwrite >/dev/null
