@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+docs
+media
+frontend/test-results
+frontend/playwright-report
+.superpowers
+.claude
+.sonar-local
