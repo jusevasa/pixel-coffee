@@ -63,7 +63,7 @@ function requote() {
   <div class="flex flex-col gap-4">
     <dl class="flex flex-col gap-3 text-sm">
       <div>
-        <dt class="font-pixel text-[10px] uppercase">Obras</dt>
+        <dt class="font-pixel text-xs uppercase">Obras</dt>
         <dd>
           <ul>
             <li v-for="work in works" :key="work.key">{{ work.text }}</li>
@@ -71,15 +71,15 @@ function requote() {
         </dd>
       </div>
       <div>
-        <dt class="font-pixel text-[10px] uppercase">Entrega</dt>
+        <dt class="font-pixel text-xs uppercase">Entrega</dt>
         <dd>{{ delivery }}</dd>
       </div>
       <div>
-        <dt class="font-pixel text-[10px] uppercase">Tarjeta</dt>
+        <dt class="font-pixel text-xs uppercase">Tarjeta</dt>
         <dd>{{ card }}</dd>
       </div>
       <div v-if="total">
-        <dt class="font-pixel text-[10px] uppercase">Total</dt>
+        <dt class="font-pixel text-xs uppercase">Total</dt>
         <dd class="font-pixel text-lg">{{ total }}</dd>
       </div>
     </dl>

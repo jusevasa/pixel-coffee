@@ -420,7 +420,7 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 845 tests en 102 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 878 tests en 106 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |

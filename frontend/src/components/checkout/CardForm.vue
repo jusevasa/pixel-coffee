@@ -141,7 +141,7 @@ function useAnother() {
         <span
           v-if="brandLabel"
           data-testid="brand-label"
-          class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-pixel text-[10px] text-primary"
+          class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-pixel text-xs text-primary"
         >{{ brandLabel }}</span>
       </div>
       <p :id="hintId" class="text-xs text-coffee/70">Aceptamos Visa, Mastercard y American Express. No se aceptan tarjetas virtuales.</p>

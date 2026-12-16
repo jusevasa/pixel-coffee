@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
+import { notFoundHead } from '@/domain/seo/page-heads';
+import { usePageHead } from '@/lib/page-head';
+
+usePageHead(notFoundHead);
 </script>
 
 <template>

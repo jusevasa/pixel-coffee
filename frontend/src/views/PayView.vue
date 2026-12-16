@@ -20,6 +20,8 @@ import { cityNameOf } from '@/domain/checkout/city-name';
 import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
 import { cartSummaryLines } from '@/domain/order/summary-lines';
+import { privateHead } from '@/domain/seo/page-heads';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 import { payGuard } from '@/store/resume/pay-guard';
 import type { PayStep } from '@/store/types/pay-step';
@@ -35,6 +37,8 @@ const summaryOpen = ref(false);
 const showPanel = ref(false);
 const leaving = ref(false);
 const summaryId = useId();
+
+usePageHead(() => privateHead('Pago'));
 
 const unanswered = computed(
   () => store.state.payment.payAttempted && store.state.payment.busy !== 'paying',
@@ -185,6 +189,7 @@ watch(unanswered, (now) => {
 
 <template>
   <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="PAGE_WIDTH_CLASS">
+    <h1 v-if="!showPanel" class="sr-only">Pago</h1>
     <ConfirmingPayment v-if="showPanel" @settled="settled" @released="released" />
     <section v-else-if="leaving" class="flex flex-col gap-4" aria-live="polite">
       <OrderSummaryBar :total-in-cents="frozenTotal" :open="false" :controls="summaryId" />

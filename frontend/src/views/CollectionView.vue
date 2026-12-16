@@ -18,6 +18,8 @@ import { emptyResultsMessage } from '@/domain/search/empty-results';
 import { isFiltered, parseHomeQuery, toLocationQuery } from '@/domain/search/home-query';
 import type { HomeQuery } from '@/domain/search/home-query.types';
 import { resultsCountLabel } from '@/domain/search/results-count';
+import { collectionHead } from '@/domain/seo/page-heads';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 
 const store = useAppStore();
@@ -30,6 +32,8 @@ const heading = useTemplateRef<HTMLElement>('heading');
 const gridClass = COLLECTION_GRID_CLASS;
 const query = computed(() => parseHomeQuery(route.query));
 const filtered = computed(() => isFiltered(query.value));
+
+usePageHead(() => collectionHead(query.value));
 
 const listed = computed(() => store.state.catalog.listed);
 const products = computed(() => store.state.catalog.products);

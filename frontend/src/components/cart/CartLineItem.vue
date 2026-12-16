@@ -12,6 +12,7 @@ const emit = defineEmits<{
   (event: 'remove'): void;
 }>();
 
+const removeLabel = computed(() => `Quitar ${props.line.product.name} del carrito`);
 const unitPrice = computed(() => formatCop(props.line.product.priceInCents));
 const lowStockNotice = computed(() => {
   const indicator = stockIndicator(props.line.product.stock, props.line.product.editionSize);
@@ -23,7 +24,7 @@ const lowStockNotice = computed(() => {
   <li class="flex gap-3 border-b-2 border-border p-4">
     <img
       :src="line.product.imageUrl"
-      :alt="line.product.name"
+      alt=""
       width="72"
       height="72"
       loading="lazy"
@@ -36,11 +37,12 @@ const lowStockNotice = computed(() => {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <QuantityStepper
           :model-value="line.quantity"
+          :item-name="line.product.name"
           :max="cap"
           :disabled="frozen"
           @update:model-value="emit('update:quantity', $event)"
         />
-        <Button type="button" variant="link" size="sm" :disabled="frozen" @click="emit('remove')">Quitar</Button>
+        <Button type="button" variant="link" size="sm" :aria-label="removeLabel" :disabled="frozen" @click="emit('remove')">Quitar</Button>
       </div>
     </div>
   </li>

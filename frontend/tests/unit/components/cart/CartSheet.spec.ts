@@ -55,7 +55,7 @@ describe('CartSheet', () => {
       ],
     });
     const { wrapper } = await open(store);
-    await wrapper.findAll('[aria-label="Agregar una"]')[0]?.trigger('click');
+    await wrapper.findAll('[aria-label^="Agregar una copia de "]')[0]?.trigger('click');
     await flushPromises();
     expect(store.state.cart.items[0]).toEqual({ productId: 'p1', quantity: 3 });
     await buttonByText(wrapper, 'Quitar')?.trigger('click');
@@ -128,8 +128,12 @@ describe('CartSheet', () => {
     const { store } = await inCart();
     store.commit('payment/SET_PAY_ATTEMPTED', true);
     const { wrapper } = await open(store);
-    expect(wrapper.get('[aria-label="Agregar una"]').attributes('disabled')).toBeDefined();
-    expect(wrapper.get('[aria-label="Quitar una"]').attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.get('[aria-label^="Agregar una copia de "]').attributes('disabled'),
+    ).toBeDefined();
+    expect(
+      wrapper.get('[aria-label^="Quitar una copia de "]').attributes('disabled'),
+    ).toBeDefined();
     expect(buttonByText(wrapper, 'Quitar')?.attributes('disabled')).toBeDefined();
     expect(buttonByText(wrapper, 'Continuar')?.attributes('disabled')).toBeUndefined();
   });

@@ -9,7 +9,9 @@ import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
+import { loadingHead, notFoundHead, productHead } from '@/domain/seo/page-heads';
 import { obraTransitionStyle } from '@/lib/obra-transition';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 import type { AddResult } from '@/store/modules/cart';
 import NotFoundView from './NotFoundView.vue';
@@ -31,6 +33,12 @@ const loadError = computed(() => store.state.catalog.error);
 const frozen = computed(() => store.state.payment.payAttempted);
 const addDisabled = computed(() => soldOut.value || frozen.value);
 const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
+
+usePageHead((origin) => {
+  if (notFound.value) return notFoundHead();
+  if (product.value) return productHead(product.value, origin);
+  return loadingHead();
+});
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'];
@@ -125,9 +133,9 @@ async function addToCart() {
     class="grid gap-4 pt-4 pb-40 md:grid-cols-2 md:gap-8 md:pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
     :class="PAGE_WIDTH_CLASS"
   >
-    <div class="md:col-span-2">
-      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection">‹ Colección</RouterLink>
-    </div>
+    <nav aria-label="Migas de pan" class="md:col-span-2">
+      <RouterLink to="/" class="font-pixel text-xs uppercase" @click.capture="backToCollection"><span aria-hidden="true">‹ </span>Colección</RouterLink>
+    </nav>
     <div class="border-2 border-border bg-paper shadow-hard">
       <img
         :src="product.imageUrl"

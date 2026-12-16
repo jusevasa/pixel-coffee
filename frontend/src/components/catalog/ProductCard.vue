@@ -27,7 +27,7 @@ const stockLabel = computed(() =>
     <div class="relative overflow-hidden border-b-2 border-border" :style="transitionStyle">
       <img
         :src="product.imageUrl"
-        :alt="product.name"
+        alt=""
         width="512"
         height="512"
         loading="lazy"
@@ -36,7 +36,7 @@ const stockLabel = computed(() =>
       >
       <span
         v-if="soldOut"
-        class="absolute top-2 left-2 border-2 border-border bg-paper px-2 py-0.5 font-pixel text-[10px] uppercase"
+        class="absolute top-2 left-2 border-2 border-border bg-paper px-2 py-0.5 font-pixel text-xs uppercase"
       >Agotada</span>
     </div>
     <div class="flex flex-col gap-1 p-2 lg:gap-1.5 lg:p-3">
@@ -44,7 +44,8 @@ const stockLabel = computed(() =>
       <div class="flex items-center justify-between gap-2">
         <span class="font-pixel text-xs lg:text-sm">{{ formatCop(product.priceInCents) }}</span>
         <span
-          class="text-[10px] lg:text-xs"
+          data-testid="stock-label"
+          class="text-xs"
           :class="stockToneClass"
         >{{ stockLabel }}</span>
       </div>

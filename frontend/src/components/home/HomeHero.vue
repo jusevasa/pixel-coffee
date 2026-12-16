@@ -30,7 +30,7 @@ const shelf = computed(() =>
         <div v-for="item in shelf" :key="item.work.id" data-testid="hero-work" :class="item.classes">
           <img
             :src="item.work.imageUrl"
-            :alt="item.work.name"
+            alt=""
             width="512"
             height="512"
             class="pixelated block size-full"

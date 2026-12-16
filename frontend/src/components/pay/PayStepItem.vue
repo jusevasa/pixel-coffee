@@ -48,7 +48,7 @@ const itemClass = computed(() => [
       <div ref="heading" class="min-w-0 flex-1">
         <AccordionTrigger class="items-center font-pixel text-xs uppercase hover:no-underline disabled:opacity-100">
           <span class="flex items-center gap-3">
-            <span class="grid size-6 place-content-center border-2 border-border bg-butter text-[10px]">{{ number }}</span>
+            <span class="grid size-6 place-content-center border-2 border-border bg-butter text-xs">{{ number }}</span>
             {{ title }}
           </span>
           <template #icon><span aria-hidden="true" /></template>
