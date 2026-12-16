@@ -10,7 +10,8 @@ export const es = {
     search: {
       label: 'Buscar obra',
       placeholder: 'Buscar obra…',
-      close: 'Cerrar búsqueda',
+      clear: 'Borrar búsqueda',
+      cancel: 'Cancelar',
     },
     home: {
       title: 'Café en píxeles, para tu pared',

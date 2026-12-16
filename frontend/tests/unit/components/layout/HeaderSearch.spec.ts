@@ -213,11 +213,12 @@ describe('HeaderSearch', () => {
       expect(document.activeElement).toBe(input.element);
     });
 
-    it('closes with the close button, clears q and returns focus to the toggle', async () => {
+    it('closes with Cancelar, clears q and returns focus to the toggle', async () => {
       const { wrapper, router } = await render('/?q=gato');
-      const close = wrapper.get(
-        '[data-testid="mobile-search"] button[aria-label="Cerrar búsqueda"]',
-      );
+      const close = wrapper
+        .findAll('[data-testid="mobile-search"] button')
+        .find((button) => button.text() === 'Cancelar');
+      if (!close) throw new Error('no Cancelar button');
       await close.trigger('click');
       await flushPromises();
       expect(wrapper.find('[data-testid="mobile-search"]').exists()).toBe(false);
@@ -231,8 +232,9 @@ describe('HeaderSearch', () => {
       const { wrapper, router } = await render('/?q=gato');
       const replace = vi.spyOn(router, 'replace').mockReturnValue(new Promise(() => {}));
       await wrapper
-        .get('[data-testid="mobile-search"] button[aria-label="Cerrar búsqueda"]')
-        .trigger('click');
+        .findAll('[data-testid="mobile-search"] button')
+        .find((button) => button.text() === 'Cancelar')
+        ?.trigger('click');
       await flushPromises();
       expect(replace).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(

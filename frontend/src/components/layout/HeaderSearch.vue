@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { X } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -121,11 +120,10 @@ onBeforeUnmount(() => {
       </div>
       <button
         type="button"
-        :aria-label="t('ui.search.close')"
-        class="inline-flex size-11 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        class="inline-flex h-11 shrink-0 items-center px-1 text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         @click="closeBar"
       >
-        <X aria-hidden="true" />
+        {{ t('ui.search.cancel') }}
       </button>
     </div>
   </div>

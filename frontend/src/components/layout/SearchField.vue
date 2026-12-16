@@ -3,6 +3,7 @@ import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Input } from '@/components/ui/input';
 import { MAX_QUERY_LENGTH } from '@/domain/search/search.constants';
+import PixelClear from './PixelClear.vue';
 import PixelSearch from './PixelSearch.vue';
 
 defineProps<{ modelValue: string }>();
@@ -17,6 +18,11 @@ const inputId = useId();
 function update(value: string | number) {
   emit('update:modelValue', String(value));
 }
+
+function clear() {
+  emit('update:modelValue', '');
+  document.getElementById(inputId)?.focus();
+}
 </script>
 
 <template>
@@ -26,7 +32,7 @@ function update(value: string | number) {
     <Input
       :id="inputId"
       type="search"
-      class="pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+      class="pr-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
       :placeholder="t('ui.search.placeholder')"
       autocomplete="off"
       enterkeyhint="search"
@@ -34,5 +40,14 @@ function update(value: string | number) {
       :model-value="modelValue"
       @update:model-value="update"
     />
+    <button
+      v-if="modelValue !== ''"
+      type="button"
+      :aria-label="t('ui.search.clear')"
+      class="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center text-coffee outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+      @click="clear"
+    >
+      <PixelClear />
+    </button>
   </form>
 </template>
