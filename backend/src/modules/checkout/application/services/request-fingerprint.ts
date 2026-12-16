@@ -22,6 +22,15 @@ export function fingerprint(input: CreateTransactionPayload): string {
     last4: input.payment.last4,
   };
   return createHash('sha256')
-    .update(JSON.stringify(canonical({ ...input, items: sortByProduct(input.items), payment })))
+    .update(
+      JSON.stringify(
+        canonical({
+          items: sortByProduct(input.items),
+          customer: input.customer,
+          delivery: input.delivery,
+          payment,
+        }),
+      ),
+    )
     .digest('hex');
 }
