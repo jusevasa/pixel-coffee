@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { cityNameOf } from '@/domain/checkout/city-name';
 import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
+import { cartSummaryLines } from '@/domain/order/summary-lines';
 import { useAppStore } from '@/store';
 import { payGuard } from '@/store/resume/pay-guard';
 import type { PayStep } from '@/store/types/pay-step';
@@ -41,6 +42,7 @@ const unanswered = computed(
 const step = computed(() => store.state.checkout.step);
 const completed = computed(() => store.state.checkout.completed);
 const lines = computed(() => store.getters['cart/lines']);
+const summaryLines = computed(() => cartSummaryLines(lines.value));
 const quote = computed(() => store.state.checkout.quote);
 const fresh = computed(() => store.getters['checkout/quoteFresh']);
 const freshQuote = computed(() => (fresh.value ? quote.value : null));
@@ -230,7 +232,7 @@ watch(unanswered, (now) => {
           </PayStepItem>
         </Accordion>
         <aside :id="summaryId" data-testid="order-summary" class="order-first md:sticky md:top-4 md:order-none" :class="summaryClass">
-          <OrderSummary :lines="lines" :quote="freshQuote" :base-fee-in-cents="baseFee" />
+          <OrderSummary :lines="summaryLines" :amounts="freshQuote" :base-fee-in-cents="baseFee" />
         </aside>
       </div>
     </template>

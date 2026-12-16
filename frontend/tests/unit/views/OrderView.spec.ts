@@ -31,6 +31,21 @@ describe('OrderView', () => {
     vi.useRealTimers();
   });
 
+  it('renders the summary from the transaction alone', async () => {
+    const transaction = aTransactionView({
+      status: 'APPROVED',
+      items: [aTransactionItemView({ assignedCopies: [24, 25], quantity: 2 })],
+    });
+    const getTransaction = vi.fn().mockResolvedValue(transaction);
+    const { store } = aStore({ api: fakeApi({ getTransaction }) });
+    const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+    await flushPromises();
+    const summary = wrapper.get('[data-testid="order-summary"]');
+    expect(summary.text()).toContain('Tu pedido');
+    expect(summary.text()).toContain('copias #24 y #25');
+    expect(summary.text()).toContain('Total');
+  });
+
   it('loads the order once and does not poll a final status', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'DECLINED' }));
     const { store } = aStore({ api: fakeApi({ getTransaction }) });

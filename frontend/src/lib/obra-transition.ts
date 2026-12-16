@@ -15,3 +15,10 @@ export function isObraNavigation(
   const toCollection = to.name === 'collection' && from.name === 'product';
   return toProduct || toCollection;
 }
+
+export function isResultNavigation(
+  to: RouteLocationNormalized,
+  from: RouteLocationNormalized,
+): boolean {
+  return from.name === 'pay' && to.name === 'order';
+}

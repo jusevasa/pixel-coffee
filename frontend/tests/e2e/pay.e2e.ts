@@ -57,10 +57,10 @@ test('buys two works with an approved card and never stores card data', async ({
   const items = page.getByTestId('order-item');
   await expect(items).toHaveCount(2);
   await expect(items.filter({ hasText: new RegExp(`^${escaped(first.name)} · `) })).toHaveText(
-    new RegExp(`^${escaped(first.name)} · copias #\\d+ y #\\d+ de ${first.editionSize}$`),
+    new RegExp(`^${escaped(first.name)} · copias #\\d+ y #\\d+$`),
   );
   await expect(items.filter({ hasText: new RegExp(`^${escaped(second.name)} · `) })).toHaveText(
-    new RegExp(`^${escaped(second.name)} · copia #\\d+ de ${second.editionSize}$`),
+    new RegExp(`^${escaped(second.name)} · copia #\\d+$`),
   );
   expectNoCardData(await readStorage(page));
   await page.getByRole('button', { name: 'Volver a la tienda' }).click();

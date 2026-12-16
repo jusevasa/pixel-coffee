@@ -5,20 +5,19 @@ function joinNumbers(copies: number[]): string {
   return `${tags.slice(0, -1).join(', ')} y ${last}`;
 }
 
-export function copiesLabel(copies: number[], editionSize: number): string {
+export function copiesLabel(copies: number[]): string {
   const noun = copies.length === 1 ? 'copia' : 'copias';
-  return `${noun} ${joinNumbers(copies)} de ${editionSize}`;
+  return `${noun} ${joinNumbers(copies)}`;
 }
 
 interface WorkLineInput {
   name: string;
   copies: number[];
-  editionSize: number;
   quantity: number;
 }
 
-export function workLine({ name, copies, editionSize, quantity }: WorkLineInput): string {
-  if (copies.length > 0) return `${name} · ${copiesLabel(copies, editionSize)}`;
+export function workLine({ name, copies, quantity }: WorkLineInput): string {
+  if (copies.length > 0) return `${name} · ${copiesLabel(copies)}`;
   return `${name} · ${quantity} ${quantity === 1 ? 'copia' : 'copias'}`;
 }
 

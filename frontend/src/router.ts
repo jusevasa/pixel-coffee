@@ -10,7 +10,12 @@ import { installObraTransitions } from '@/lib/view-transition';
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'collection', component: () => import('@/views/CollectionView.vue') },
   { path: '/obras/:slug', name: 'product', component: () => import('@/views/ProductView.vue') },
-  { path: '/pedidos/:id', name: 'order', component: () => import('@/views/OrderView.vue') },
+  {
+    path: '/pedidos/:id',
+    name: 'order',
+    meta: { header: 'pay' },
+    component: () => import('@/views/OrderView.vue'),
+  },
   {
     path: '/pago',
     name: 'pay',

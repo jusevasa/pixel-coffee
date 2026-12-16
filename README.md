@@ -401,6 +401,10 @@ La consulta del estado del pedido pregunta cada 2 s y se rinde a los 60 s de rel
 
 Los datos de la tarjeta nunca pasan por el backend. El navegador pide a nuestra API la configuración pública de la pasarela activa (`GET /api/v1/payments/config`: `provider`, `displayName` y `client` con `publicKey`, `apiUrl` y `encryptionKey`, porque el endpoint de llaves de Wompi no permite CORS) y la guarda en memoria una hora cuando llega bien (como el caché del backend); si falla no se guarda, y la tienda se monta sin esperarla. Un `CardTokenizer` elegido por `provider` cifra la tarjeta como JWE (RSA-OAEP-256 con A256GCM, con `jose`) y la envía directo a la pasarela; con Wompi, `POST /tokens/cards`. La pasarela responde un token (`tok_...`) y ese token es lo único que viaja después a nuestra API. Para sumar una pasarela se agrega su adaptador en `src/services/payments/` y una línea en `card-tokenizer.factories.map.ts`.
 
+Se aceptan tarjetas de crédito Visa, Mastercard y American Express, como la pasarela; no se aceptan tarjetas virtuales, y el formulario lo dice desde el inicio. La marca sale del prefijo: American Express empieza por 34 o 37, tiene 15 dígitos agrupados 4-6-5 y un CVC de 4; Visa y Mastercard tienen 16 dígitos y un CVC de 3. Mientras se valida la tarjeta, todo el formulario queda bloqueado.
+
+El pedido (`/pedidos/:id`) conserva el marco de `/pago`: la misma cabecera y la misma grilla, con el estado a la izquierda y «Tu pedido» a la derecha (debajo en el celular). Al llegar desde el pago, el cambio se hace con un fundido de la View Transitions API; sin soporte o con «reducir movimiento» es instantáneo. Un pedido aprobado muestra un check en pixel, las copias numeradas y la entrega estimada: de 2 a 3 días hábiles en Bogotá y de 4 a 6 en las demás ciudades.
+
 ### Cómo correrlo
 
 ```sh
@@ -416,7 +420,7 @@ pnpm --filter frontend test
 pnpm --filter frontend test:cov
 ```
 
-Son 823 tests en 100 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
+Son 844 tests en 102 archivos, con Vitest y Vue Test Utils (el dominio y los servicios corren en Node; el resto en jsdom). La cobertura mide `frontend/src` sin los componentes generados de `src/components/ui`, `main.ts` (la lógica de arranque está en `boot.ts`, que sí cuenta), los tests ni los ayudantes de test.
 
 | Medida     | Resultado | Umbral     |
 | ---------- | --------- | ---------- |

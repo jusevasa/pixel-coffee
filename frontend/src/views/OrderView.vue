@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import OrderResult from '@/components/order/OrderResult.vue';
+import OrderSummary from '@/components/pay/OrderSummary.vue';
 import { isFinalStatus } from '@/domain/order/order-status';
+import { orderAmounts, orderSummaryLines } from '@/domain/order/summary-lines';
 import { useAppStore } from '@/store';
 
 const store = useAppStore();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
+const pageWidth = PAGE_WIDTH_CLASS;
+const transaction = computed(() => {
+  const current = store.state.payment.transaction;
+  return current && current.id === id.value ? current : null;
+});
+const summaryLines = computed(() => orderSummaryLines(transaction.value?.items ?? []));
+const amounts = computed(() => (transaction.value ? orderAmounts(transaction.value) : null));
 let controller: AbortController | null = null;
 
 async function load() {
@@ -39,7 +49,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main>
-    <OrderResult :order-id="id" />
+  <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="pageWidth">
+    <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
+      <div class="md:col-span-2">
+        <OrderResult :order-id="id" />
+      </div>
+      <aside v-if="transaction" data-testid="order-summary" class="md:sticky md:top-4">
+        <OrderSummary :lines="summaryLines" :amounts="amounts" />
+      </aside>
+    </div>
   </main>
 </template>

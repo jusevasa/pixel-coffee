@@ -1,38 +1,40 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CartLine } from '@/domain/cart/cart-line';
 import { formatCop } from '@/domain/money';
-import type { Quote } from '@/services/types/quote';
+import type { SummaryAmounts, SummaryLine } from '@/domain/order/summary-lines';
 
 const props = defineProps<{
-  lines: CartLine[];
-  quote: Quote | null;
+  lines: SummaryLine[];
+  amounts: SummaryAmounts | null;
   baseFeeInCents?: number | null;
 }>();
 
 const rows = computed(() =>
   props.lines.map((line) => ({
-    key: line.product.id,
-    label: `${line.product.name} × ${line.quantity}`,
+    key: line.key,
+    label: line.label,
     price: formatCop(line.subtotalInCents),
   })),
 );
 const subtotal = computed(() =>
   formatCop(
-    props.quote?.subtotalInCents ??
+    props.amounts?.subtotalInCents ??
       props.lines.reduce((sum, line) => sum + line.subtotalInCents, 0),
   ),
 );
 const baseFee = computed(() => {
-  const cents = props.quote?.baseFeeInCents ?? props.baseFeeInCents;
+  const cents = props.amounts?.baseFeeInCents ?? props.baseFeeInCents;
   return typeof cents === 'number' ? formatCop(cents) : null;
 });
 const shipping = computed(() =>
-  props.quote
-    ? { label: `Envío · ${props.quote.cityName}`, price: formatCop(props.quote.deliveryFeeInCents) }
+  props.amounts
+    ? {
+        label: `Envío · ${props.amounts.cityName}`,
+        price: formatCop(props.amounts.deliveryFeeInCents),
+      }
     : null,
 );
-const total = computed(() => (props.quote ? formatCop(props.quote.totalInCents) : null));
+const total = computed(() => (props.amounts ? formatCop(props.amounts.totalInCents) : null));
 </script>
 
 <template>
