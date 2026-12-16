@@ -19,6 +19,7 @@ function choose(locale: Locale) {
     <button
       v-for="locale in LOCALES"
       :key="locale"
+      :lang="locale"
       type="button"
       :aria-label="t(`header.languageName.${locale}`)"
       :aria-pressed="locale === active"

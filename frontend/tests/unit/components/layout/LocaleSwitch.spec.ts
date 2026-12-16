@@ -22,6 +22,13 @@ describe('LocaleSwitch', () => {
     expect(en.attributes('aria-pressed')).toBe('false');
   });
 
+  it('marks each button with the language of its own name', async () => {
+    const { wrapper } = await renderWithStore(LocaleSwitch);
+    const { es, en } = buttons(wrapper);
+    expect(es.attributes('lang')).toBe('es');
+    expect(en.attributes('lang')).toBe('en');
+  });
+
   it('switches to English when EN is clicked', async () => {
     const { wrapper, store } = await renderWithStore(LocaleSwitch);
     const dispatch = vi.spyOn(store, 'dispatch');
