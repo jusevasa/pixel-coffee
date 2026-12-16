@@ -1,4 +1,4 @@
-import { DeliveryRepository } from '@/modules/checkout/application/ports/out/delivery.repository.port';
+import { DeliveryRepository } from '@/modules/checkout/application/ports/out/repositories/delivery.repository.port';
 import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
 import { NewDelivery } from '@/modules/checkout/domain/interfaces/new-delivery.interface';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';

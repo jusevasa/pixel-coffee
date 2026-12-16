@@ -2,11 +2,11 @@ import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { CHECKOUT_ENTITIES } from '@test/support/checkout-entities';
 import { insertProducts } from '@test/support/insert-products';
 import { appDataSource, ownerTestDataSource, resetTestDb } from '@test/support/test-db';
-import { TypeOrmCustomerRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-customer.repository';
-import { TypeOrmDeliveryRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-delivery.repository';
-import { TypeOrmInventoryRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-inventory.repository';
-import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
-import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
+import { TypeOrmCustomerRepository } from '@/modules/checkout/infrastructure/repositories/typeorm/typeorm-customer.repository';
+import { TypeOrmDeliveryRepository } from '@/modules/checkout/infrastructure/repositories/typeorm/typeorm-delivery.repository';
+import { TypeOrmInventoryRepository } from '@/modules/checkout/infrastructure/repositories/typeorm/typeorm-inventory.repository';
+import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/repositories/typeorm/typeorm-transaction.repository';
+import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/unit-of-work/typeorm/typeorm.unit-of-work';
 
 export const makeTypeOrmCheckout: MakeCheckout = async (products) => {
   await resetTestDb();

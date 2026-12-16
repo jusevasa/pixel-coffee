@@ -6,7 +6,7 @@ import { FixedClock } from '@test/fakes/fixed-clock';
 import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.factory';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
-import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
+import { Outcome } from '@/modules/checkout/application/types/finalize-outcome.types';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';

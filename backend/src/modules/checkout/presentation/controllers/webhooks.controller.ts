@@ -3,7 +3,6 @@ import {
   Controller,
   Headers,
   HttpCode,
-  Inject,
   Logger,
   NotFoundException,
   Param,
@@ -18,11 +17,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import {
-  HANDLE_PAYMENT_EVENT_PORT,
-  HandlePaymentEventPort,
-} from '@/modules/checkout/application/ports/in/handle-payment-event.port';
-import { WebhookAckResponseDto } from '@/modules/checkout/presentation/dto/webhook-ack.response.dto';
+import { HandlePaymentEventPort } from '@/modules/checkout/application/ports/in/handle-payment-event.port';
+import { WebhookAckResponseDto } from '@/modules/checkout/presentation/dtos/webhook-ack.response.dto';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
@@ -37,7 +33,7 @@ export class WebhooksController {
 
   constructor(
     private readonly registry: PaymentGatewayRegistry,
-    @Inject(HANDLE_PAYMENT_EVENT_PORT) private readonly handleEvent: HandlePaymentEventPort,
+    private readonly handleEvent: HandlePaymentEventPort,
   ) {}
 
   @Post(':provider')
@@ -58,7 +54,7 @@ export class WebhooksController {
     const verified = verifier.verify(body, checksum);
     if (!verified.ok) this.logger.warn(`Rejected ${verifier.provider} webhook: invalid signature`);
     const event = unwrapResult(verified);
-    if (event) unwrapResult(await this.handleEvent.execute(event));
+    if (event) unwrapResult(await this.handleEvent.execute({ event }));
     return { received: true };
   }
 }

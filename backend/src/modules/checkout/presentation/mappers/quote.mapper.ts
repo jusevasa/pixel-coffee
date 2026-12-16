@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Quote } from '@/modules/checkout/application/ports/in/quote';
-import { QuoteResponseDto } from '@/modules/checkout/presentation/dto/quote.response.dto';
+import { QuoteDto } from '@/modules/checkout/application/dtos/quote.dto';
+import { QuoteResponseDto } from '@/modules/checkout/presentation/dtos/quote.response.dto';
 
 @Injectable()
 export class QuoteMapper {
-  toResponse(quote: Quote): QuoteResponseDto {
+  toResponse(quote: QuoteDto): QuoteResponseDto {
     return {
       items: quote.items.map((item) => ({
         productId: item.productId,

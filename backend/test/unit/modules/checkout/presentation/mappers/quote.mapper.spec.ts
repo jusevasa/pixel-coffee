@@ -1,9 +1,9 @@
-import { Quote } from '@/modules/checkout/application/ports/in/quote';
+import { QuoteDto } from '@/modules/checkout/application/dtos/quote.dto';
 import { QuoteMapper } from '@/modules/checkout/presentation/mappers/quote.mapper';
 import { CityCode } from '@/shared/enums/city-code.enum';
 
 describe('QuoteMapper', () => {
-  const quote: Quote = {
+  const quote: QuoteDto = {
     items: [
       {
         productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11',
@@ -29,7 +29,7 @@ describe('QuoteMapper', () => {
   });
 
   it('maps every item with its own price and availability', () => {
-    const two: Quote = {
+    const two: QuoteDto = {
       ...quote,
       items: [
         ...quote.items,

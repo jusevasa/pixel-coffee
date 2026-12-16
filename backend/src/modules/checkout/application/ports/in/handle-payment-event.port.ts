@@ -1,8 +1,9 @@
-import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
+import { HandlePaymentEventCommand } from '@/modules/checkout/application/commands/handle-payment-event.command';
 import { UseCase } from '@/shared/ports/use-case.port';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 
-export interface HandlePaymentEventPort extends UseCase<PaymentEvent, Result<void, AppError>> {}
-
-export const HANDLE_PAYMENT_EVENT_PORT = Symbol('HANDLE_PAYMENT_EVENT_PORT');
+export abstract class HandlePaymentEventPort extends UseCase<
+  HandlePaymentEventCommand,
+  Result<void, AppError>
+> {}

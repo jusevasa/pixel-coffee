@@ -31,6 +31,7 @@ export const STRUCTURED_ROOTS = [
   'backend/src/shared/',
   'backend/src/modules/catalog/',
   'backend/src/modules/payments/',
+  'backend/src/modules/checkout/',
 ];
 const UNSTRUCTURED_PREFIXES = ['backend/src/shared/http/'];
 const SUFFIX_FOLDERS = [

@@ -8,7 +8,7 @@ import { FakeProductReader } from '@test/fakes/fake-product-reader';
 import { FixedClock } from '@test/fakes/fixed-clock';
 import { SequenceIds } from '@test/fakes/sequence-ids';
 import { SEED_PRODUCTS } from '@/database/seed-data';
-import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import { CreateTransactionPayload } from '@/modules/checkout/application/commands/create-transaction.command';
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
@@ -21,7 +21,7 @@ import { err, ok } from '@/shared/utils/result';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';
 
-function validInput(): CreateTransactionInput {
+function validInput(): CreateTransactionPayload {
   return {
     items: [{ productId: 'id-tinto-espacial', quantity: 1 }],
     customer: { email: 'laura@correo.com', fullName: 'Laura Gómez', phone: '300 123 4567' },
@@ -77,8 +77,8 @@ describe('CreateTransactionUseCase', () => {
 
   const stock = (slug = 'tinto-espacial') => db.products.get(`id-${slug}`)?.stock;
   const run = (input = validInput(), key = 'key-1') =>
-    useCase.execute({ input, idempotencyKey: key });
-  const withItems = (...items: [string, number][]): CreateTransactionInput => ({
+    useCase.execute({ ...input, idempotencyKey: key });
+  const withItems = (...items: [string, number][]): CreateTransactionPayload => ({
     ...validInput(),
     items: items.map(([slug, quantity]) => ({ productId: `id-${slug}`, quantity })),
   });
@@ -125,6 +125,14 @@ describe('CreateTransactionUseCase', () => {
     const result = await run();
     expect(result.ok && result.value.transaction.status).toBe('DECLINED');
     expect(stock()).toBe(7);
+  });
+
+  it('the stored request fingerprint does not depend on the idempotency key', async () => {
+    await run(validInput(), 'key-1');
+    await run(validInput(), 'key-2');
+    const prints = [...db.transactions.values()].map((t) => t.requestFingerprint);
+    expect(prints).toHaveLength(2);
+    expect(prints[0]).toBe(prints[1]);
   });
 
   it('create with the same idempotency key returns the same transaction without charging again', async () => {

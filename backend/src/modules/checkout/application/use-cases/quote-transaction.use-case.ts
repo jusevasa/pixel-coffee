@@ -1,8 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
-import { Quote } from '@/modules/checkout/application/ports/in/quote';
-import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
+import { QuoteDto } from '@/modules/checkout/application/dtos/quote.dto';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
+import { QuoteTransactionQuery } from '@/modules/checkout/application/queries/quote-transaction.query';
 import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
@@ -19,7 +19,7 @@ import { andThenAsync, err, ok, validateAll } from '@/shared/utils/result';
 export class QuoteTransactionUseCase implements QuoteTransactionPort {
   constructor(private readonly products: ProductReader) {}
 
-  async execute(input: QuoteInput): Promise<Result<Quote, AppError>> {
+  async execute(input: QuoteTransactionQuery): Promise<Result<QuoteDto, AppError>> {
     const valid = validateAll({
       items: parseItems(input.items),
       cityCode: parseCity(input.cityCode),
@@ -27,7 +27,7 @@ export class QuoteTransactionUseCase implements QuoteTransactionPort {
     return andThenAsync(valid, ({ items, cityCode: city }) => this.quote(items, city));
   }
 
-  private async quote(items: OrderItem[], city: City): Promise<Result<Quote, AppError>> {
+  private async quote(items: OrderItem[], city: City): Promise<Result<QuoteDto, AppError>> {
     const products = await this.products.findByIds(items.map((item) => item.productId));
     const lines = withPriceAndStock(sortByProduct(items), products);
     if (lines.length < items.length) return err(AppErrors.notFound('Product'));

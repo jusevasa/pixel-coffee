@@ -1,9 +1,9 @@
-import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
+import { CreateTransactionPayload } from '@/modules/checkout/application/commands/create-transaction.command';
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';
 
-function validInput(): CreateTransactionInput {
+function validInput(): CreateTransactionPayload {
   return {
     items: [
       { productId: 'id-tinto-espacial', quantity: 1 },
@@ -23,10 +23,16 @@ function validInput(): CreateTransactionInput {
 }
 
 describe('fingerprint', () => {
+  it('keeps the fingerprint of a known request stable', () => {
+    expect(fingerprint(validInput())).toBe(
+      '8b180b0f42335dc98dcc2330fa270209e52fa2526578e07776a51d0cc26c938d',
+    );
+  });
+
   it('fingerprint ignores key order', () => {
     const a = validInput();
-    const b = JSON.parse(JSON.stringify(a)) as CreateTransactionInput;
-    const reordered: CreateTransactionInput = {
+    const b = JSON.parse(JSON.stringify(a)) as CreateTransactionPayload;
+    const reordered: CreateTransactionPayload = {
       payment: b.payment,
       delivery: b.delivery,
       customer: b.customer,
@@ -37,13 +43,13 @@ describe('fingerprint', () => {
 
   it('fingerprint is equal for the same items in a different order', () => {
     const a = validInput();
-    const reversed: CreateTransactionInput = { ...a, items: [...a.items].reverse() };
+    const reversed: CreateTransactionPayload = { ...a, items: [...a.items].reverse() };
     expect(fingerprint(reversed)).toBe(fingerprint(a));
   });
 
   it('fingerprint changes when an item quantity changes', () => {
     const a = validInput();
-    const changed: CreateTransactionInput = {
+    const changed: CreateTransactionPayload = {
       ...a,
       items: [a.items[0], { ...a.items[1], quantity: 3 }],
     };
@@ -52,7 +58,7 @@ describe('fingerprint', () => {
 
   it('fingerprint ignores the consent tokens', () => {
     const a = validInput();
-    const fresh: CreateTransactionInput = {
+    const fresh: CreateTransactionPayload = {
       ...a,
       payment: { ...a.payment, acceptanceToken: 'fresh', personalAuthToken: 'fresh' },
     };

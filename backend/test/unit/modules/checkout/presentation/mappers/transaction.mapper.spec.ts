@@ -117,4 +117,18 @@ describe('TransactionMapper', () => {
       'status',
     ]);
   });
+
+  it.each(Object.values(TransactionStatus))(
+    'serializes the status %s as its text value',
+    (status) => {
+      const base = details();
+      const view = mapper.toResponse({ ...base, transaction: { ...base.transaction, status } });
+      const json = JSON.parse(JSON.stringify(view));
+      expect(typeof json.status).toBe('string');
+      expect(json.status).toBe(String(status));
+      expect(['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED']).toContain(
+        json.status,
+      );
+    },
+  );
 });

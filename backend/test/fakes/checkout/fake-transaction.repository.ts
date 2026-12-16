@@ -1,4 +1,4 @@
-import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
+import { TransactionRepository } from '@/modules/checkout/application/ports/out/repositories/transaction.repository.port';
 import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
 import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
 import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';

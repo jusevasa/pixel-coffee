@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { maskEmail } from '@/modules/checkout/domain/services/masking';
-import { TransactionResponseDto } from '@/modules/checkout/presentation/dto/transaction.response.dto';
+import { TransactionResponseDto } from '@/modules/checkout/presentation/dtos/transaction.response.dto';
 import { CITIES } from '@/shared/constants/cities.constants';
 import { joinUrl } from '@/shared/utils/url';
 
