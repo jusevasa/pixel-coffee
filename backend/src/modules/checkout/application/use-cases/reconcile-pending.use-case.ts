@@ -11,8 +11,9 @@ import {
   TransactionReader,
 } from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 
 const MIN_AGE_IN_MS = 30_000;
 const BATCH_LIMIT = 50;
@@ -55,7 +56,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
     const found = await lookupGatewayTransaction(this.registry, transaction);
     if (!found.ok) return 'skipped';
     const gatewayResult = found.value;
-    if (gatewayResult && gatewayResult.status !== 'PENDING') {
+    if (gatewayResult && gatewayResult.status !== GatewayStatus.Pending) {
       return this.apply(transaction, { kind: 'gateway', result: gatewayResult }, 'resolved');
     }
     if (transaction.reservationExpiresAt.getTime() < now.getTime()) {

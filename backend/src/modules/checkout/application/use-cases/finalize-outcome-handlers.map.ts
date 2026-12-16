@@ -2,16 +2,17 @@ import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.inter
 import { GATEWAY_TO_TRANSACTION_STATUS } from '@/modules/checkout/application/maps/gateway-status-to-transaction-status.map';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeContext } from '@/modules/checkout/application/use-cases/finalize-context.types';
-import { assignCopies } from '@/modules/checkout/domain/copies';
-import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
-import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { sourcesFor } from '@/modules/checkout/domain/transaction-transitions.map';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
+import { TransactionItemRecord } from '@/modules/checkout/domain/interfaces/transaction-item.interface';
+import { TransactionPatch } from '@/modules/checkout/domain/interfaces/transaction-patch.interface';
+import { sourcesFor } from '@/modules/checkout/domain/maps/transaction-transitions.map';
+import { assignCopies } from '@/modules/checkout/domain/services/copies';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
-import { TransactionStatus } from '@/shared/types/transaction-status.types';
 import { err, ok } from '@/shared/utils/result';
 
 const OUT_OF_STOCK_AFTER_PAYMENT = 'OUT_OF_STOCK_AFTER_PAYMENT';
@@ -34,7 +35,7 @@ async function cancel(
   for (const item of await repos.transactions.findItems(current.id)) {
     await repos.inventory.releaseStock(item.productId, item.quantity);
   }
-  await repos.deliveries.setStatus(current.id, 'CANCELLED', now);
+  await repos.deliveries.setStatus(current.id, DeliveryStatus.Cancelled, now);
   return ok(undefined);
 }
 
@@ -45,11 +46,16 @@ async function sendToReview({
 }: FinalizeContext): Promise<Result<void, AppError>> {
   await repos.transactions.update(
     current.id,
-    ['APPROVED'],
+    [TransactionStatus.Approved],
     { needsReview: true, statusMessage: OUT_OF_STOCK_AFTER_PAYMENT },
     now,
   );
-  await repos.deliveries.setStatus(current.id, 'CANCELLED', now, OUT_OF_STOCK_AFTER_PAYMENT);
+  await repos.deliveries.setStatus(
+    current.id,
+    DeliveryStatus.Cancelled,
+    now,
+    OUT_OF_STOCK_AFTER_PAYMENT,
+  );
   return ok(undefined);
 }
 
@@ -76,7 +82,7 @@ async function assignAll(
     await repos.inventory.insertAssignedCopies(item.id, item.productId, copies.value);
     await repos.inventory.advanceNextCopyNumber(item.productId, item.quantity);
   }
-  await repos.deliveries.setStatus(current.id, 'ASSIGNED', now);
+  await repos.deliveries.setStatus(current.id, DeliveryStatus.Assigned, now);
   return ok(undefined);
 }
 
@@ -89,9 +95,14 @@ async function approve(
   const products = await repos.inventory.lockProducts(items.map((item) => item.productId));
   const lines = withProducts(items, products);
   if (lines.length < items.length) return err(AppErrors.notFound('Product'));
-  const updated = await repos.transactions.update(current.id, sourcesFor('APPROVED'), patch, now);
+  const updated = await repos.transactions.update(
+    current.id,
+    sourcesFor(TransactionStatus.Approved),
+    patch,
+    now,
+  );
   if (!updated) return ok(undefined);
-  if (current.status === 'EXPIRED') {
+  if (current.status === TransactionStatus.Expired) {
     if (lines.some(({ item, product }) => product.stock < item.quantity)) return sendToReview(ctx);
     await reserveAll(ctx, lines);
   }
@@ -106,7 +117,7 @@ async function applyGateway(
   if (result.status === GatewayStatus.Pending) {
     await repos.transactions.update(
       current.id,
-      ['PENDING'],
+      [TransactionStatus.Pending],
       { gatewayTransactionId: result.id },
       now,
     );
@@ -130,14 +141,14 @@ export const FINALIZE_OUTCOME_HANDLERS: {
   ) => Promise<Result<void, AppError>>;
 } = {
   rejected: (ctx) =>
-    cancel(ctx, 'ERROR', {
-      status: 'ERROR',
+    cancel(ctx, TransactionStatus.Error, {
+      status: TransactionStatus.Error,
       statusMessage: 'PAYMENT_REJECTED',
       finalizedAt: ctx.now,
     }),
   expire: (ctx) =>
-    cancel(ctx, 'EXPIRED', {
-      status: 'EXPIRED',
+    cancel(ctx, TransactionStatus.Expired, {
+      status: TransactionStatus.Expired,
       statusMessage: 'RESERVATION_EXPIRED',
     }),
   gateway: (ctx, outcome) => applyGateway(ctx, outcome.result),

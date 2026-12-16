@@ -9,8 +9,10 @@ import {
   TransactionReader,
 } from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
@@ -29,7 +31,7 @@ export class GetTransactionUseCase implements GetTransactionPort {
   async execute(id: string): Promise<Result<TransactionDetails, AppError>> {
     const details = await this.transactions.findDetails(id);
     if (!details) return err(AppErrors.notFound('Transaction'));
-    if (details.transaction.status !== 'PENDING') return ok(details);
+    if (details.transaction.status !== TransactionStatus.Pending) return ok(details);
     return this.sync(details);
   }
 
@@ -40,7 +42,7 @@ export class GetTransactionUseCase implements GetTransactionPort {
       this.logger.warn(`Gateway lookup failed for ${reference}: ${found.error.kind}`);
       return ok(details);
     }
-    if (!found.value || found.value.status === 'PENDING') return ok(details);
+    if (!found.value || found.value.status === GatewayStatus.Pending) return ok(details);
     return this.finalize.execute({
       transactionId: id,
       outcome: { kind: 'gateway', result: found.value },

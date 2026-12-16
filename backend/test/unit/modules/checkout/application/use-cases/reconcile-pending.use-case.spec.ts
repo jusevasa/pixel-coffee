@@ -11,6 +11,7 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -79,7 +80,7 @@ describe('ReconcilePendingUseCase', () => {
     await unitOfWork.run(async (repos) => {
       await repos.transactions.update(
         transactionId,
-        ['PENDING'],
+        [TransactionStatus.Pending],
         { gatewayTransactionId: 'wompi-1' },
         clock.now(),
       );

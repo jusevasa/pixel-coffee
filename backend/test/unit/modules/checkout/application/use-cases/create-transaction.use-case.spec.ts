@@ -12,8 +12,10 @@ import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { CityCode } from '@/shared/enums/city-code.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -373,7 +375,7 @@ describe('CreateTransactionUseCase', () => {
           deliveryFeeInCents: 800000,
           totalInCents: 10100000,
         },
-        cardBrand: 'VISA',
+        cardBrand: CardBrand.Visa,
         cardLast4: '4242',
         installments: 1,
         paymentProvider: 'wompi',
@@ -386,7 +388,7 @@ describe('CreateTransactionUseCase', () => {
           transactionId: 'existing',
           recipientName: 'Laura Gómez',
           phone: '3001234567',
-          cityCode: 'BOG',
+          cityCode: CityCode.Bog,
           addressLine: 'Calle 45 # 12-30',
           addressDetail: null,
           feeInCents: 800000,

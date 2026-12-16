@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
-import { sortByProduct } from '@/modules/checkout/domain/order-items';
+import { sortByProduct } from '@/modules/checkout/domain/services/order-items';
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);

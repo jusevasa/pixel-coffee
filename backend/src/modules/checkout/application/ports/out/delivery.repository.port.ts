@@ -1,5 +1,5 @@
-import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
-import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
+import { NewDelivery } from '@/modules/checkout/domain/interfaces/new-delivery.interface';
 
 export interface DeliveryRepository {
   insert(delivery: NewDelivery, now: Date): Promise<void>;

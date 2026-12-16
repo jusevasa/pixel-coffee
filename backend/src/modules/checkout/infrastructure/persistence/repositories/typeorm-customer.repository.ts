@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { CustomerRepository } from '@/modules/checkout/application/ports/out/customer.repository.port';
-import { CustomerRecord } from '@/modules/checkout/domain/records/customer.record';
-import { CustomerInput } from '@/modules/checkout/domain/records/customer-input';
+import { CustomerRecord } from '@/modules/checkout/domain/interfaces/customer.interface';
+import { CustomerInput } from '@/modules/checkout/domain/interfaces/customer-input.interface';
 
 export class TypeOrmCustomerRepository implements CustomerRepository {
   constructor(private readonly manager: EntityManager) {}

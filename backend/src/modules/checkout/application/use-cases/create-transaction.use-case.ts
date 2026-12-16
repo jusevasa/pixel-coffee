@@ -17,10 +17,14 @@ import {
   UnitOfWork,
 } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
-import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
-import { RESERVATION_MINUTES } from '@/modules/checkout/domain/checkout.constants';
-import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
-import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
+import { RESERVATION_MINUTES } from '@/modules/checkout/domain/constants/checkout.constants';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
+import { OrderAmounts } from '@/modules/checkout/domain/interfaces/order-amounts.interface';
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
+import { PricedItem } from '@/modules/checkout/domain/interfaces/priced-item.interface';
+import { PricedOrder } from '@/modules/checkout/domain/interfaces/priced-order.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import {
   parseColombianPhone,
   parseEmail,
@@ -37,14 +41,10 @@ import {
   parseInstallments,
   parseLast4,
 } from '@/modules/checkout/domain/parsers/payment.parsers';
-import { priceItems } from '@/modules/checkout/domain/pricing';
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { PricedItem } from '@/modules/checkout/domain/records/priced-item';
-import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
-import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
-import { findShortages } from '@/modules/checkout/domain/stock-shortages';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/services/order-items';
+import { priceItems } from '@/modules/checkout/domain/services/pricing';
+import { formatReference, referenceSuffix } from '@/modules/checkout/domain/services/reference';
+import { findShortages } from '@/modules/checkout/domain/services/stock-shortages';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AppErrors } from '@/shared/errors/app-errors';

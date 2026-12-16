@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsObject, ValidateNested } from 'class-validator';
-import { MAX_ITEMS } from '@/modules/checkout/domain/checkout.constants';
+import { MAX_ITEMS } from '@/modules/checkout/domain/constants/checkout.constants';
 import { CustomerRequestDto } from '@/modules/checkout/presentation/dto/customer.request.dto';
 import { DeliveryRequestDto } from '@/modules/checkout/presentation/dto/delivery.request.dto';
 import { OrderItemRequestDto } from '@/modules/checkout/presentation/dto/order-item.request.dto';

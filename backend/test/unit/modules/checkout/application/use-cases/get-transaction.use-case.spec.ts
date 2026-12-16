@@ -11,6 +11,7 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -57,7 +58,7 @@ describe('GetTransactionUseCase', () => {
       if (gatewayTransactionId) {
         await repos.transactions.update(
           transaction.id,
-          ['PENDING'],
+          [TransactionStatus.Pending],
           { gatewayTransactionId },
           clock.now(),
         );

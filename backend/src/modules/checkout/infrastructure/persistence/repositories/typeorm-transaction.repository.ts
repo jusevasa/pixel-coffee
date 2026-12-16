@@ -2,12 +2,12 @@ import { EntityManager, In } from 'typeorm';
 import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
 import { toProductRecord } from '@/modules/catalog/infrastructure/mappers/product-record.mapper';
 import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
-import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
-import { TransactionItemDetails } from '@/modules/checkout/domain/records/transaction-item-details';
-import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
+import { TransactionItemRecord } from '@/modules/checkout/domain/interfaces/transaction-item.interface';
+import { TransactionItemDetails } from '@/modules/checkout/domain/interfaces/transaction-item-details.interface';
+import { TransactionPatch } from '@/modules/checkout/domain/interfaces/transaction-patch.interface';
 import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
 import { CustomerOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/customer.orm-entity';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
@@ -19,7 +19,7 @@ import {
   toTransactionItemRecord,
   toTransactionRecord,
 } from '@/modules/checkout/infrastructure/persistence/mappers/transaction-record.mapper';
-import { TransactionStatus } from '@/shared/types/transaction-status.types';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 
 async function findItemDetails(
   manager: EntityManager,
@@ -89,7 +89,10 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
     return this.manager.transaction(async (manager) => {
       const rows = await manager
         .createQueryBuilder(TransactionOrmEntity, 't')
-        .where('t.status = :status AND t.created_at < :cutoff', { status: 'PENDING', cutoff })
+        .where('t.status = :status AND t.created_at < :cutoff', {
+          status: TransactionStatus.Pending,
+          cutoff,
+        })
         .orderBy('t.created_at', 'ASC')
         .limit(limit)
         .setLock('pessimistic_write')
@@ -126,7 +129,7 @@ export class TypeOrmTransactionRepository implements TransactionRepository {
       deliveryFeeInCents: transaction.amounts.deliveryFeeInCents,
       totalInCents: transaction.amounts.totalInCents,
       currency: 'COP',
-      status: 'PENDING',
+      status: TransactionStatus.Pending,
       reservationExpiresAt: transaction.reservationExpiresAt,
       needsReview: false,
       cardBrand: transaction.cardBrand,

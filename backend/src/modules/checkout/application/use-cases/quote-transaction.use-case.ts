@@ -3,12 +3,12 @@ import { ProductReader } from '@/modules/catalog/application/ports/out/readers/p
 import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
-import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
-import { priceItems } from '@/modules/checkout/domain/pricing';
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { findShortages } from '@/modules/checkout/domain/stock-shortages';
+import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/services/order-items';
+import { priceItems } from '@/modules/checkout/domain/services/pricing';
+import { findShortages } from '@/modules/checkout/domain/services/stock-shortages';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { City } from '@/shared/interfaces/city.interface';
 import { AppError } from '@/shared/types/app-error.types';

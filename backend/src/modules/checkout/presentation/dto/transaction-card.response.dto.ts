@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
+import { CardBrand } from '@/modules/checkout/domain/enums/card-brand.enum';
 
 export class TransactionCardResponseDto {
   @ApiProperty({ example: 'VISA', enum: ['VISA', 'MASTERCARD', 'AMEX'] }) brand!: CardBrand;

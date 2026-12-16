@@ -3,6 +3,7 @@ import { NOW, seedTransaction } from '@test/support/checkout-contract/checkout-s
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
 import { ok } from '@/shared/utils/result';
 
 export function describeDeliveryRepositoryContract(name: string, makeCheckout: MakeCheckout): void {
@@ -24,7 +25,7 @@ export function describeDeliveryRepositoryContract(name: string, makeCheckout: M
       await handle.unitOfWork.run(async (repos) => {
         await repos.deliveries.setStatus(
           created.id,
-          'CANCELLED',
+          DeliveryStatus.Cancelled,
           NOW,
           'OUT_OF_STOCK_AFTER_PAYMENT',
         );

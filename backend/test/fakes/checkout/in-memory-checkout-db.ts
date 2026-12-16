@@ -1,8 +1,8 @@
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
-import { CustomerRecord } from '@/modules/checkout/domain/records/customer.record';
-import { DeliveryRecord } from '@/modules/checkout/domain/records/delivery.record';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
+import { CustomerRecord } from '@/modules/checkout/domain/interfaces/customer.interface';
+import { DeliveryRecord } from '@/modules/checkout/domain/interfaces/delivery.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionItemRecord } from '@/modules/checkout/domain/interfaces/transaction-item.interface';
 
 type CheckoutDbSnapshot = {
   products: Map<string, ProductRecord>;

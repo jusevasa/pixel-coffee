@@ -1,8 +1,8 @@
 import { TransactionReader } from '@/modules/checkout/application/ports/out/transaction-reader.port';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/shared/types/transaction-status.types';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionPatch } from '@/modules/checkout/domain/interfaces/transaction-patch.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 
 export interface TransactionRepository extends TransactionReader {
   lock(id: string): Promise<TransactionRecord | null>;

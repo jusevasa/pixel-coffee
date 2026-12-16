@@ -1,11 +1,11 @@
 import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
-import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
-import { TransactionItemDetails } from '@/modules/checkout/domain/records/transaction-item-details';
-import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/shared/types/transaction-status.types';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
+import { TransactionItemRecord } from '@/modules/checkout/domain/interfaces/transaction-item.interface';
+import { TransactionItemDetails } from '@/modules/checkout/domain/interfaces/transaction-item-details.interface';
+import { TransactionPatch } from '@/modules/checkout/domain/interfaces/transaction-patch.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { DuplicateIdempotencyKey } from './duplicate-idempotency-key.error';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 
@@ -91,7 +91,7 @@ export class FakeTransactionRepository implements TransactionRepository {
     const { createdAt, items, ...rest } = transaction;
     this.db.transactions.set(transaction.id, {
       ...rest,
-      status: 'PENDING',
+      status: TransactionStatus.Pending,
       statusMessage: null,
       gatewayTransactionId: null,
       needsReview: false,

@@ -8,7 +8,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { MAX_ITEMS } from '@/modules/checkout/domain/checkout.constants';
+import { MAX_ITEMS } from '@/modules/checkout/domain/constants/checkout.constants';
 import { OrderItemRequestDto } from '@/modules/checkout/presentation/dto/order-item.request.dto';
 
 export class QuoteRequestDto {

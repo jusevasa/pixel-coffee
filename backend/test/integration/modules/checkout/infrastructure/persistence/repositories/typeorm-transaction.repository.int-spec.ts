@@ -6,6 +6,7 @@ import { buildProduct } from '@test/support/product.factory';
 import { appDataSource } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { ok } from '@/shared/utils/result';
 
 describeTransactionRepositoryContract('TypeOrmTransactionRepository', makeTypeOrmCheckout);
@@ -27,7 +28,14 @@ describe('TypeOrmTransactionRepository concurrency', () => {
     const created = await seedTransaction(handle.unitOfWork, product.id);
     const finalize = () =>
       handle.unitOfWork.run(async (repos) =>
-        ok(await repos.transactions.update(created.id, ['PENDING'], { status: 'APPROVED' }, NOW)),
+        ok(
+          await repos.transactions.update(
+            created.id,
+            [TransactionStatus.Pending],
+            { status: TransactionStatus.Approved },
+            NOW,
+          ),
+        ),
       );
     const results = await Promise.all([finalize(), finalize()]);
     const applied = results.filter((r) => r.ok && r.value !== null);
@@ -50,7 +58,12 @@ describe('TypeOrmTransactionRepository concurrency', () => {
 
     const a = handle.unitOfWork.run(async (repos) => {
       await repos.transactions.lock(created.id);
-      await repos.transactions.update(created.id, ['PENDING'], { status: 'APPROVED' }, NOW);
+      await repos.transactions.update(
+        created.id,
+        [TransactionStatus.Pending],
+        { status: TransactionStatus.Approved },
+        NOW,
+      );
       events.push('a-locked');
       aLocked();
       await aHoldsLock;

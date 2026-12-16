@@ -4,7 +4,7 @@ import { TransactionCardResponseDto } from '@/modules/checkout/presentation/dto/
 import { TransactionCustomerResponseDto } from '@/modules/checkout/presentation/dto/transaction-customer.response.dto';
 import { TransactionDeliveryResponseDto } from '@/modules/checkout/presentation/dto/transaction-delivery.response.dto';
 import { TransactionItemResponseDto } from '@/modules/checkout/presentation/dto/transaction-item.response.dto';
-import { TransactionStatus } from '@/shared/types/transaction-status.types';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 
 export class TransactionResponseDto {
   @ApiProperty({ format: 'uuid', example: '5d0c7b1e-3c1f-4a55-8a4e-9f0f6f7a2b10' })

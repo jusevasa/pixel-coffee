@@ -1,4 +1,4 @@
-import { OrderItem } from '@/modules/checkout/domain/records/order-item';
+import { OrderItem } from '@/modules/checkout/domain/interfaces/order-item.interface';
 
 export interface QuoteInput {
   items: OrderItem[];

@@ -1,7 +1,7 @@
-import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
-import { DeliveryRecord } from '@/modules/checkout/domain/records/delivery.record';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
+import { DeliveryRecord } from '@/modules/checkout/domain/interfaces/delivery.interface';
 import { DeliveryOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/delivery.orm-entity';
-import { CityCode } from '@/shared/types/city-code.types';
+import { CityCode } from '@/shared/enums/city-code.enum';
 
 export function toDeliveryRecord(row: DeliveryOrmEntity): DeliveryRecord {
   return {

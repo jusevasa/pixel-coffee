@@ -6,7 +6,8 @@ import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
+import { TransactionStatus } from '@/shared/enums/transaction-status.enum';
 import { ok } from '@/shared/utils/result';
 
 export function describeTransactionRepositoryContract(
@@ -34,11 +35,25 @@ export function describeTransactionRepositoryContract(
     it('update only changes rows in an allowed status', async () => {
       const created = await seed();
       const approved = await run(async (repos) =>
-        ok(await repos.transactions.update(created.id, ['PENDING'], { status: 'APPROVED' }, NOW)),
+        ok(
+          await repos.transactions.update(
+            created.id,
+            [TransactionStatus.Pending],
+            { status: TransactionStatus.Approved },
+            NOW,
+          ),
+        ),
       );
       expect(approved.ok && approved.value?.status).toBe('APPROVED');
       const declined = await run(async (repos) =>
-        ok(await repos.transactions.update(created.id, ['PENDING'], { status: 'DECLINED' }, NOW)),
+        ok(
+          await repos.transactions.update(
+            created.id,
+            [TransactionStatus.Pending],
+            { status: TransactionStatus.Declined },
+            NOW,
+          ),
+        ),
       );
       expect(declined).toEqual(ok(null));
       expect((await transactions().findByReference(created.reference))?.status).toBe('APPROVED');
@@ -47,7 +62,14 @@ export function describeTransactionRepositoryContract(
     it('update returns null for an empty from list', async () => {
       const created = await seed();
       const result = await run(async (repos) =>
-        ok(await repos.transactions.update(created.id, [], { status: 'APPROVED' }, NOW)),
+        ok(
+          await repos.transactions.update(
+            created.id,
+            [],
+            { status: TransactionStatus.Approved },
+            NOW,
+          ),
+        ),
       );
       expect(result).toEqual(ok(null));
       expect((await transactions().findByReference(created.reference))?.status).toBe('PENDING');
@@ -60,9 +82,9 @@ export function describeTransactionRepositoryContract(
         ok(
           await repos.transactions.update(
             created.id,
-            ['PENDING'],
+            [TransactionStatus.Pending],
             {
-              status: 'APPROVED',
+              status: TransactionStatus.Approved,
               gatewayTransactionId: 'gw-1',
               statusMessage: 'ok',
               needsReview: true,
@@ -208,7 +230,14 @@ export function describeTransactionRepositoryContract(
       await seed({ createdAt: at(20) });
       const approved = await seed({ createdAt: at(1) });
       await run(async (repos) =>
-        ok(await repos.transactions.update(approved.id, ['PENDING'], { status: 'APPROVED' }, NOW)),
+        ok(
+          await repos.transactions.update(
+            approved.id,
+            [TransactionStatus.Pending],
+            { status: TransactionStatus.Approved },
+            NOW,
+          ),
+        ),
       );
       const all = await transactions().listPendingCreatedBefore(at(10), 10);
       expect(all.map((t) => t.id)).toEqual([first.id, second.id]);

@@ -10,7 +10,7 @@ import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
-import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
+import { NewTransaction } from '@/modules/checkout/domain/interfaces/new-transaction.interface';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
 import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';

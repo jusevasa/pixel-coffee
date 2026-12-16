@@ -10,7 +10,7 @@ import {
   UnitOfWork,
 } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { applyOutcome } from '@/modules/checkout/application/use-cases/finalize-outcome-handlers.map';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { Clock } from '@/shared/ports/clock.port';
 import { AppError } from '@/shared/types/app-error.types';

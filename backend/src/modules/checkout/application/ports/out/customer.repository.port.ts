@@ -1,5 +1,5 @@
-import { CustomerRecord } from '@/modules/checkout/domain/records/customer.record';
-import { CustomerInput } from '@/modules/checkout/domain/records/customer-input';
+import { CustomerRecord } from '@/modules/checkout/domain/interfaces/customer.interface';
+import { CustomerInput } from '@/modules/checkout/domain/interfaces/customer-input.interface';
 
 export interface CustomerRepository {
   upsert(input: CustomerInput, now: Date): Promise<CustomerRecord>;

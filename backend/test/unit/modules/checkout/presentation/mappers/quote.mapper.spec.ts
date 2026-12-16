@@ -1,5 +1,6 @@
 import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteMapper } from '@/modules/checkout/presentation/mappers/quote.mapper';
+import { CityCode } from '@/shared/enums/city-code.enum';
 
 describe('QuoteMapper', () => {
   const quote: Quote = {
@@ -12,7 +13,7 @@ describe('QuoteMapper', () => {
         available: 7,
       },
     ],
-    city: { code: 'BOG', name: 'Bogotá', deliveryFeeInCents: 800000 },
+    city: { code: CityCode.Bog, name: 'Bogotá', deliveryFeeInCents: 800000 },
     subtotalInCents: 18000000,
     baseFeeInCents: 300000,
     deliveryFeeInCents: 800000,

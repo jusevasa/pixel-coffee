@@ -1,13 +1,17 @@
 import { DeliveryRepository } from '@/modules/checkout/application/ports/out/delivery.repository.port';
-import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
-import { NewDelivery } from '@/modules/checkout/domain/records/new-delivery';
+import { DeliveryStatus } from '@/modules/checkout/domain/enums/delivery-status.enum';
+import { NewDelivery } from '@/modules/checkout/domain/interfaces/new-delivery.interface';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 
 export class FakeDeliveryRepository implements DeliveryRepository {
   constructor(private readonly db: InMemoryCheckoutDb) {}
 
   insert(delivery: NewDelivery): Promise<void> {
-    this.db.deliveries.set(delivery.id, { ...delivery, status: 'PENDING', cancelReason: null });
+    this.db.deliveries.set(delivery.id, {
+      ...delivery,
+      status: DeliveryStatus.Pending,
+      cancelReason: null,
+    });
     return Promise.resolve();
   }
 

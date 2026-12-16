@@ -9,6 +9,7 @@ import {
   TransactionReader,
 } from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
@@ -32,7 +33,7 @@ export class HandlePaymentEventUseCase implements HandlePaymentEventPort {
     if (!found.ok) return err(AppErrors.gatewayUnavailable());
     const result = found.value;
     if (!result || result.reference !== transaction.reference) return ok(undefined);
-    if (result.status === 'PENDING') return ok(undefined);
+    if (result.status === GatewayStatus.Pending) return ok(undefined);
     const finalized = await this.finalize.execute({
       transactionId: transaction.id,
       outcome: { kind: 'gateway', result },

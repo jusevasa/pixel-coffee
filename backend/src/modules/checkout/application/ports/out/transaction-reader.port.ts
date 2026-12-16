@@ -1,6 +1,6 @@
-import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
-import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
+import { TransactionRecord } from '@/modules/checkout/domain/interfaces/transaction.interface';
+import { TransactionDetails } from '@/modules/checkout/domain/interfaces/transaction-details.interface';
+import { TransactionItemRecord } from '@/modules/checkout/domain/interfaces/transaction-item.interface';
 
 export interface TransactionReader {
   findDetails(id: string): Promise<TransactionDetails | null>;
