@@ -21,21 +21,18 @@ if [[ -z "${SKIP_BUILD:-}" ]]; then
 fi
 
 log "Despliegue en ${INSTANCE_ID}"
-SCRIPT_B64="$(base64 < deploy/remote/release.sh | tr -d '\n')"
-PARAMETERS="$(jq -cn --arg script "$SCRIPT_B64" --arg image "$IMAGE" \
-  '{commands: ["echo \($script) | base64 -d > /tmp/pixel-coffee-release.sh", "bash /tmp/pixel-coffee-release.sh \($image)"], executionTimeout: ["900"]}')"
-COMMAND_ID="$(awsp ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
-  --comment "pixel-coffee ${TAG}" --parameters "$PARAMETERS" --query Command.CommandId --output text)"
+awsp ssm put-parameter --name "${SSM_PREFIX}/deploy/release-script" --type String --value "file://deploy/remote/release.sh" --overwrite >/dev/null
+awsp ssm put-parameter --name "${SSM_PREFIX}/deploy/image" --type String --value "$IMAGE" --overwrite >/dev/null
 
-STATUS=InProgress
-while [[ "$STATUS" == "Pending" || "$STATUS" == "InProgress" || "$STATUS" == "Delayed" ]]; do
+STATUS=""
+for _ in $(seq 1 180); do
+  STATUS="$(ssm_value deploy/status)"
+  if [[ "$STATUS" == "ok ${IMAGE}" || "$STATUS" == "error ${IMAGE}" ]]; then break; fi
   sleep 5
-  STATUS="$(awsp ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)"
 done
-awsp ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
-  --query '[StandardOutputContent,StandardErrorContent]' --output text
-if [[ "$STATUS" != "Success" ]]; then
-  echo "El despliegue terminó en ${STATUS}." >&2
+ssm_value deploy/log
+if [[ "$STATUS" != "ok ${IMAGE}" ]]; then
+  echo "El despliegue no terminó bien: ${STATUS:-sin respuesta de la instancia}" >&2
   exit 1
 fi
 log "Backend desplegado: ${TAG}"

@@ -135,11 +135,11 @@ if ! awsp iam get-role --role-name "$EC2_ROLE" >/dev/null 2>&1; then
   awsp iam create-role --role-name "$EC2_ROLE" --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' --tags "Key=Project,Value=${PROJECT}" >/dev/null
   awsp iam attach-role-policy --role-name "$EC2_ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
   awsp iam attach-role-policy --role-name "$EC2_ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
-  awsp iam put-role-policy --role-name "$EC2_ROLE" --policy-name leer-parametros --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"ssm:GetParametersByPath\",\"Resource\":[\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}\",\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}/*\"]}]}"
   awsp iam create-instance-profile --instance-profile-name "$EC2_ROLE" >/dev/null
   awsp iam add-role-to-instance-profile --instance-profile-name "$EC2_ROLE" --role-name "$EC2_ROLE"
   sleep 15
 fi
+awsp iam put-role-policy --role-name "$EC2_ROLE" --policy-name leer-parametros --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParametersByPath\",\"ssm:GetParameter\"],\"Resource\":[\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}\",\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}/*\"]},{\"Effect\":\"Allow\",\"Action\":\"ssm:PutParameter\",\"Resource\":[\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}/deploy/status\",\"arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter${SSM_PREFIX}/deploy/log\"]}]}"
 echo "  ${EC2_ROLE}"
 
 log "Servidor de la API"
