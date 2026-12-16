@@ -10,7 +10,7 @@ defineProps<{ label: string }>();
     <PixelSkeleton class="h-7 w-2/3" />
     <PixelSkeleton class="h-5 w-full" />
     <PixelSkeleton class="h-5 w-4/5" />
-    <div class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 shadow-hard">
+    <div class="flex w-full flex-col gap-2 border-y-2 border-border py-3">
       <PixelSkeleton class="h-4 w-full" />
       <PixelSkeleton class="h-4 w-3/4" />
       <PixelSkeleton class="h-4 w-1/2" />

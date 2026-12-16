@@ -521,6 +521,49 @@ describe('CollectionView', () => {
       expect(resultsStatus(second.wrapper).text()).toBe('');
     });
 
+    it('shows the skeleton, not old results, when a work page searches something else', async () => {
+      const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });
+      const searchProducts = vi
+        .fn()
+        .mockResolvedValueOnce([gato])
+        .mockReturnValueOnce(new Promise(() => {}));
+      const { store } = aStore({
+        api: fakeApi({
+          listProducts: vi.fn().mockResolvedValue(catalogOfEight()),
+          searchProducts,
+          getProduct: vi.fn().mockResolvedValue(gato),
+        }),
+      });
+      const first = await renderWithStore(RouterView, { store, route: '/?q=gato' });
+      await first.router.push('/obras/gato-barista');
+      await flushPromises();
+      await first.router.push('/?q=moka');
+      await flushPromises();
+      expect(first.wrapper.text()).toContain('Cargando obras');
+      expect(gridCards(first.wrapper)).toHaveLength(0);
+    });
+
+    it('keeps the results when coming back from a work to the same search', async () => {
+      const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });
+      const searchProducts = vi
+        .fn()
+        .mockResolvedValueOnce([gato])
+        .mockReturnValueOnce(new Promise(() => {}));
+      const { store } = aStore({
+        api: fakeApi({
+          listProducts: vi.fn().mockResolvedValue(catalogOfEight()),
+          searchProducts,
+          getProduct: vi.fn().mockResolvedValue(gato),
+        }),
+      });
+      const first = await renderWithStore(RouterView, { store, route: '/?q=gato' });
+      await first.router.push('/obras/gato-barista');
+      await flushPromises();
+      await first.router.push('/?q=gato');
+      await flushPromises();
+      expect(gridCards(first.wrapper)).toHaveLength(1);
+    });
+
     describe('leaving the collection', () => {
       async function searchedCollection() {
         const gato = aProduct({ id: 'g', slug: 'gato-barista', name: 'Gato barista' });

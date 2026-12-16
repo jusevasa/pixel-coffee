@@ -25,10 +25,7 @@ const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 
-const transaction = computed(() => {
-  const current = store.state.payment.transaction;
-  return current && current.id === props.orderId ? current : null;
-});
+const transaction = computed(() => store.getters['payment/transactionFor'](props.orderId));
 const polling = computed(() => store.state.payment.polling);
 const status = computed(() => transaction.value?.status ?? null);
 
@@ -169,7 +166,7 @@ async function retryWithNewCard() {
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p v-if="awaitingReview" class="text-sm">{{ reviewText }}</p>
       <p v-else class="text-sm">{{ message }}</p>
-      <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
+      <dl class="flex w-full flex-col gap-2 border-y-2 border-border py-3 text-left text-xs">
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">{{ worksTitle }}</dt>
           <dd class="min-w-0 text-right font-semibold break-words">
@@ -201,7 +198,7 @@ async function retryWithNewCard() {
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p class="text-sm">{{ declinedReason }}</p>
       <p class="text-sm">{{ message }}</p>
-      <dl class="flex w-full flex-col gap-2 border-2 border-border bg-paper p-3 text-left text-xs shadow-hard">
+      <dl class="flex w-full flex-col gap-2 border-y-2 border-border py-3 text-left text-xs">
         <div class="flex justify-between gap-3">
           <dt>{{ t('ui.order.order') }}</dt>
           <dd class="min-w-0 break-all">{{ transaction?.reference }}</dd>

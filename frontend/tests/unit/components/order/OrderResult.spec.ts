@@ -227,6 +227,16 @@ describe('OrderResult renders each status', () => {
     },
   );
 
+  it.each(['APPROVED', 'DECLINED'] as const)(
+    '%s keeps its receipt flat inside the panel, with no second shadow',
+    async (status) => {
+      const { wrapper } = await render({ status });
+      const receipt = wrapper.get('dl');
+      expect(receipt.classes()).not.toContain('shadow-hard');
+      expect(receipt.classes()).toContain('border-y-2');
+    },
+  );
+
   it('EXPIRED shows no mark', async () => {
     const { wrapper } = await render({ status: 'EXPIRED' });
     expect(wrapper.find('[data-testid="pixel-cross"]').exists()).toBe(false);
