@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Input } from '@/components/ui/input';
 import {
   SelectContent,
@@ -16,6 +17,7 @@ import { errorClass, fieldClass, labelClass } from './field-classes.constants';
 
 defineEmits<{ submit: [] }>();
 
+const { t } = useI18n();
 const CITY_AUTOCOMPLETE = 'address-level2';
 const store = useAppStore();
 const ids = {
@@ -31,7 +33,6 @@ const delivery = computed(() => store.state.checkout.delivery);
 const errors = computed(() => store.getters['checkout/visibleDeliveryErrors']);
 const cities = computed(() => store.getters['catalog/cities']);
 const selectedCity = computed(() => delivery.value.cityCode || undefined);
-const CITY_PLACEHOLDER = 'Elige tu ciudad';
 const cityOptions = computed(() =>
   cities.value.map((city) => ({
     code: city.code,
@@ -41,10 +42,11 @@ const cityOptions = computed(() =>
 );
 const triggerLabel = computed(() => {
   const chosen = cityOptions.value.find((city) => city.code === selectedCity.value);
-  return chosen ? `${chosen.name} · ${chosen.fee}` : CITY_PLACEHOLDER;
+  return chosen ? `${chosen.name} · ${chosen.fee}` : cityPlaceholder.value;
 });
 const citiesFailed = ref(false);
-const citiesFailedCopy = FAILURE_COPY.loadDelivery.fallback;
+const citiesFailedCopy = computed(() => FAILURE_COPY.loadDelivery.fallback);
+const cityPlaceholder = computed(() => t('ui.delivery.cityPlaceholder'));
 
 async function loadCities() {
   if (store.state.catalog.delivery) return;
@@ -94,7 +96,7 @@ async function onCityOpen(open: boolean) {
 <template>
   <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('submit')">
     <div class="flex flex-col gap-1">
-      <label :for="ids.fullName" :class="labelClass">Nombre completo</label>
+      <label :for="ids.fullName" :class="labelClass">{{ t('ui.delivery.fullName') }}</label>
       <Input
         :id="ids.fullName"
         autocomplete="name"
@@ -108,7 +110,7 @@ async function onCityOpen(open: boolean) {
       <p v-if="errors.fullName" :id="errorId('fullName')" :class="errorClass">{{ errors.fullName }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.email" :class="labelClass">Correo</label>
+      <label :for="ids.email" :class="labelClass">{{ t('ui.delivery.email') }}</label>
       <Input
         :id="ids.email"
         type="email"
@@ -123,7 +125,7 @@ async function onCityOpen(open: boolean) {
       <p v-if="errors.email" :id="errorId('email')" :class="errorClass">{{ errors.email }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.phone" :class="labelClass">Celular</label>
+      <label :for="ids.phone" :class="labelClass">{{ t('ui.delivery.phone') }}</label>
       <div class="flex">
         <span
           data-testid="phone-prefix"
@@ -145,7 +147,7 @@ async function onCityOpen(open: boolean) {
       <p v-if="errors.phone" :id="errorId('phone')" :class="errorClass">{{ errors.phone }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.cityCode" :class="labelClass">Ciudad</label>
+      <label :for="ids.cityCode" :class="labelClass">{{ t('ui.delivery.city') }}</label>
       <SelectRoot
         name="cityCode"
         :autocomplete="CITY_AUTOCOMPLETE"
@@ -159,7 +161,7 @@ async function onCityOpen(open: boolean) {
           :aria-invalid="invalid('cityCode')"
           :aria-describedby="describedBy('cityCode')"
         >
-          <SelectValue :placeholder="CITY_PLACEHOLDER">{{ triggerLabel }}</SelectValue>
+          <SelectValue :placeholder="cityPlaceholder">{{ triggerLabel }}</SelectValue>
         </SelectTrigger>
         <SelectContent class="motion-reduce:animate-none">
           <CityOption
@@ -179,13 +181,13 @@ async function onCityOpen(open: boolean) {
           data-testid="cities-retry"
           @click="loadCities"
         >
-          Reintentar
+          {{ t('ui.retry') }}
         </button>
       </p>
       <p v-if="errors.cityCode" :id="errorId('cityCode')" :class="errorClass">{{ errors.cityCode }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.addressLine" :class="labelClass">Dirección</label>
+      <label :for="ids.addressLine" :class="labelClass">{{ t('ui.delivery.address') }}</label>
       <Input
         :id="ids.addressLine"
         autocomplete="address-line1"
@@ -199,7 +201,7 @@ async function onCityOpen(open: boolean) {
       <p v-if="errors.addressLine" :id="errorId('addressLine')" :class="errorClass">{{ errors.addressLine }}</p>
     </div>
     <div class="flex flex-col gap-1">
-      <label :for="ids.addressDetail" :class="labelClass">Apto, torre, indicaciones (opcional)</label>
+      <label :for="ids.addressDetail" :class="labelClass">{{ t('ui.delivery.addressDetail') }}</label>
       <Input
         :id="ids.addressDetail"
         autocomplete="address-line2"

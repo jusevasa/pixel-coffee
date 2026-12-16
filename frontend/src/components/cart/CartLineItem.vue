@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import QuantityStepper from '@/components/catalog/QuantityStepper.vue';
 import { Button } from '@/components/ui/button';
 import type { CartLine } from '@/domain/cart/cart-line';
@@ -12,7 +13,8 @@ const emit = defineEmits<{
   (event: 'remove'): void;
 }>();
 
-const removeLabel = computed(() => `Quitar ${props.line.product.name} del carrito`);
+const { t } = useI18n();
+const removeLabel = computed(() => t('ui.cart.removeLabel', { name: props.line.product.name }));
 const unitPrice = computed(() => formatCop(props.line.product.priceInCents));
 const lowStockNotice = computed(() => {
   const indicator = stockIndicator(props.line.product.stock, props.line.product.editionSize);
@@ -42,7 +44,7 @@ const lowStockNotice = computed(() => {
           :disabled="frozen"
           @update:model-value="emit('update:quantity', $event)"
         />
-        <Button type="button" variant="link" size="sm" :aria-label="removeLabel" :disabled="frozen" @click="emit('remove')">Quitar</Button>
+        <Button type="button" variant="link" size="sm" :aria-label="removeLabel" :disabled="frozen" @click="emit('remove')">{{ t('ui.cart.remove') }}</Button>
       </div>
     </div>
   </li>

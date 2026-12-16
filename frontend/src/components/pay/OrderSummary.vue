@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { formatCop } from '@/domain/money';
 import type { SummaryAmounts, SummaryLine } from '@/domain/order/summary-lines';
 
@@ -9,6 +10,7 @@ const props = defineProps<{
   baseFeeInCents?: number | null;
 }>();
 
+const { t } = useI18n();
 const rows = computed(() =>
   props.lines.map((line) => ({
     key: line.key,
@@ -29,7 +31,7 @@ const baseFee = computed(() => {
 const shipping = computed(() =>
   props.amounts
     ? {
-        label: `Envío · ${props.amounts.cityName}`,
+        label: t('ui.summary.shipping', { city: props.amounts.cityName }),
         price: formatCop(props.amounts.deliveryFeeInCents),
       }
     : null,
@@ -39,7 +41,7 @@ const total = computed(() => (props.amounts ? formatCop(props.amounts.totalInCen
 
 <template>
   <section class="flex flex-col gap-3 border-2 border-border bg-paper p-4 shadow-hard">
-    <h2 class="font-pixel text-sm uppercase">Tu pedido</h2>
+    <h2 class="font-pixel text-sm uppercase">{{ t('ui.summary.title') }}</h2>
     <ul class="flex flex-col gap-2 text-sm">
       <li v-for="row in rows" :key="row.key" class="flex justify-between gap-3">
         <span class="min-w-0">{{ row.label }}</span>
@@ -48,11 +50,11 @@ const total = computed(() => (props.amounts ? formatCop(props.amounts.totalInCen
     </ul>
     <dl class="flex flex-col gap-1 border-t-2 border-border pt-3 text-sm">
       <div class="flex justify-between gap-3">
-        <dt>Subtotal</dt>
+        <dt>{{ t('ui.summary.subtotal') }}</dt>
         <dd>{{ subtotal }}</dd>
       </div>
       <div v-if="baseFee" class="flex justify-between gap-3">
-        <dt>Tarifa base</dt>
+        <dt>{{ t('ui.summary.baseFee') }}</dt>
         <dd>{{ baseFee }}</dd>
       </div>
       <div v-if="shipping" class="flex justify-between gap-3">
@@ -60,7 +62,7 @@ const total = computed(() => (props.amounts ? formatCop(props.amounts.totalInCen
         <dd>{{ shipping.price }}</dd>
       </div>
       <div v-if="total" class="flex justify-between gap-3 font-pixel text-sm uppercase">
-        <dt>Total</dt>
+        <dt>{{ t('ui.summary.total') }}</dt>
         <dd>{{ total }}</dd>
       </div>
     </dl>

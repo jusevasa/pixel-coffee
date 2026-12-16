@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BusyButton from '@/components/checkout/BusyButton.vue';
 import { ACTION_BAR_CLASS } from '@/components/pay/action-bar.constants';
@@ -10,6 +11,7 @@ import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
 import { formatCop } from '@/domain/money';
 import { useAppStore } from '@/store';
 
+const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 
@@ -34,7 +36,9 @@ const card = computed(() => {
   return meta ? cardSummary(meta) : '';
 });
 const total = computed(() => (quote.value ? formatCop(quote.value.totalInCents) : ''));
-const payLabel = computed(() => (total.value ? `Pagar ${total.value}` : 'Pagar'));
+const payLabel = computed(() =>
+  total.value ? t('ui.pay.payAmount', { total: total.value }) : t('ui.pay.pay'),
+);
 const navigating = ref(false);
 const paying = computed(() => store.state.payment.busy === 'paying' || navigating.value);
 const canPay = computed(() => store.getters['payment/canPay']);
@@ -63,7 +67,7 @@ function requote() {
   <div class="flex flex-col gap-4">
     <dl class="flex flex-col gap-3 text-sm">
       <div>
-        <dt class="font-pixel text-xs uppercase">Obras</dt>
+        <dt class="font-pixel text-xs uppercase">{{ t('order.works.many') }}</dt>
         <dd>
           <ul>
             <li v-for="work in works" :key="work.key">{{ work.text }}</li>
@@ -71,22 +75,22 @@ function requote() {
         </dd>
       </div>
       <div>
-        <dt class="font-pixel text-xs uppercase">Entrega</dt>
+        <dt class="font-pixel text-xs uppercase">{{ t('ui.pay.delivery') }}</dt>
         <dd>{{ delivery }}</dd>
       </div>
       <div>
-        <dt class="font-pixel text-xs uppercase">Tarjeta</dt>
+        <dt class="font-pixel text-xs uppercase">{{ t('ui.pay.card') }}</dt>
         <dd>{{ card }}</dd>
       </div>
       <div v-if="total">
-        <dt class="font-pixel text-xs uppercase">Total</dt>
+        <dt class="font-pixel text-xs uppercase">{{ t('ui.summary.total') }}</dt>
         <dd class="font-pixel text-lg">{{ total }}</dd>
       </div>
     </dl>
     <p v-if="message" role="alert" class="text-sm font-medium text-destructive">{{ message }}</p>
     <div :class="actionBar">
       <Button v-if="staleQuote" type="button" variant="outline" data-testid="requote" @click="requote">
-        Reintentar
+        {{ t('ui.retry') }}
       </Button>
       <BusyButton
         type="button"
@@ -94,7 +98,7 @@ function requote() {
         class="w-full"
         data-testid="pay"
         :busy="busy"
-        busy-label="Procesando…"
+        :busy-label="t('ui.pay.processing')"
         :disabled="payDisabled"
         @click="pay"
       >

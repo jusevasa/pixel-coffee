@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import PixelSkeleton from '@/components/feedback/PixelSkeleton.vue';
 
+const { t } = useI18n();
 const steps = [0, 1, 2];
 </script>
 
 <template>
   <div role="status" aria-busy="true" class="flex flex-col gap-4">
-    <span class="sr-only">Cargando tu pedido…</span>
+    <span class="sr-only">{{ t('ui.pay.loading') }}</span>
     <PixelSkeleton class="h-12 w-full md:hidden" />
     <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
       <div class="flex flex-col gap-3 md:col-span-2">
