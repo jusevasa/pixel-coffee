@@ -9,8 +9,8 @@ import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/paymen
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
 import { eventChecksum } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 const EVENTS_SECRET = 'test_events_secret_vector';
 const JWT = 'aaaa.bbbb.cccc';

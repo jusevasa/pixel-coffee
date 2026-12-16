@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CityCode } from '@/modules/checkout/domain/city.types';
 import { QuoteItemResponseDto } from '@/modules/checkout/presentation/dto/quote-item.response.dto';
+import { CityCode } from '@/shared/types/city-code.types';
 
 export class QuoteResponseDto {
   @ApiProperty({ type: [QuoteItemResponseDto] }) items!: QuoteItemResponseDto[];

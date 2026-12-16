@@ -1,7 +1,7 @@
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
+import { AppErrors } from '@/shared/errors/app-errors';
 import { toHttpError } from '@/shared/http/error-presenter';
-import { StockShortage } from '@/shared/stock-shortage.types';
+import { StockShortage } from '@/shared/interfaces/stock-shortage.interface';
+import { AppError } from '@/shared/types/app-error.types';
 
 const SHORTAGES: StockShortage[] = [
   { productId: '0b7f5a3e-6a1c-4c53-9a3f-2f4f3f0c9d11', requested: 3, available: 2 },

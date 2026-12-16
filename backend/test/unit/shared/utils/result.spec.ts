@@ -1,5 +1,14 @@
-import { AppErrors } from '@/shared/app-errors';
-import { andThen, andThenAsync, err, map, mapErr, match, ok, validateAll } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import {
+  andThen,
+  andThenAsync,
+  err,
+  map,
+  mapErr,
+  match,
+  ok,
+  validateAll,
+} from '@/shared/utils/result';
 
 describe('Result', () => {
   it('map transforms the value and leaves errors alone', () => {

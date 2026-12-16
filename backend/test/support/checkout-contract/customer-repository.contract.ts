@@ -2,7 +2,7 @@ import { CheckoutHandle } from '@test/support/checkout-contract/checkout-handle'
 import { NOW } from '@test/support/checkout-contract/checkout-seed';
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 export function describeCustomerRepositoryContract(name: string, makeCheckout: MakeCheckout): void {
   describe(`${name} contract`, () => {

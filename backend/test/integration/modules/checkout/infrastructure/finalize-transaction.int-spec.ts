@@ -13,8 +13,8 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
-import { AppErrors } from '@/shared/app-errors';
-import { err } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err } from '@/shared/utils/result';
 
 const APPROVED: Outcome = {
   kind: 'gateway',

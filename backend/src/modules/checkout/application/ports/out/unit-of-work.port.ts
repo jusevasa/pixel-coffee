@@ -2,8 +2,8 @@ import { CustomerRepository } from '@/modules/checkout/application/ports/out/cus
 import { DeliveryRepository } from '@/modules/checkout/application/ports/out/delivery.repository.port';
 import { InventoryRepository } from '@/modules/checkout/application/ports/out/inventory.repository.port';
 import { TransactionRepository } from '@/modules/checkout/application/ports/out/transaction.repository.port';
-import { AppError } from '@/shared/app-error.types';
-import { Result } from '@/shared/result.types';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 export interface CheckoutRepositories {
   transactions: TransactionRepository;

@@ -6,10 +6,10 @@ import { ChargeRequest } from '@/modules/payments/domain/charge-request';
 import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { signIntegrity } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { err, map, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { err, map, ok } from '@/shared/utils/result';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];

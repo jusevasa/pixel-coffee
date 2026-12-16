@@ -331,3 +331,111 @@ test('ignores a template tag inside a script string', () => {
     [],
   );
 });
+
+const R = ['backend/src/modules/x/'];
+
+test('suffix-folder: a port outside ports', () => {
+  assert.deepEqual(checkFile('backend/src/modules/x/application/a.port.ts', '', R), [
+    'suffix-folder',
+  ]);
+});
+
+test('suffix-folder: a non-port file inside ports', () => {
+  assert.deepEqual(checkFile('backend/src/modules/x/application/ports/in/quote.ts', '', R), [
+    'suffix-folder',
+  ]);
+});
+
+test('suffix-folder: a reader port under ports/out/readers is fine', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/x/application/ports/out/readers/t.reader.port.ts',
+      'export abstract class TReader {}',
+      R,
+    ),
+    [],
+  );
+});
+
+test('suffix-folder: mapper is not a map', () => {
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/infrastructure/mappers/t.mapper.ts', '', R),
+    [],
+  );
+});
+
+test('suffix-folder: ignored outside structured roots', () => {
+  assert.deepEqual(checkFile('backend/src/modules/y/application/a.port.ts', '', R), []);
+});
+
+test('suffix-folder: shared/http is exempt', () => {
+  assert.deepEqual(
+    checkFile('backend/src/shared/http/api-error.dto.ts', '', ['backend/src/shared/']),
+    [],
+  );
+});
+
+test('port-shape: a Symbol token in a port', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/x/application/ports/in/a.port.ts',
+      "export abstract class APort {}\nexport const A = Symbol('A');",
+      R,
+    ),
+    ['port-shape'],
+  );
+});
+
+test('port-shape: an interface in a port', () => {
+  assert.deepEqual(
+    checkFile(
+      'backend/src/modules/x/application/ports/in/a.port.ts',
+      'export interface APort {}',
+      R,
+    ),
+    ['port-shape'],
+  );
+});
+
+test('port-shape: a concrete class in a port', () => {
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/ports/in/a.port.ts', 'export class APort {}', R),
+    ['port-shape'],
+  );
+});
+
+test('domain-purity: domain importing nest or typeorm', () => {
+  for (const lib of ['@nestjs/common', 'typeorm']) {
+    assert.deepEqual(
+      checkFile('backend/src/modules/x/domain/services/a.ts', `import { X } from '${lib}';`, R),
+      ['domain-purity'],
+    );
+  }
+});
+
+test('query-writes: a query use case importing a write repository', () => {
+  const content =
+    "import { Q } from '@/modules/x/application/queries/q.query';\nimport { T } from '@/modules/x/application/ports/out/repositories/t.repository.port';\nexport class QUseCase implements QPort {}";
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/use-cases/q.use-case.ts', content, R),
+    ['query-writes'],
+  );
+});
+
+test('query-writes: a query use case importing the unit of work', () => {
+  const content =
+    "import { Q } from '@/modules/x/application/queries/q.query';\nimport { U } from '@/modules/x/application/ports/out/unit-of-work.port';\nexport class QUseCase implements QPort {}";
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/use-cases/q.use-case.ts', content, R),
+    ['query-writes'],
+  );
+});
+
+test('query-writes: a command use case may use repositories', () => {
+  const content =
+    "import { C } from '@/modules/x/application/commands/c.command';\nimport { T } from '@/modules/x/application/ports/out/repositories/t.repository.port';\nexport class CUseCase implements CPort {}";
+  assert.deepEqual(
+    checkFile('backend/src/modules/x/application/use-cases/c.use-case.ts', content, R),
+    [],
+  );
+});

@@ -1,4 +1,4 @@
-import { BASE_FEE_IN_CENTS, CITIES } from '@/modules/checkout/domain/cities.constants';
+import { BASE_FEE_IN_CENTS, CITIES } from '@/shared/constants/cities.constants';
 
 describe('cities', () => {
   it('lists ten cities with Bogotá first', () => {

@@ -1,5 +1,5 @@
 import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { StockShortage } from '@/shared/stock-shortage.types';
+import { StockShortage } from '@/shared/interfaces/stock-shortage.interface';
 
 export function findShortages(
   items: readonly OrderItem[],

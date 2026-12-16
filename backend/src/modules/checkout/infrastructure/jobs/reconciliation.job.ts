@@ -5,7 +5,7 @@ import {
   RECONCILE_PENDING_PORT,
   ReconcilePendingPort,
 } from '@/modules/checkout/application/ports/in/reconcile-pending.port';
-import { CLOCK, Clock } from '@/shared/clock.port';
+import { Clock } from '@/shared/ports/clock.port';
 
 @Injectable()
 export class ReconciliationJob {
@@ -13,7 +13,7 @@ export class ReconciliationJob {
 
   constructor(
     @Inject(RECONCILE_PENDING_PORT) private readonly reconcile: ReconcilePendingPort,
-    @Inject(CLOCK) private readonly clock: Clock,
+    private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 

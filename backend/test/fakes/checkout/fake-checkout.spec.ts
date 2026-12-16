@@ -4,8 +4,8 @@ import { describeInventoryRepositoryContract } from '@test/support/checkout-cont
 import { describeTransactionRepositoryContract } from '@test/support/checkout-contract/transaction-repository.contract';
 import { describeUnitOfWorkContract } from '@test/support/checkout-contract/unit-of-work.contract';
 import { buildProduct } from '@test/support/product.factory';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 import { FakeUnitOfWork } from './fake-unit-of-work';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 import { makeFakeCheckout } from './make-fake-checkout';

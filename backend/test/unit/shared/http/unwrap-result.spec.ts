@@ -1,7 +1,7 @@
-import { AppErrors } from '@/shared/app-errors';
+import { AppErrors } from '@/shared/errors/app-errors';
 import { AppErrorException } from '@/shared/http/app-error.exception';
 import { unwrapResult } from '@/shared/http/unwrap-result';
-import { err, ok } from '@/shared/result';
+import { err, ok } from '@/shared/utils/result';
 
 describe('unwrapResult', () => {
   it('returns the value of an ok result', () => {

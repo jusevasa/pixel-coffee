@@ -8,8 +8,8 @@ import request from 'supertest';
 import { configureApp } from '@/bootstrap';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { loadConfig } from '@/config/load-config';
-import { CLOCK, Clock } from '@/shared/clock.port';
-import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator.port';
+import { Clock } from '@/shared/ports/clock.port';
+import { IdGenerator } from '@/shared/ports/id-generator.port';
 
 class CustomerDto {
   @IsEmail()
@@ -103,12 +103,12 @@ describe('bootstrap', () => {
     const fixed = { now: () => new Date('2026-01-01T00:00:00Z') };
     app = (await createTestApp({
       config: { port: 4321 },
-      providers: [{ provide: CLOCK, useValue: fixed }],
+      providers: [{ provide: Clock, useValue: fixed }],
     })) as NestExpressApplication;
     expect(app.get<AppConfig>(APP_CONFIG).port).toBe(4321);
     expect(app.get<AppConfig>(APP_CONFIG).db.name).toBe('pixel_coffee_test');
-    expect(app.get<Clock>(CLOCK)).toBe(fixed);
-    expect(app.get<IdGenerator>(ID_GENERATOR).uuid()).toMatch(/^[0-9a-f-]{36}$/);
+    expect(app.get(Clock)).toBe(fixed);
+    expect(app.get(IdGenerator).uuid()).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('overrides a provider declared by a non-shared module', async () => {
@@ -124,9 +124,9 @@ describe('bootstrap', () => {
 
   it('createApp overrides apply to providers of any module', async () => {
     app = (await createTestApp({
-      providers: [{ provide: ID_GENERATOR, useValue: { uuid: () => 'fixed' } }],
+      providers: [{ provide: IdGenerator, useValue: { uuid: () => 'fixed' } }],
     })) as NestExpressApplication;
-    expect(app.get<IdGenerator>(ID_GENERATOR).uuid()).toBe('fixed');
+    expect(app.get(IdGenerator).uuid()).toBe('fixed');
   });
 
   it('logs and secures parse failures and oversized bodies', async () => {

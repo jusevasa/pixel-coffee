@@ -1,7 +1,7 @@
-import { CITIES } from '@/modules/checkout/domain/cities.constants';
-import { City } from '@/modules/checkout/domain/city.types';
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { CITIES } from '@/shared/constants/cities.constants';
+import { City } from '@/shared/interfaces/city.interface';
+import { Result } from '@/shared/types/result.types';
+import { err, ok } from '@/shared/utils/result';
 
 export function parseCity(raw: string): Result<City, string> {
   const city = CITIES.find((c) => c.code === raw);

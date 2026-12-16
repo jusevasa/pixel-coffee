@@ -5,8 +5,8 @@ import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 export function describeUnitOfWorkContract(name: string, makeCheckout: MakeCheckout): void {
   describe(`${name} contract`, () => {

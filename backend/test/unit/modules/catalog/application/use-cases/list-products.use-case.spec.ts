@@ -2,7 +2,7 @@ import { buildProduct } from '@test/support/product.factory';
 import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ListProductsUseCase } from '@/modules/catalog/application/use-cases/list-products.use-case';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 function fakeRepository(
   records: ProductRecord[],

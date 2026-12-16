@@ -1,9 +1,9 @@
 import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { TransactionOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction.orm-entity';
 import { TransactionItemOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/transaction-item.orm-entity';
+import { TransactionStatus } from '@/shared/types/transaction-status.types';
 
 export function toTransactionRecord(row: TransactionOrmEntity): TransactionRecord {
   return {

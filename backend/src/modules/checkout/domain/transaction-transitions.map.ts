@@ -1,4 +1,4 @@
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
+import { TransactionStatus } from '@/shared/types/transaction-status.types';
 
 export const TRANSITION_SOURCES: Readonly<Record<TransactionStatus, readonly TransactionStatus[]>> =
   {

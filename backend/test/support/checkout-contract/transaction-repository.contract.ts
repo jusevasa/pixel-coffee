@@ -7,7 +7,7 @@ import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 export function describeTransactionRepositoryContract(
   name: string,

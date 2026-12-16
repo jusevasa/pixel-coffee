@@ -1,5 +1,5 @@
-import type { AppError, ConflictReason } from '@/shared/app-error.types';
-import type { StockShortage } from '@/shared/stock-shortage.types';
+import type { StockShortage } from '@/shared/interfaces/stock-shortage.interface';
+import type { AppError, ConflictReason } from '@/shared/types/app-error.types';
 
 export const AppErrors = {
   validation(fields: Record<string, string>): AppError {

@@ -1,4 +1,4 @@
-import type { StockShortage } from '@/shared/stock-shortage.types';
+import type { StockShortage } from '@/shared/interfaces/stock-shortage.interface';
 
 export interface ErrorBody {
   error: {

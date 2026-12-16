@@ -5,9 +5,9 @@ import {
   PaymentGatewayRegistry,
 } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { PaymentClientConfig } from '@/modules/payments/domain/payment-client-config';
-import { AppError } from '@/shared/app-error.types';
-import { map } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { map } from '@/shared/utils/result';
 
 @Injectable()
 export class GetPaymentConfigUseCase implements GetPaymentConfigPort {

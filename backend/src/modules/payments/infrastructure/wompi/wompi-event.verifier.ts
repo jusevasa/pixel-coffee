@@ -9,10 +9,10 @@ import {
   eventChecksum,
   resolveEventValues,
 } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { err, ok } from '@/shared/utils/result';
 
 const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
 const TRANSACTION_UPDATED = 'transaction.updated';

@@ -4,13 +4,13 @@ import { FinalizeContext } from '@/modules/checkout/application/use-cases/finali
 import { assignCopies } from '@/modules/checkout/domain/copies';
 import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
 import { sourcesFor } from '@/modules/checkout/domain/transaction-transitions.map';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { TransactionStatus } from '@/shared/types/transaction-status.types';
+import { err, ok } from '@/shared/utils/result';
 
 const OUT_OF_STOCK_AFTER_PAYMENT = 'OUT_OF_STOCK_AFTER_PAYMENT';
 

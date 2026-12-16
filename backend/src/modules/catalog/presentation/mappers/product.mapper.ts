@@ -4,7 +4,7 @@ import { ProductRecord } from '@/modules/catalog/domain/product';
 import { ProductFilters } from '@/modules/catalog/domain/product-filters';
 import { ListProductsQueryDto } from '@/modules/catalog/presentation/dto/list-products.query.dto';
 import { ProductResponseDto } from '@/modules/catalog/presentation/dto/product.response.dto';
-import { joinUrl } from '@/shared/url';
+import { joinUrl } from '@/shared/utils/url';
 
 @Injectable()
 export class ProductMapper {

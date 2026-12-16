@@ -1,7 +1,7 @@
 import { MAX_ITEMS, MAX_QUANTITY } from '@/modules/checkout/domain/checkout.constants';
 import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { Result } from '@/shared/types/result.types';
+import { err, ok } from '@/shared/utils/result';
 
 export function parseQuantity(raw: number): Result<number, string> {
   if (!Number.isInteger(raw) || raw < 1 || raw > MAX_QUANTITY) {

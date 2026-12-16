@@ -1,5 +1,5 @@
 import { ReconcileSummary } from '@/modules/checkout/application/ports/in/reconcile-summary';
-import { UseCase } from '@/shared/use-case';
+import { UseCase } from '@/shared/ports/use-case.port';
 
 export interface ReconcilePendingPort extends UseCase<Date, ReconcileSummary> {}
 

@@ -1,4 +1,4 @@
-import type { AppError } from '@/shared/app-error.types';
+import type { AppError } from '@/shared/types/app-error.types';
 
 export const APP_ERROR_HTTP: Readonly<Record<AppError['kind'], { status: number; code: string }>> =
   {

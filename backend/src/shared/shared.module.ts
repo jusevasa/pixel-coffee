@@ -1,9 +1,9 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
-import { CLOCK } from '@/shared/clock.port';
-import { cryptoIdGenerator } from '@/shared/crypto-id-generator';
-import { ID_GENERATOR } from '@/shared/id-generator.port';
-import { systemClock } from '@/shared/system-clock';
+import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
+import { systemClock } from '@/shared/adapters/system-clock';
+import { Clock } from '@/shared/ports/clock.port';
+import { IdGenerator } from '@/shared/ports/id-generator.port';
 
 @Global()
 @Module({})
@@ -13,10 +13,10 @@ export class SharedModule {
       module: SharedModule,
       providers: [
         { provide: APP_CONFIG, useValue: config },
-        { provide: CLOCK, useValue: systemClock },
-        { provide: ID_GENERATOR, useValue: cryptoIdGenerator },
+        { provide: Clock, useValue: systemClock },
+        { provide: IdGenerator, useValue: cryptoIdGenerator },
       ],
-      exports: [APP_CONFIG, CLOCK, ID_GENERATOR],
+      exports: [APP_CONFIG, Clock, IdGenerator],
     };
   }
 }

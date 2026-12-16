@@ -1,6 +1,6 @@
-import type { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import type { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import type { AppError } from '@/shared/types/app-error.types';
+import type { Result } from '@/shared/types/result.types';
 
 export function ok<T>(value: T): Result<T, never> {
   return { ok: true, value };
