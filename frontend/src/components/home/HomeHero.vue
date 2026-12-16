@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
 import { HERO_WORK_CLASSES } from '@/components/home/hero-work-classes.constants';
 import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
@@ -12,7 +11,6 @@ const emit = defineEmits<{ browse: [] }>();
 const shelf = computed(() =>
   props.works.map((work, index) => ({
     work,
-    to: `/obras/${work.slug}`,
     classes: HERO_WORK_CLASSES[index] ?? '',
   })),
 );
@@ -29,7 +27,7 @@ const shelf = computed(() =>
         @click="emit('browse')"
       >Ver colección</Button>
       <div class="mt-4 flex min-h-15 justify-center gap-2.5 md:min-h-18 md:gap-3.5 lg:mt-6 lg:min-h-32 lg:gap-5">
-        <RouterLink v-for="item in shelf" :key="item.work.id" :to="item.to" :class="item.classes">
+        <div v-for="item in shelf" :key="item.work.id" data-testid="hero-work" :class="item.classes">
           <img
             :src="item.work.imageUrl"
             :alt="item.work.name"
@@ -37,7 +35,7 @@ const shelf = computed(() =>
             height="512"
             class="pixelated block size-full"
           >
-        </RouterLink>
+        </div>
       </div>
     </div>
     <div class="mt-2 h-2.5 w-full border-t-4 border-shelf-edge bg-shelf" />
