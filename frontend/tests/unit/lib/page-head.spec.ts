@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { EMPTY_HOME_QUERY } from '@/domain/search/home-query';
 import { collectionHead, privateHead, productHead } from '@/domain/seo/page-heads';
+import { setI18nLocale } from '@/i18n';
 import { applyPageHead, usePageHead } from '@/lib/page-head';
 
 const ORIGIN = 'https://pixel.example';
@@ -26,6 +27,14 @@ afterEach(() => {
 });
 
 describe('applyPageHead', () => {
+  it('sets og:locale from the current language', () => {
+    applyPageHead(document, privateHead('Pago'), ORIGIN);
+    expect(meta('property="og:locale"')).toBe('es_CO');
+    setI18nLocale('en');
+    applyPageHead(document, privateHead('Pay'), ORIGIN);
+    expect(meta('property="og:locale"')).toBe('en_US');
+  });
+
   it('writes title, description, social tags, canonical and structured data', () => {
     applyPageHead(document, productHead(aProduct({ slug: 'tinto' }), ORIGIN), ORIGIN);
     expect(document.title).toBe('Aurora — Lámina en pixel art | Pixel Coffee');

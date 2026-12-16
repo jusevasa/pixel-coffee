@@ -1,5 +1,7 @@
 import { watchEffect } from 'vue';
 import type { PageHead } from '@/domain/seo/page-head.types';
+import { currentLocale } from '@/i18n';
+import { OG_LOCALE } from '@/i18n/locale.constants';
 
 type MetaKey = 'name' | 'property';
 
@@ -55,6 +57,7 @@ export function applyPageHead(doc: Document, head: PageHead, origin: string): vo
   setMeta(doc, 'name', 'robots', head.indexable ? null : 'noindex');
   setMeta(doc, 'property', 'og:title', head.title);
   setMeta(doc, 'property', 'og:description', head.description);
+  setMeta(doc, 'property', 'og:locale', OG_LOCALE[currentLocale()]);
   setMeta(doc, 'property', 'og:type', head.type);
   setMeta(doc, 'property', 'og:url', url);
   setMeta(doc, 'property', 'og:image', head.image);

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import BusyButton from '@/components/checkout/BusyButton.vue';
@@ -28,6 +29,7 @@ import type { PayStep } from '@/store/types/pay-step';
 
 type StepState = 'open' | 'done' | 'locked';
 
+const { t } = useI18n();
 const store = useAppStore();
 const router = useRouter();
 const actionBar = ACTION_BAR_CLASS;
@@ -38,7 +40,7 @@ const showPanel = ref(false);
 const leaving = ref(false);
 const summaryId = useId();
 
-usePageHead(() => privateHead('Pago'));
+usePageHead(() => privateHead(t('seo.pay')));
 
 const unanswered = computed(
   () => store.state.payment.payAttempted && store.state.payment.busy !== 'paying',

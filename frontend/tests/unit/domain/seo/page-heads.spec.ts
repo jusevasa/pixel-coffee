@@ -1,5 +1,5 @@
 import { aProduct } from '@tests/support/factories/product.factory';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { EMPTY_HOME_QUERY } from '@/domain/search/home-query';
 import {
   collectionHead,
@@ -8,9 +8,16 @@ import {
   privateHead,
   productHead,
 } from '@/domain/seo/page-heads';
-import { DEFAULT_DESCRIPTION, HOME_TITLE } from '@/domain/seo/seo.constants';
+import { setI18nLocale } from '@/i18n';
 
 const ORIGIN = 'https://pixel.example';
+const HOME_TITLE = 'Pixel Coffee — Láminas de café en pixel art';
+const DEFAULT_DESCRIPTION =
+  'Láminas de café en pixel art, impresas en 30×30 cm y en ediciones numeradas. Envío a toda Colombia y pago seguro con tarjeta.';
+
+afterEach(() => {
+  setI18nLocale('es');
+});
 
 describe('collectionHead', () => {
   it('indexes the plain collection with its canonical root', () => {
@@ -113,5 +120,44 @@ describe('private and fallback heads', () => {
       title: 'Cargando obra… | Pixel Coffee',
       indexable: false,
     });
+  });
+});
+
+describe('page heads in English', () => {
+  it('titles and describes the collection in English', () => {
+    setI18nLocale('en');
+    const head = collectionHead(EMPTY_HOME_QUERY);
+    expect(head.title).toBe('Pixel Coffee — Coffee prints in pixel art');
+    expect(head.description).toBe(
+      'Coffee prints in pixel art, printed at 30×30 cm in numbered editions. Shipping across Colombia and secure card payment.',
+    );
+  });
+
+  it('keeps the backend description and the work name, with an English title suffix', () => {
+    setI18nLocale('en');
+    const head = productHead(
+      aProduct({ name: 'Aurora', description: 'Texto del backend' }),
+      ORIGIN,
+    );
+    expect(head.title).toBe('Aurora — Pixel art print | Pixel Coffee');
+    expect(head.description).toBe('Texto del backend');
+    expect(head.jsonLd?.description).toBe('Texto del backend');
+    expect(head.jsonLd?.name).toBe('Aurora');
+  });
+
+  it('falls back to the English default description when the backend sends none', () => {
+    setI18nLocale('en');
+    expect(productHead(aProduct({ description: '' }), ORIGIN).description).toBe(
+      'Coffee prints in pixel art, printed at 30×30 cm in numbered editions. Shipping across Colombia and secure card payment.',
+    );
+  });
+
+  it('titles the hidden pages in English', () => {
+    setI18nLocale('en');
+    expect(notFoundHead().title).toBe('Page not found | Pixel Coffee');
+    expect(loadingHead().title).toBe('Loading work… | Pixel Coffee');
+    expect(collectionHead({ ...EMPTY_HOME_QUERY, q: 'tinto' }).title).toBe(
+      'Results for “tinto” | Pixel Coffee',
+    );
   });
 });
