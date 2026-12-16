@@ -1,4 +1,4 @@
-import { CARD_LENGTH } from '@/domain/card/card.constants';
+import { CARD_GROUPS, cardLength } from '@/domain/card/card.constants';
 import type { CardBrand } from '@/domain/card/card.types';
 
 export function normalizeCardNumber(raw: string): string {
@@ -27,16 +27,21 @@ function isMastercardPrefix(digits: string): boolean {
 }
 
 export function detectBrand(digits: string): CardBrand | null {
+  if (digits.startsWith('34') || digits.startsWith('37')) return 'AMEX';
   if (digits.startsWith('4')) return 'VISA';
   if (isMastercardPrefix(digits)) return 'MASTERCARD';
   return null;
 }
 
 export function formatCardNumber(raw: string): string {
-  const digits = normalizeCardNumber(raw).slice(0, CARD_LENGTH);
+  const brand = detectBrand(normalizeCardNumber(raw));
+  const digits = normalizeCardNumber(raw).slice(0, cardLength(brand));
   const groups: string[] = [];
-  for (let start = 0; start < digits.length; start += 4) {
-    groups.push(digits.slice(start, start + 4));
+  let start = 0;
+  for (const size of CARD_GROUPS[brand ?? 'VISA']) {
+    if (start >= digits.length) break;
+    groups.push(digits.slice(start, start + size));
+    start += size;
   }
   return groups.join(' ');
 }

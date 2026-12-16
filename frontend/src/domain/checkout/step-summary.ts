@@ -1,10 +1,6 @@
+import { BRAND_NAMES } from '@/domain/card/brand-names';
 import type { CardBrand } from '@/domain/card/card.types';
 import { installmentsLabel } from '@/domain/card/installments-label';
-
-const BRAND_LABEL: Readonly<Record<CardBrand, string>> = {
-  VISA: 'VISA',
-  MASTERCARD: 'Mastercard',
-};
 
 const PART_SEPARATOR = ', ';
 
@@ -23,5 +19,5 @@ export function cardSummary(meta: {
   last4: string;
   installments: number;
 }): string {
-  return `${BRAND_LABEL[meta.brand]} •••• ${meta.last4} · ${installmentsLabel(meta.installments)}`;
+  return `${BRAND_NAMES[meta.brand]} •••• ${meta.last4} · ${installmentsLabel(meta.installments)}`;
 }

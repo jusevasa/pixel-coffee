@@ -29,9 +29,21 @@ it.each([
   ['22', null],
   ['5', null],
   ['56', null],
-  ['34', null],
+  ['36', null],
   ['', null],
 ])('detectBrand(%s)', (n, brand) => expect(detectBrand(n)).toBe(brand));
 
 it('formatCardNumber groups by four and caps at 16 digits', () =>
   expect(formatCardNumber('42424242424242429999')).toBe('4242 4242 4242 4242'));
+
+it('detectBrand recognizes American Express by 34 or 37', () => {
+  expect(detectBrand('34')).toBe('AMEX');
+  expect(detectBrand('3714')).toBe('AMEX');
+  expect(detectBrand('36')).toBeNull();
+});
+
+it('formatCardNumber groups American Express 4-6-5 and caps at 15 digits', () => {
+  expect(formatCardNumber('378282246310005')).toBe('3782 822463 10005');
+  expect(formatCardNumber('3782822463100059')).toBe('3782 822463 10005');
+  expect(formatCardNumber('4242424242424242')).toBe('4242 4242 4242 4242');
+});

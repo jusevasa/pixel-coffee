@@ -24,5 +24,8 @@ describe('cardSummary', () => {
     expect(cardSummary({ brand: 'MASTERCARD', last4: '4444', installments: 3 })).toBe(
       'Mastercard •••• 4444 · 3 cuotas',
     );
+    expect(cardSummary({ brand: 'AMEX', last4: '0005', installments: 1 })).toBe(
+      'American Express •••• 0005 · 1 cuota',
+    );
   });
 });

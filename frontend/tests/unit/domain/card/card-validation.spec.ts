@@ -18,7 +18,7 @@ it('validateCard reports each field in Spanish', () => {
   expect(
     validateCard(
       {
-        number: '3782 822463 10005',
+        number: '6011 1111 1111 1117',
         holder: 'Laura Gómez',
         expiry: '12/29',
         cvc: '123',
@@ -26,7 +26,7 @@ it('validateCard reports each field in Spanish', () => {
       },
       now,
     ).number,
-  ).toBe('Solo aceptamos VISA y Mastercard');
+  ).toBe('Solo aceptamos Visa, Mastercard y American Express');
   expect(
     validateCard(
       {
@@ -60,4 +60,23 @@ it('validateCard rejects a short number of a known brand', () => {
     now,
   );
   expect(errors.number).toBe('Número de tarjeta inválido');
+});
+
+it('validateCard accepts American Express with 15 digits and a 4-digit cvc', () => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  const amex = {
+    number: '3782 822463 10005',
+    holder: 'Laura Gómez',
+    expiry: '12/29',
+    cvc: '1234',
+    installments: 1,
+  };
+  expect(validateCard(amex, now)).toEqual({});
+  expect(validateCard({ ...amex, cvc: '123' }, now).cvc).toBe('El CVC tiene 4 dígitos');
+  expect(validateCard({ ...amex, number: '3782 8224 6310 0050' }, now).number).toBe(
+    'Número de tarjeta inválido',
+  );
+  expect(validateCard({ ...amex, number: '4242 4242 4242 4242', cvc: '1234' }, now).cvc).toBe(
+    'El CVC tiene 3 dígitos',
+  );
 });

@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { BRAND_NAMES } from '@/domain/card/brand-names';
+import { cvcLength } from '@/domain/card/card.constants';
 import type { CardField } from '@/domain/card/card.types';
 import { formatExpiry } from '@/domain/card/card-expiry';
 import { formatCardNumber } from '@/domain/card/card-number';
@@ -23,6 +25,7 @@ const ids = {
   cvc: useId(),
   installments: useId(),
 };
+const hintId = useId();
 
 const card = computed(() => store.state.checkout.card);
 const brand = computed(() => store.getters['checkout/card/brand']);
@@ -33,13 +36,16 @@ const ready = computed(
 const meta = computed(() => store.state.checkout.cardMeta);
 const readyLabel = computed(() => {
   if (!meta.value) return 'Tarjeta lista';
-  const name = meta.value.brand === 'VISA' ? 'VISA' : 'Mastercard';
-  return `Tarjeta ${name} •••• ${meta.value.last4} lista`;
+  return `Tarjeta ${BRAND_NAMES[meta.value.brand]} •••• ${meta.value.last4} lista`;
 });
 const brandLabel = computed(() => {
-  if (brand.value === 'VISA') return 'VISA';
-  return brand.value === 'MASTERCARD' ? 'Mastercard' : '';
+  if (brand.value === null) return '';
+  return brand.value === 'AMEX' ? 'AMEX' : BRAND_NAMES[brand.value];
 });
+const cvcMax = computed(() => cvcLength(brand.value));
+const numberDescribedBy = computed(() =>
+  [hintId, describedBy('number')].filter((id) => id !== undefined).join(' '),
+);
 const installmentOptions = Array.from({ length: 36 }, (_, index) => index + 1);
 
 function errorId(field: CardField): string {
@@ -67,6 +73,8 @@ async function onNumber(event: Event) {
   const formatted = formatCardNumber(input.value);
   input.value = formatted;
   await update({ number: formatted });
+  if (card.value.cvc.length > cvcMax.value)
+    await update({ cvc: card.value.cvc.slice(0, cvcMax.value) });
 }
 
 async function onExpiry(event: Event) {
@@ -78,7 +86,7 @@ async function onExpiry(event: Event) {
 
 async function onCvc(event: Event) {
   const input = event.target as HTMLInputElement;
-  const digits = input.value.replace(/\D/g, '').slice(0, 3);
+  const digits = input.value.replace(/\D/g, '').slice(0, cvcMax.value);
   input.value = digits;
   await update({ cvc: digits });
 }
@@ -126,7 +134,7 @@ function useAnother() {
           :class="[fieldClass, 'pr-24']"
           :value="card.number"
           :aria-invalid="invalid('number')"
-          :aria-describedby="describedBy('number')"
+          :aria-describedby="numberDescribedBy"
           @input="onNumber"
           @blur="touch('number')"
         >
@@ -136,6 +144,7 @@ function useAnother() {
           class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-pixel text-[10px] text-primary"
         >{{ brandLabel }}</span>
       </div>
+      <p :id="hintId" class="text-xs text-coffee/70">Aceptamos Visa, Mastercard y American Express. No se aceptan tarjetas virtuales.</p>
       <p v-if="errors.number" :id="errorId('number')" :class="errorClass">{{ errors.number }}</p>
     </div>
     <div class="flex flex-col gap-1">
@@ -179,7 +188,7 @@ function useAnother() {
           type="text"
           inputmode="numeric"
           autocomplete="cc-csc"
-          maxlength="3"
+          :maxlength="cvcMax"
           :class="fieldClass"
           :value="card.cvc"
           :aria-invalid="invalid('cvc')"

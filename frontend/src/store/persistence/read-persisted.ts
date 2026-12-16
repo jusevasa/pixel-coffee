@@ -7,7 +7,7 @@ import type { PersistedState, RestoredState } from '@/store/types/persisted-stat
 const VERSION = 2;
 const STEPS = ['delivery', 'card', 'review'];
 const STATUSES = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'];
-const BRANDS = ['VISA', 'MASTERCARD'];
+const BRANDS = ['VISA', 'MASTERCARD', 'AMEX'];
 const DELIVERY_TEXT_FIELDS = [
   'fullName',
   'email',
