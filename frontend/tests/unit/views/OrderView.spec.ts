@@ -44,6 +44,8 @@ describe('OrderView', () => {
     expect(summary.text()).toContain('Tu pedido');
     expect(summary.text()).toContain('copias #24 y #25');
     expect(summary.text()).toContain('Total');
+    expect(wrapper.get('main').classes()).toContain('pb-8');
+    expect(wrapper.get('main').classes()).not.toContain('pb-40');
   });
 
   it('loads the order once and does not poll a final status', async () => {

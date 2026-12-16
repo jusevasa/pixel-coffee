@@ -62,6 +62,10 @@ test('buys two works with an approved card and never stores card data', async ({
   await expect(items.filter({ hasText: new RegExp(`^${escaped(second.name)} · `) })).toHaveText(
     new RegExp(`^${escaped(second.name)} · copia #\\d+$`),
   );
+  await expect(page.getByTestId('pixel-check')).toBeVisible();
+  await expect(page.getByText('Entrega estimada')).toBeVisible();
+  await expect(page.getByText('De 2 a 3 días hábiles')).toBeVisible();
+  await expect(page.getByTestId('order-summary')).toContainText('Tu pedido');
   expectNoCardData(await readStorage(page));
   await page.getByRole('button', { name: 'Volver a la tienda' }).click();
   await expect(page).toHaveURL(/\/$/);

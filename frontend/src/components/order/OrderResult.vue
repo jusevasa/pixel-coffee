@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
 import PixelCheck from '@/components/order/PixelCheck.vue';
 import { Button } from '@/components/ui/button';
+import { BRAND_NAMES } from '@/domain/card/brand-names';
 import { orderNotice, workLine } from '@/domain/order/copies';
 import { declinedStatusOf } from '@/domain/order/declined-status';
 import { deliveryEstimate } from '@/domain/order/delivery-estimate';
@@ -73,7 +74,7 @@ const estimate = computed(() => {
 
 const cardLine = computed(() => {
   const card = transaction.value?.card;
-  return card ? `${card.brand} •••• ${card.last4}` : '';
+  return card ? `${BRAND_NAMES[card.brand]} •••• ${card.last4}` : '';
 });
 
 const declinedStatus = computed(() => declinedStatusOf(status.value));

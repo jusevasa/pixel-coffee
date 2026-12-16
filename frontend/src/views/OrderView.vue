@@ -49,7 +49,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 pt-4 pb-40 md:pb-8" :class="pageWidth">
+  <main class="flex flex-col gap-4 pt-4 pb-8" :class="pageWidth">
     <div class="grid gap-4 md:grid-cols-3 md:items-start md:gap-8">
       <div class="md:col-span-2">
         <OrderResult :order-id="id" />

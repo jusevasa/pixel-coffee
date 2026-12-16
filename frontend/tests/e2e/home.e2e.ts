@@ -63,6 +63,7 @@ test('shows the last-copies strip only for works with 1 to 3 copies', async ({ p
   const low = works.filter((work) => work.stock >= 1 && work.stock <= LOW_STOCK);
   await page.goto('/');
   await expect(page.getByTestId('home-hero')).toBeVisible();
+  await expect(page.getByTestId('home-hero').getByRole('link')).toHaveCount(0);
   await expect(gridCards(page)).toHaveCount(works.length);
   const strip = page.getByTestId('last-copies');
   if (low.length === 0) {

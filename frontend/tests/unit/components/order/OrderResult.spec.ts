@@ -177,6 +177,15 @@ describe('OrderResult renders each status', () => {
     expect(wrapper.text()).toContain('Volver a la tienda');
   });
 
+  it('DECLINED names the card brand the way people read it', async () => {
+    const { wrapper } = await render({
+      status: 'DECLINED',
+      card: { brand: 'AMEX', last4: '0005', installments: 1 },
+    });
+    expect(wrapper.text()).toContain('American Express •••• 0005');
+    expect(wrapper.text()).not.toContain('AMEX');
+  });
+
   it('DECLINED shows the bank message, the receipt and both buttons', async () => {
     const { wrapper } = await render({
       status: 'DECLINED',
