@@ -1,7 +1,7 @@
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
-import { ChargeRequest } from '@/modules/payments/domain/charge-request';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { AcceptanceTokens } from '@/modules/payments/domain/interfaces/acceptance-tokens.interface';
+import { ChargeRequest } from '@/modules/payments/domain/interfaces/charge-request.interface';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';

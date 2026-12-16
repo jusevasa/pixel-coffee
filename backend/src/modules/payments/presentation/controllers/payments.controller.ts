@@ -1,16 +1,10 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import {
-  GET_ACCEPTANCE_TOKENS_PORT,
-  GetAcceptanceTokensPort,
-} from '@/modules/payments/application/ports/in/get-acceptance-tokens.port';
-import {
-  GET_PAYMENT_CONFIG_PORT,
-  GetPaymentConfigPort,
-} from '@/modules/payments/application/ports/in/get-payment-config.port';
-import { AcceptanceTokensResponseDto } from '@/modules/payments/presentation/dto/acceptance-tokens.response.dto';
-import { PaymentConfigResponseDto } from '@/modules/payments/presentation/dto/payment-config.response.dto';
+import { GetAcceptanceTokensPort } from '@/modules/payments/application/ports/in/get-acceptance-tokens.port';
+import { GetPaymentConfigPort } from '@/modules/payments/application/ports/in/get-payment-config.port';
+import { AcceptanceTokensResponseDto } from '@/modules/payments/presentation/dtos/acceptance-tokens.response.dto';
+import { PaymentConfigResponseDto } from '@/modules/payments/presentation/dtos/payment-config.response.dto';
 import { ApiErrorResponse } from '@/shared/http/api-error.dto';
 import { unwrapResult } from '@/shared/http/unwrap-result';
 
@@ -22,9 +16,8 @@ const PAYMENT_CONFIG_LIMIT_PER_MINUTE = 20;
 @Controller('payments')
 export class PaymentsController {
   constructor(
-    @Inject(GET_ACCEPTANCE_TOKENS_PORT)
     private readonly getAcceptanceTokens: GetAcceptanceTokensPort,
-    @Inject(GET_PAYMENT_CONFIG_PORT) private readonly getPaymentConfig: GetPaymentConfigPort,
+    private readonly getPaymentConfig: GetPaymentConfigPort,
   ) {}
 
   @Get('acceptance-tokens')

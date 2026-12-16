@@ -13,17 +13,28 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err } from '@/shared/utils/result';
 
 const APPROVED: Outcome = {
   kind: 'gateway',
-  result: { id: 'wompi-late', reference: 'PXL-1', status: 'APPROVED', statusMessage: 'Aprobada' },
+  result: {
+    id: 'wompi-late',
+    reference: 'PXL-1',
+    status: GatewayStatus.Approved,
+    statusMessage: 'Aprobada',
+  },
 };
 
 const DECLINED: Outcome = {
   kind: 'gateway',
-  result: { id: 'wompi-late', reference: 'PXL-1', status: 'DECLINED', statusMessage: 'Rechazada' },
+  result: {
+    id: 'wompi-late',
+    reference: 'PXL-1',
+    status: GatewayStatus.Declined,
+    statusMessage: 'Rechazada',
+  },
 };
 
 interface TransactionRow {

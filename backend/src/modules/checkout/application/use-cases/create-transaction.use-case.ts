@@ -46,10 +46,7 @@ import { TransactionDetails } from '@/modules/checkout/domain/records/transactio
 import { formatReference, referenceSuffix } from '@/modules/checkout/domain/reference';
 import { findShortages } from '@/modules/checkout/domain/stock-shortages';
 import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import {
-  PAYMENT_GATEWAY_REGISTRY,
-  PaymentGatewayRegistry,
-} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { City } from '@/shared/interfaces/city.interface';
 import { Clock } from '@/shared/ports/clock.port';
@@ -81,7 +78,7 @@ interface Placed {
 export class CreateTransactionUseCase implements CreateTransactionPort {
   constructor(
     private readonly products: ProductReader,
-    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
+    private readonly registry: PaymentGatewayRegistry,
     @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,

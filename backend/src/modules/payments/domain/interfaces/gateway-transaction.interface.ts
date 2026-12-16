@@ -1,4 +1,4 @@
-import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 
 export interface GatewayTransaction {
   id: string;

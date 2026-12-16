@@ -2,7 +2,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { createTestApp } from '@test/support/test-app';
 import request from 'supertest';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -21,7 +21,7 @@ const client = {
 
 async function appWith(gateway: FakePaymentGateway): Promise<NestExpressApplication> {
   return (await createTestApp({
-    providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+    providers: [{ provide: PaymentGateway, useValue: gateway }],
   })) as NestExpressApplication;
 }
 

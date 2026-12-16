@@ -1,11 +1,13 @@
 import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { GATEWAY_TO_TRANSACTION_STATUS } from '@/modules/checkout/application/maps/gateway-status-to-transaction-status.map';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeContext } from '@/modules/checkout/application/use-cases/finalize-context.types';
 import { assignCopies } from '@/modules/checkout/domain/copies';
 import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
 import { sourcesFor } from '@/modules/checkout/domain/transaction-transitions.map';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
@@ -101,7 +103,7 @@ async function applyGateway(
   result: GatewayTransaction,
 ): Promise<Result<void, AppError>> {
   const { repos, current, now } = ctx;
-  if (result.status === 'PENDING') {
+  if (result.status === GatewayStatus.Pending) {
     await repos.transactions.update(
       current.id,
       ['PENDING'],
@@ -110,14 +112,15 @@ async function applyGateway(
     );
     return ok(undefined);
   }
+  const status = GATEWAY_TO_TRANSACTION_STATUS[result.status];
   const patch: TransactionPatch = {
-    status: result.status,
+    status,
     statusMessage: result.statusMessage,
     gatewayTransactionId: result.id,
     finalizedAt: now,
   };
-  if (result.status === 'APPROVED') return approve(ctx, patch);
-  return cancel(ctx, result.status, patch);
+  if (result.status === GatewayStatus.Approved) return approve(ctx, patch);
+  return cancel(ctx, status, patch);
 }
 
 export const FINALIZE_OUTCOME_HANDLERS: {

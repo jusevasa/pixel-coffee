@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { AppConfig } from '@/config/app-config';
-import { ChargeRequest } from '@/modules/payments/domain/charge-request';
-import { WompiPaymentGateway } from '@/modules/payments/infrastructure/wompi/wompi-payment.gateway';
-import { signIntegrity } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
+import { ChargeRequest } from '@/modules/payments/domain/interfaces/charge-request.interface';
+import { WompiPaymentGateway } from '@/modules/payments/infrastructure/gateways/wompi/wompi-payment.gateway';
+import { signIntegrity } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 
 const config: AppConfig['wompi'] = {
   apiUrl: 'https://wompi.test/v1',

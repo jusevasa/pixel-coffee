@@ -13,6 +13,7 @@ import { fingerprint } from '@/modules/checkout/application/services/request-fin
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -85,7 +86,7 @@ describe('CreateTransactionUseCase', () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
       reference: 'PC-000001-3F9A1C',
-      status: 'PENDING',
+      status: GatewayStatus.Pending,
       statusMessage: null,
     });
   });
@@ -104,7 +105,7 @@ describe('CreateTransactionUseCase', () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
       reference: 'PC-000001-3F9A1C',
-      status: 'APPROVED',
+      status: GatewayStatus.Approved,
       statusMessage: null,
     });
     const result = await run();
@@ -116,7 +117,7 @@ describe('CreateTransactionUseCase', () => {
     gateway.chargeResult = ok({
       id: 'wompi-1',
       reference: 'PC-000001-3F9A1C',
-      status: 'DECLINED',
+      status: GatewayStatus.Declined,
       statusMessage: 'x',
     });
     const result = await run();
@@ -310,7 +311,7 @@ describe('CreateTransactionUseCase', () => {
     active.chargeResult = ok({
       id: 'fake-a-1',
       reference: 'PC-000001-000001',
-      status: 'PENDING',
+      status: GatewayStatus.Pending,
       statusMessage: null,
     });
     build(FakeTransactionRepository, [active], 'fake-a');
@@ -401,7 +402,7 @@ describe('CreateTransactionUseCase', () => {
     gateway.chargeResult = ok({
       id: 'w',
       reference: 'PC-000001-3F9A1C',
-      status: 'PENDING',
+      status: GatewayStatus.Pending,
       statusMessage: null,
     });
     await insertOriginal();

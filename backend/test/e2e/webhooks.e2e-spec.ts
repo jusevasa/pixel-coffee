@@ -5,10 +5,11 @@ import { createTestApp } from '@test/support/test-app';
 import { ownerTestDataSource, resetTestDb } from '@test/support/test-db';
 import request from 'supertest';
 import { seedProducts } from '@/database/seed';
-import { PAYMENT_GATEWAY } from '@/modules/payments/application/ports/out/payment-gateway.port';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
-import { eventChecksum } from '@/modules/payments/infrastructure/wompi/wompi-signatures';
+import { PaymentGateway } from '@/modules/payments/application/ports/out/payment-gateway.port';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
+import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
+import { eventChecksum } from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -58,7 +59,7 @@ describe('wompi webhook', () => {
   const approvedLookup = (): GatewayTransaction => ({
     id: WOMPI_ID,
     reference,
-    status: 'APPROVED',
+    status: GatewayStatus.Approved,
     statusMessage: null,
   });
 
@@ -81,14 +82,14 @@ describe('wompi webhook', () => {
     await owner.destroy();
     gateway = new FakePaymentGateway();
     app = (await createTestApp({
-      providers: [{ provide: PAYMENT_GATEWAY, useValue: gateway }],
+      providers: [{ provide: PaymentGateway, useValue: gateway }],
     })) as NestExpressApplication;
     const product = await request(app.getHttpServer()).get('/api/v1/products/tinto-espacial');
     const productId = (product.body as { id: string }).id;
     gateway.chargeResult = ok({
       id: WOMPI_ID,
       reference: 'PC-000001-3F9A1C',
-      status: 'PENDING',
+      status: GatewayStatus.Pending,
       statusMessage: null,
     });
     const created = await request(app.getHttpServer())

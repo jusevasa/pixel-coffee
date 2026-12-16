@@ -2,19 +2,19 @@ import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
 import { PaymentEventVerifier } from '@/modules/payments/application/ports/out/payment-event-verifier.port';
-import { GatewayStatus } from '@/modules/payments/domain/gateway-status.types';
-import { PaymentEvent } from '@/modules/payments/domain/payment-event';
-import { WompiEventBody } from '@/modules/payments/infrastructure/wompi/wompi-event-body';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
+import { WompiEventBody } from '@/modules/payments/infrastructure/gateways/wompi/wompi-event-body';
 import {
   eventChecksum,
   resolveEventValues,
-} from '@/modules/payments/infrastructure/wompi/wompi-signatures';
+} from '@/modules/payments/infrastructure/gateways/wompi/wompi-signatures';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 import { err, ok } from '@/shared/utils/result';
 
-const KNOWN_STATUSES: readonly string[] = ['PENDING', 'APPROVED', 'DECLINED', 'VOIDED', 'ERROR'];
+const KNOWN_STATUSES: readonly string[] = Object.values(GatewayStatus);
 const TRANSACTION_UPDATED = 'transaction.updated';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

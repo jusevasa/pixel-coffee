@@ -12,10 +12,7 @@ import {
 } from '@/modules/checkout/application/ports/out/transaction-reader.port';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import {
-  PAYMENT_GATEWAY_REGISTRY,
-  PaymentGatewayRegistry,
-} from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
+import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 
 const MIN_AGE_IN_MS = 30_000;
 const BATCH_LIMIT = 50;
@@ -28,7 +25,7 @@ export class ReconcilePendingUseCase implements ReconcilePendingPort {
 
   constructor(
     @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
-    @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
+    private readonly registry: PaymentGatewayRegistry,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
   ) {}
 

@@ -6,6 +6,7 @@ import {
   applyOutcome,
   FINALIZE_OUTCOME_HANDLERS,
 } from '@/modules/checkout/application/use-cases/finalize-outcome-handlers.map';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
 
 const NOW = new Date('2026-12-13T10:20:00.000Z');
 
@@ -68,7 +69,12 @@ describe('applyOutcome routes each outcome kind to its handler', () => {
   it('gateway APPROVED assigns copies', async () => {
     const { result, details } = await seedAndApply({
       kind: 'gateway',
-      result: { id: 'wompi-1', reference: 'PXL-1', status: 'APPROVED', statusMessage: null },
+      result: {
+        id: 'wompi-1',
+        reference: 'PXL-1',
+        status: GatewayStatus.Approved,
+        statusMessage: null,
+      },
     });
 
     expect(result.ok).toBe(true);

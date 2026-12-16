@@ -9,7 +9,8 @@ import { buildNewDelivery, buildNewTransaction } from '@test/support/checkout.fa
 import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { ReconcilePendingUseCase } from '@/modules/checkout/application/use-cases/reconcile-pending.use-case';
-import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
+import { GatewayStatus } from '@/modules/payments/domain/enums/gateway-status.enum';
+import { GatewayTransaction } from '@/modules/payments/domain/interfaces/gateway-transaction.interface';
 import { AppErrors } from '@/shared/errors/app-errors';
 import { err, ok } from '@/shared/utils/result';
 
@@ -18,7 +19,7 @@ const REFERENCE = 'PC-000001-3F9A1C';
 const approved: GatewayTransaction = {
   id: 'wompi-1',
   reference: REFERENCE,
-  status: 'APPROVED',
+  status: GatewayStatus.Approved,
   statusMessage: null,
 };
 
@@ -100,7 +101,7 @@ describe('ReconcilePendingUseCase', () => {
   });
 
   it('reconcile expires a reservation the gateway still reports as pending', async () => {
-    gateway.lookups.set(REFERENCE, ok({ ...approved, status: 'PENDING' }));
+    gateway.lookups.set(REFERENCE, ok({ ...approved, status: GatewayStatus.Pending }));
     clock.advanceMinutes(16);
     const summary = await useCase.execute(clock.now());
     expect(summary.expired).toBe(1);
@@ -108,7 +109,7 @@ describe('ReconcilePendingUseCase', () => {
   });
 
   it('reconcile keeps a fresh pending transaction untouched', async () => {
-    gateway.lookups.set(REFERENCE, ok({ ...approved, status: 'PENDING' }));
+    gateway.lookups.set(REFERENCE, ok({ ...approved, status: GatewayStatus.Pending }));
     clock.advanceMinutes(5);
     const summary = await useCase.execute(clock.now());
     expect(summary).toEqual({ resolved: 0, expired: 0, skipped: 0 });

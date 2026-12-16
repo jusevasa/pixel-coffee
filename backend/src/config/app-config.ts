@@ -1,4 +1,4 @@
-import type { PaymentProvider } from '@/modules/payments/domain/payment-providers.constants';
+import type { PaymentProvider } from '@/modules/payments/domain/enums/payment-provider.enum';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';

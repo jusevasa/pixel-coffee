@@ -1,4 +1,4 @@
-import { PaymentEvent } from '@/modules/payments/domain/payment-event';
+import { PaymentEvent } from '@/modules/payments/domain/interfaces/payment-event.interface';
 import { UseCase } from '@/shared/ports/use-case.port';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
