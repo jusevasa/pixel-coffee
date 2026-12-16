@@ -490,6 +490,9 @@ CloudFront ─┬─ /api/*   → EC2 t4g.micro (Caddy con TLS en el 443 solo pa
 - **Sin SSH:** la EC2 no tiene el puerto 22 abierto. Un timer de systemd revisa cada 15 s el parámetro `/pixel-coffee/deploy/image`. Si cambió, crea el rol `pixel_app`, corre migraciones y seed, reemplaza el contenedor, comprueba `/api/v1/health` y deja el resultado en `/pixel-coffee/deploy/status` y `/deploy/log`. Es por pull porque el plan Free de AWS no permite SSM Run Command.
 - **CloudFront a EC2:** va cifrado. Un contenedor de Caddy termina TLS en el 443 con un certificado de Let's Encrypt para un subdominio gratuito de DuckDNS que apunta a la IP elástica, y reenvía a la API por la red interna de Docker conservando el `X-Forwarded-For` de CloudFront. El grupo de seguridad solo acepta el 443 desde la lista de prefijos de CloudFront; el 80 queda abierto porque Let's Encrypt valida y renueva por ahí, y Caddy solo responde el reto y redirige. La API sigue exigiendo la cabecera `X-Origin-Verify`. El subdominio vive en SSM (`/pixel-coffee/ORIGIN_DOMAIN`), no en el repositorio. Sin ese parámetro, el despliegue queda como recién creado: HTTP por el puerto 3000, solo desde CloudFront.
 
+- **Cabeceras del front:** `deploy/security-headers.sh` crea en CloudFront la política `pixel-coffee-front` y la asocia al front y a las obras. Envía `Content-Security-Policy` (scripts, estilos, imágenes y fuentes solo del propio sitio; conexiones solo al sitio y al origen de la pasarela, que sale de `ACQUIRER_API_URL` en SSM; sin marcos ni `object`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` y `Permissions-Policy`. `style-src` admite estilos en línea porque los componentes de interfaz los usan. `/api/*` conserva las cabeceras que pone la API con helmet.
+- **Rama `main`:** una regla del repositorio exige pull request y que pasen los checks `verify` y `backend-image`, y bloquea el force-push y el borrado. Nada llega al despliegue sin pasar por el CI.
+
 ### Despliegue automático
 
 Cada push a `main` corre el CI (`.github/workflows/ci.yml`). Si pasa, `.github/workflows/deploy.yml` construye la imagen ARM en un runner ARM de GitHub, la sube a ECR, publica la etiqueta en SSM, espera a que la EC2 reporte `ok`, sube el front y las obras a S3 e invalida CloudFront. GitHub entra a AWS por OIDC con el rol `pixel-coffee-github-deploy`, que solo acepta este repositorio en `main`; no hay llaves guardadas en GitHub.
@@ -514,5 +517,13 @@ ORIGIN_DOMAIN=mi-subdominio.duckdns.org bash deploy/origin-tls.sh
 ```
 
 Con `DUCKDNS_TOKEN=...` delante, el script también actualiza la IP en DuckDNS; el token no se guarda en ningún lado. El cambio es sin corte: abre el 80 y, de forma temporal, el 443; arranca Caddy redesplegando la misma imagen; espera a que `https://<subdominio>/api/v1/health` responda con certificado válido; cambia el origen de CloudFront a `https-only`; y al final cierra el 3000 y deja el 443 solo para CloudFront. Si algo falla antes del cambio de origen, CloudFront sigue por el 3000. Se puede repetir.
+
+Para las cabeceras de seguridad del front, con `Content-Security-Policy`:
+
+```bash
+bash deploy/security-headers.sh
+```
+
+Hay que repetirlo si cambia `ACQUIRER_API_URL`, porque la política nombra el origen de la pasarela.
 
 `infra.sh` se puede repetir sin duplicar recursos. La RDS tarda unos 10 minutos en crearse y CloudFront entre 5 y 15.
