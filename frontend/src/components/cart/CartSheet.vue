@@ -45,8 +45,8 @@ function remove(productId: string) {
 async function emptyCart() {
   const removed: CartItem[] = await store.dispatch('cart/empty');
   if (removed.length === 0) return;
-  toast('Vaciaste el carrito', {
-    action: { label: 'Deshacer', onClick: () => store.dispatch('cart/restore', removed) },
+  toast(t('ui.cart.cleared'), {
+    action: { label: t('ui.cart.undo'), onClick: () => store.dispatch('cart/restore', removed) },
   });
 }
 
@@ -95,7 +95,7 @@ watch(open, (value) => {
           class="h-auto p-0 text-xs text-destructive"
           @click="emptyCart"
         >
-          Vaciar carrito
+          {{ t('ui.cart.clear') }}
         </Button>
         <SheetDescription class="sr-only">{{ t('ui.cart.description') }}</SheetDescription>
       </SheetHeader>
