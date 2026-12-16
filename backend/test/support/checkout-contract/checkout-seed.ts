@@ -6,7 +6,7 @@ import {
 } from '@test/support/checkout.factory';
 import { UnitOfWork } from '@/modules/checkout/application/ports/out/unit-of-work.port';
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 export const NOW = new Date('2026-12-13T10:00:00.000Z');
 

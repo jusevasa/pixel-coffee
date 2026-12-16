@@ -10,8 +10,8 @@ import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-c
 import { HandlePaymentEventUseCase } from '@/modules/checkout/application/use-cases/handle-payment-event.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
 import { PaymentEvent } from '@/modules/payments/domain/payment-event';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 const REFERENCE = 'PC-000001-3F9A1C';
 

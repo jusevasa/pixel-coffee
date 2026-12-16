@@ -2,10 +2,10 @@ import {
   CheckoutRepositories,
   UnitOfWork,
 } from '@/modules/checkout/application/ports/out/unit-of-work.port';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { err } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { err } from '@/shared/utils/result';
 import { DuplicateIdempotencyKey } from './duplicate-idempotency-key.error';
 import { fakeCheckoutRepositories } from './fake-checkout-repositories';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';

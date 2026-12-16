@@ -1,7 +1,7 @@
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { AppError } from '@/shared/app-error.types';
-import { Result } from '@/shared/result.types';
-import { UseCase } from '@/shared/use-case';
+import { UseCase } from '@/shared/ports/use-case.port';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 export interface GetProductPort extends UseCase<string, Result<ProductRecord, AppError>> {}
 

@@ -10,8 +10,8 @@ import { buildProduct } from '@test/support/product.factory';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { GetTransactionUseCase } from '@/modules/checkout/application/use-cases/get-transaction.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 const REFERENCE = 'PC-000001-3F9A1C';
 

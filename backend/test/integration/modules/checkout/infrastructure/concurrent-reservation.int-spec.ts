@@ -19,11 +19,11 @@ import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cas
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
 import { TypeOrmUnitOfWork } from '@/modules/checkout/infrastructure/persistence/typeorm-unit-of-work';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { cryptoIdGenerator } from '@/shared/crypto-id-generator';
-import { err } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { err } from '@/shared/utils/result';
 
 const BUYERS = 2;
 

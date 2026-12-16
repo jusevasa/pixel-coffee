@@ -5,8 +5,8 @@ import {
   PaymentGatewayRegistry,
 } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
-import { AppError } from '@/shared/app-error.types';
-import { Result } from '@/shared/result.types';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 @Injectable()
 export class GetAcceptanceTokensUseCase implements GetAcceptanceTokensPort {

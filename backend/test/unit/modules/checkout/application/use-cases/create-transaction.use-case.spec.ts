@@ -13,8 +13,8 @@ import { fingerprint } from '@/modules/checkout/application/services/request-fin
 import { CreateTransactionUseCase } from '@/modules/checkout/application/use-cases/create-transaction.use-case';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl';
 

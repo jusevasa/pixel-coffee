@@ -9,8 +9,8 @@ import { ProductRecord } from '@/modules/catalog/domain/product';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeTransactionUseCase } from '@/modules/checkout/application/use-cases/finalize-transaction.use-case';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 const CLOCK_START = '2026-12-13T10:20:00.000Z';
 

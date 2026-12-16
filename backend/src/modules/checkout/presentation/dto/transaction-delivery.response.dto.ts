@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CityCode } from '@/modules/checkout/domain/city.types';
 import { DeliveryStatus } from '@/modules/checkout/domain/delivery-status.types';
+import { CityCode } from '@/shared/types/city-code.types';
 
 export class TransactionDeliveryResponseDto {
   @ApiProperty({ example: 'BOG' }) cityCode!: CityCode;

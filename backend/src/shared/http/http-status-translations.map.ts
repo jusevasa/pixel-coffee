@@ -1,4 +1,4 @@
-import { AppErrors } from '@/shared/app-errors';
+import { AppErrors } from '@/shared/errors/app-errors';
 import { toHttpError } from '@/shared/http/error-presenter';
 import type { HttpError } from '@/shared/http/http-error.interface';
 import { plainHttpError } from '@/shared/http/plain-http-error';

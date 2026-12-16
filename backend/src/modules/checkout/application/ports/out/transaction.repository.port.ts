@@ -2,7 +2,7 @@ import { TransactionReader } from '@/modules/checkout/application/ports/out/tran
 import { NewTransaction } from '@/modules/checkout/domain/records/new-transaction';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
+import { TransactionStatus } from '@/shared/types/transaction-status.types';
 
 export interface TransactionRepository extends TransactionReader {
   lock(id: string): Promise<TransactionRecord | null>;

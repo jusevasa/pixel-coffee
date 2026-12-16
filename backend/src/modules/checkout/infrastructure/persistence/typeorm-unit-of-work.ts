@@ -8,9 +8,9 @@ import { TypeOrmCustomerRepository } from '@/modules/checkout/infrastructure/per
 import { TypeOrmDeliveryRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-delivery.repository';
 import { TypeOrmInventoryRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-inventory.repository';
 import { TypeOrmTransactionRepository } from '@/modules/checkout/infrastructure/persistence/repositories/typeorm-transaction.repository';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 const UNIQUE_VIOLATION = '23505';
 const IDEMPOTENCY_CONSTRAINT = 'transactions_idempotency_key_key';

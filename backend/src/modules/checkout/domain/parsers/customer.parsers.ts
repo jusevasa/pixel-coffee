@@ -1,5 +1,5 @@
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { Result } from '@/shared/types/result.types';
+import { err, ok } from '@/shared/utils/result';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 const PHONE_PATTERN = /^3\d{9}$/;

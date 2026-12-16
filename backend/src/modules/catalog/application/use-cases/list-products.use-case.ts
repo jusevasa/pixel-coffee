@@ -6,9 +6,9 @@ import {
 } from '@/modules/catalog/application/ports/out/product-repository.port';
 import { ProductRecord } from '@/modules/catalog/domain/product';
 import { ProductFilters } from '@/modules/catalog/domain/product-filters';
-import { AppError } from '@/shared/app-error.types';
-import { ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { ok } from '@/shared/utils/result';
 
 @Injectable()
 export class ListProductsUseCase implements ListProductsPort {

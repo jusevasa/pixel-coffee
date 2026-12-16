@@ -1,6 +1,6 @@
 import { parseItems, parseQuantity } from '@/modules/checkout/domain/parsers/order.parsers';
 import { OrderItem } from '@/modules/checkout/domain/records/order-item';
-import { err, ok } from '@/shared/result';
+import { err, ok } from '@/shared/utils/result';
 
 function itemsOf(count: number): OrderItem[] {
   return Array.from({ length: count }, (_, index) => ({ productId: `p-${index}`, quantity: 1 }));

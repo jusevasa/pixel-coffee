@@ -12,11 +12,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppConfig } from '@/config/app-config';
 import { loadConfig } from '@/config/load-config';
-import { AppErrors } from '@/shared/app-errors';
+import { AppErrors } from '@/shared/errors/app-errors';
 import { AllExceptionsFilter } from '@/shared/http/all-exceptions.filter';
 import { originVerifyMiddleware } from '@/shared/http/origin-verify.middleware';
 import { requestLoggerMiddleware } from '@/shared/http/request-logger.middleware';
-import { ProviderOverride } from '@/shared/provider-override.interface';
+import { ProviderOverride } from '@/shared/interfaces/provider-override.interface';
 import { AppModule } from './app.module';
 
 export interface AppOverrides {

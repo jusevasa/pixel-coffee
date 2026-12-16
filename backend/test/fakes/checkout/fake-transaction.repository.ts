@@ -5,7 +5,7 @@ import { TransactionDetails } from '@/modules/checkout/domain/records/transactio
 import { TransactionItemRecord } from '@/modules/checkout/domain/records/transaction-item.record';
 import { TransactionItemDetails } from '@/modules/checkout/domain/records/transaction-item-details';
 import { TransactionPatch } from '@/modules/checkout/domain/records/transaction-patch';
-import { TransactionStatus } from '@/modules/checkout/domain/transaction-status.types';
+import { TransactionStatus } from '@/shared/types/transaction-status.types';
 import { DuplicateIdempotencyKey } from './duplicate-idempotency-key.error';
 import { InMemoryCheckoutDb } from './in-memory-checkout-db';
 

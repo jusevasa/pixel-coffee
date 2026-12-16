@@ -1,4 +1,4 @@
-import { City } from '@/modules/checkout/domain/city.types';
+import { City } from '@/shared/interfaces/city.interface';
 
 export const BASE_FEE_IN_CENTS = 300000;
 

@@ -4,7 +4,7 @@ import { describeInventoryRepositoryContract } from '@test/support/checkout-cont
 import { makeTypeOrmCheckout } from '@test/support/checkout-contract/make-typeorm-checkout';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 describeInventoryRepositoryContract('TypeOrmInventoryRepository', makeTypeOrmCheckout);
 

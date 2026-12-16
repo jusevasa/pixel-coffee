@@ -22,7 +22,6 @@ import {
 import { fingerprint } from '@/modules/checkout/application/services/request-fingerprint';
 import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
 import { RESERVATION_MINUTES } from '@/modules/checkout/domain/checkout.constants';
-import { City } from '@/modules/checkout/domain/city.types';
 import { OrderAmounts } from '@/modules/checkout/domain/order-amounts.types';
 import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import {
@@ -54,12 +53,13 @@ import {
   PAYMENT_GATEWAY_REGISTRY,
   PaymentGatewayRegistry,
 } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { CLOCK, Clock } from '@/shared/clock.port';
-import { ID_GENERATOR, IdGenerator } from '@/shared/id-generator.port';
-import { andThenAsync, err, ok, validateAll } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { City } from '@/shared/interfaces/city.interface';
+import { Clock } from '@/shared/ports/clock.port';
+import { IdGenerator } from '@/shared/ports/id-generator.port';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { andThenAsync, err, ok, validateAll } from '@/shared/utils/result';
 
 interface Valid {
   items: OrderItem[];
@@ -88,8 +88,8 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(FINALIZE_TRANSACTION_PORT) private readonly finalize: FinalizeTransactionPort,
-    @Inject(CLOCK) private readonly clock: Clock,
-    @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+    private readonly ids: IdGenerator,
   ) {}
 
   async execute(command: CreateTransactionCommand): Promise<Result<TransactionDetails, AppError>> {

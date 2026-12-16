@@ -1,6 +1,6 @@
 import { CardBrand } from '@/modules/checkout/domain/card-brand.types';
-import { err, ok } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { Result } from '@/shared/types/result.types';
+import { err, ok } from '@/shared/utils/result';
 
 const MAX_INSTALLMENTS = 36;
 const CARD_BRANDS: readonly CardBrand[] = ['VISA', 'MASTERCARD', 'AMEX'];

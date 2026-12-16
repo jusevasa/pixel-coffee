@@ -1,7 +1,7 @@
 import { FakePaymentGateway } from '@test/fakes/fake-payment-gateway';
 import { FakePaymentGatewayRegistry } from '@test/fakes/fake-payment-gateway-registry';
 import { lookupGatewayTransaction } from '@/modules/checkout/application/services/gateway-lookup';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 describe('lookupGatewayTransaction', () => {
   it('finds by gateway id when the transaction already has one', async () => {

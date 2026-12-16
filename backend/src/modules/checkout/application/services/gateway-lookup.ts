@@ -1,10 +1,10 @@
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';
 import { PaymentGatewayRegistry } from '@/modules/payments/application/ports/out/payment-gateway-registry.port';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { err } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { err } from '@/shared/utils/result';
 
 export function lookupGatewayTransaction(
   registry: PaymentGatewayRegistry,

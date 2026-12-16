@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
-import { AppErrors } from '@/shared/app-errors';
+import { AppErrors } from '@/shared/errors/app-errors';
 import { AppErrorException } from '@/shared/http/app-error.exception';
 
 const HEADER = 'Idempotency-Key';

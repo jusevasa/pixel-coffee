@@ -1,7 +1,7 @@
 import { PaymentEvent } from '@/modules/payments/domain/payment-event';
-import { AppError } from '@/shared/app-error.types';
-import { Result } from '@/shared/result.types';
-import { UseCase } from '@/shared/use-case';
+import { UseCase } from '@/shared/ports/use-case.port';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 export interface HandlePaymentEventPort extends UseCase<PaymentEvent, Result<void, AppError>> {}
 

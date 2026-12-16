@@ -1,4 +1,4 @@
-import type { StockShortage } from '@/shared/stock-shortage.types';
+import type { StockShortage } from '@/shared/interfaces/stock-shortage.interface';
 
 export type ConflictReason = 'DUPLICATE_IDEMPOTENCY_KEY' | 'EDITION_EXHAUSTED';
 

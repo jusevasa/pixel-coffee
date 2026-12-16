@@ -1,8 +1,8 @@
 import { AcceptanceTokens } from '@/modules/payments/domain/acceptance-tokens';
 import { ChargeRequest } from '@/modules/payments/domain/charge-request';
 import { GatewayTransaction } from '@/modules/payments/domain/gateway-transaction';
-import { AppError } from '@/shared/app-error.types';
-import { Result } from '@/shared/result.types';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
 
 export interface PaymentGateway {
   readonly provider: string;

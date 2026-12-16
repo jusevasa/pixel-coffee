@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '@/config/app-config';
-import { CITIES } from '@/modules/checkout/domain/cities.constants';
 import { maskEmail } from '@/modules/checkout/domain/masking';
 import { TransactionDetails } from '@/modules/checkout/domain/records/transaction-details';
 import { TransactionResponseDto } from '@/modules/checkout/presentation/dto/transaction.response.dto';
-import { joinUrl } from '@/shared/url';
+import { CITIES } from '@/shared/constants/cities.constants';
+import { joinUrl } from '@/shared/utils/url';
 
 @Injectable()
 export class TransactionMapper {

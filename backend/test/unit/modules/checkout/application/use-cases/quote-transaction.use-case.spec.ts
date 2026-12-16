@@ -2,8 +2,8 @@ import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
 import { FakeProductRepository } from '@test/fakes/fake-product-repository';
 import { SEED_PRODUCTS } from '@/database/seed-data';
 import { QuoteTransactionUseCase } from '@/modules/checkout/application/use-cases/quote-transaction.use-case';
-import { AppErrors } from '@/shared/app-errors';
-import { err, ok } from '@/shared/result';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { err, ok } from '@/shared/utils/result';
 
 describe('QuoteTransactionUseCase', () => {
   const products = SEED_PRODUCTS.map((p) => ({ ...p, id: `id-${p.slug}` }));

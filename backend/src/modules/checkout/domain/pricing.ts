@@ -1,6 +1,6 @@
-import { BASE_FEE_IN_CENTS } from '@/modules/checkout/domain/cities.constants';
-import { City } from '@/modules/checkout/domain/city.types';
 import { PricedOrder } from '@/modules/checkout/domain/records/priced-order';
+import { BASE_FEE_IN_CENTS } from '@/shared/constants/cities.constants';
+import { City } from '@/shared/interfaces/city.interface';
 
 export function priceItems(input: {
   items: readonly { productId: string; quantity: number; unitPriceInCents: number }[];

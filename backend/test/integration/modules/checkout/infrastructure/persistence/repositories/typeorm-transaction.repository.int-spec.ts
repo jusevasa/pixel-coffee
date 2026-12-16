@@ -6,7 +6,7 @@ import { buildProduct } from '@test/support/product.factory';
 import { appDataSource } from '@test/support/test-db';
 import { DataSource } from 'typeorm';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 describeTransactionRepositoryContract('TypeOrmTransactionRepository', makeTypeOrmCheckout);
 

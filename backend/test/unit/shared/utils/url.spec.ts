@@ -1,4 +1,4 @@
-import { joinUrl, stripLeadingSlashes, stripTrailingSlashes } from '@/shared/url';
+import { joinUrl, stripLeadingSlashes, stripTrailingSlashes } from '@/shared/utils/url';
 
 describe('url helpers', () => {
   it.each([

@@ -6,17 +6,17 @@ import {
 import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
-import { City } from '@/modules/checkout/domain/city.types';
 import { sortByProduct, withPriceAndStock } from '@/modules/checkout/domain/order-items';
 import { parseCity } from '@/modules/checkout/domain/parsers/delivery.parsers';
 import { parseItems } from '@/modules/checkout/domain/parsers/order.parsers';
 import { priceItems } from '@/modules/checkout/domain/pricing';
 import { OrderItem } from '@/modules/checkout/domain/records/order-item';
 import { findShortages } from '@/modules/checkout/domain/stock-shortages';
-import { AppError } from '@/shared/app-error.types';
-import { AppErrors } from '@/shared/app-errors';
-import { andThenAsync, err, ok, validateAll } from '@/shared/result';
-import { Result } from '@/shared/result.types';
+import { AppErrors } from '@/shared/errors/app-errors';
+import { City } from '@/shared/interfaces/city.interface';
+import { AppError } from '@/shared/types/app-error.types';
+import { Result } from '@/shared/types/result.types';
+import { andThenAsync, err, ok, validateAll } from '@/shared/utils/result';
 
 @Injectable()
 export class QuoteTransactionUseCase implements QuoteTransactionPort {

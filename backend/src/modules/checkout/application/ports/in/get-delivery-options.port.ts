@@ -1,6 +1,6 @@
 import { DeliveryOptions } from '@/modules/checkout/application/ports/in/delivery-options';
-import { Result } from '@/shared/result.types';
-import { UseCase } from '@/shared/use-case';
+import { UseCase } from '@/shared/ports/use-case.port';
+import { Result } from '@/shared/types/result.types';
 
 export interface GetDeliveryOptionsPort extends UseCase<void, Result<DeliveryOptions, never>> {}
 

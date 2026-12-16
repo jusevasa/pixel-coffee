@@ -3,7 +3,7 @@ import { NOW, seedTransaction } from '@test/support/checkout-contract/checkout-s
 import { MakeCheckout } from '@test/support/checkout-contract/make-checkout';
 import { buildProduct } from '@test/support/product.factory';
 import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ok } from '@/shared/result';
+import { ok } from '@/shared/utils/result';
 
 export function describeDeliveryRepositoryContract(name: string, makeCheckout: MakeCheckout): void {
   describe(`${name} contract`, () => {
