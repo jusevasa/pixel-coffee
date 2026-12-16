@@ -101,6 +101,7 @@ describe('OrderResult renders each status', () => {
     expect(text).not.toContain(' de 10');
     expect(text).not.toContain('Total pagado');
     expect(wrapper.find('[data-testid="pixel-check"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="pixel-cross"]').exists()).toBe(false);
     expect(text).toContain('Entrega estimada');
     expect(text).toContain('De 2 a 3 días hábiles');
     expect(text).toContain('PC-0001');
@@ -215,6 +216,20 @@ describe('OrderResult renders each status', () => {
     expect(wrapper.text()).toContain('No se hizo ningún cobro.');
     expect(wrapper.text()).toContain('Intentar con otra tarjeta');
     expect(wrapper.text()).toContain('Volver a la tienda');
+  });
+
+  it.each(['DECLINED', 'VOIDED', 'ERROR'] as const)(
+    '%s marks the failure with the pixel cross',
+    async (status) => {
+      const { wrapper } = await render({ status });
+      expect(wrapper.find('[data-testid="pixel-cross"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="pixel-check"]').exists()).toBe(false);
+    },
+  );
+
+  it('EXPIRED shows no mark', async () => {
+    const { wrapper } = await render({ status: 'EXPIRED' });
+    expect(wrapper.find('[data-testid="pixel-cross"]').exists()).toBe(false);
   });
 
   it('EXPIRED shows the expired copy and only the store button', async () => {

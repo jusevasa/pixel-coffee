@@ -17,4 +17,10 @@ describe('cn', () => {
   it('lets shadow-hard-ink replace shadow-hard', () => {
     expect(cn('shadow-hard', 'shadow-hard-ink')).toBe('shadow-hard-ink');
   });
+
+  it('lets the project animations replace the pulse', () => {
+    expect(cn('motion-safe:animate-pulse', 'motion-safe:animate-shimmer')).toBe(
+      'motion-safe:animate-shimmer',
+    );
+  });
 });

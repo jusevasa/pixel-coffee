@@ -24,6 +24,52 @@
   --animate-opacity-out: opacity-out 150ms ease-in;
   --animate-marquee: marquee 48s linear infinite;
   --animate-bob: bob 2.4s steps(4) infinite;
+  --animate-shimmer: shimmer 1.8s steps(18) infinite;
+  --animate-pixel-in: pixel-in 70ms steps(1, jump-end) both;
+  --animate-mark-hop: mark-hop 360ms steps(3) both;
+  --animate-mark-shake: mark-shake 360ms steps(4) both;
+
+  @keyframes shimmer {
+    0% {
+      background-position: -100vw 0;
+    }
+    75%,
+    100% {
+      background-position: 100vw 0;
+    }
+  }
+
+  @keyframes pixel-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes mark-hop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes mark-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-3px);
+    }
+    75% {
+      transform: translateX(3px);
+    }
+  }
 
   @keyframes bob {
     0%,
@@ -61,6 +107,20 @@
       opacity: 0;
     }
   }
+}
+
+@utility skeleton-band {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0 38%,
+    color-mix(in srgb, var(--color-paper) 45%, transparent) 38% 42%,
+    color-mix(in srgb, var(--color-paper) 85%, transparent) 42% 58%,
+    color-mix(in srgb, var(--color-paper) 45%, transparent) 58% 62%,
+    transparent 62%
+  );
+  background-size: 100vw 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 :root {
