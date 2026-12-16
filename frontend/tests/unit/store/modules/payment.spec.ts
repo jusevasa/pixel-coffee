@@ -1342,4 +1342,15 @@ describe('payment module', () => {
       expect(store.state.payment.polling).toBe('idle');
     });
   });
+
+  describe('transactionFor', () => {
+    it('gives the loaded transaction only for its own id', () => {
+      const { store } = aStore();
+      expect(store.getters['payment/transactionFor']('t1')).toBeNull();
+      const transaction = aTransactionView({ id: 't1' });
+      store.commit('payment/SET_TRANSACTION', transaction);
+      expect(store.getters['payment/transactionFor']('t1')).toEqual(transaction);
+      expect(store.getters['payment/transactionFor']('t2')).toBeNull();
+    });
+  });
 });

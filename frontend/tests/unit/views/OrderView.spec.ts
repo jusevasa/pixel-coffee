@@ -44,9 +44,24 @@ describe('OrderView', () => {
     expect(summary.text()).toContain('Tu pedido');
     expect(summary.text()).toContain('copias #24 y #25');
     expect(summary.text()).toContain('Total');
+    expect(wrapper.get('[data-testid="order-result"]').classes()).toContain('md:col-span-2');
     expect(wrapper.get('main').classes()).toContain('pb-8');
     expect(wrapper.get('main').classes()).not.toContain('pb-40');
   });
+
+  it.each(['DECLINED', 'VOIDED', 'ERROR', 'EXPIRED'] as const)(
+    'leaves out the order summary when the order is %s',
+    async (status) => {
+      const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status }));
+      const { store } = aStore({ api: fakeApi({ getTransaction }) });
+      const { wrapper } = await renderWithStore(OrderView, { store, route: '/pedidos/t1' });
+      await flushPromises();
+      expect(wrapper.find('[data-testid="order-summary"]').exists()).toBe(false);
+      const result = wrapper.get('[data-testid="order-result"]');
+      expect(result.classes()).toContain('md:col-span-3');
+      expect(result.classes()).toContain('md:max-w-2xl');
+    },
+  );
 
   it('loads the order once and does not poll a final status', async () => {
     const getTransaction = vi.fn().mockResolvedValue(aTransactionView({ status: 'DECLINED' }));

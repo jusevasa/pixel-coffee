@@ -90,6 +90,7 @@ test('offers another card after a decline and keeps the delivery data', async ({
   });
   await expect(page.getByText('No se hizo ningún cobro')).toBeVisible();
   await expect(page.getByTestId('pixel-cross')).toBeVisible();
+  await expect(page.getByTestId('order-summary')).toHaveCount(0);
   await page.getByRole('button', { name: 'Intentar con otra tarjeta' }).click();
   await expect(page).toHaveURL(/\/pago$/);
   await expect(page.getByTestId('step-card')).toHaveAttribute('data-state', 'open', {
