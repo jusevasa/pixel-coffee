@@ -40,7 +40,7 @@ describe('ProductCard', () => {
 
   it('highlights the stock text when few copies are left', async () => {
     const wrapper = await render(aProduct({ stock: 2, editionSize: 25 }));
-    const label = wrapper.get('span.text-\\[10px\\]:not(.absolute)');
+    const label = wrapper.get('[data-testid="stock-label"]');
     expect(label.text()).toBe('¡Últimas 2!');
     expect(label.classes()).toContain('text-terracotta');
     expect(label.classes()).toContain('font-semibold');
@@ -48,7 +48,7 @@ describe('ProductCard', () => {
 
   it('mutes the stock text when many copies are left', async () => {
     const wrapper = await render(aProduct({ stock: 7, editionSize: 10 }));
-    const label = wrapper.get('span.text-\\[10px\\]:not(.absolute)');
+    const label = wrapper.get('[data-testid="stock-label"]');
     expect(label.text()).toBe('Quedan 7');
     expect(label.classes()).toContain('text-coffee/70');
     expect(label.classes()).not.toContain('text-terracotta');
