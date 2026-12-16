@@ -16,6 +16,7 @@ export interface BootOptions {
   env: { VITE_API_BASE_URL?: string };
   storage: Storage | null;
   storageEvents?: EventTarget | null;
+  languages?: readonly string[];
   fetchFn?: typeof fetch;
   target: string | Element;
   history?: RouterHistory;
@@ -39,6 +40,7 @@ export async function boot(options: BootOptions): Promise<BootResult> {
     newId: () => crypto.randomUUID(),
     storage: options.storage,
     storageEvents: options.storageEvents ?? null,
+    languages: options.languages ?? [],
   });
 
   const router = createAppRouter(options.history);
