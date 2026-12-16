@@ -80,7 +80,7 @@ watch(
 watch(
   () => route.fullPath,
   () => {
-    if (timer !== null) return;
+    if (timer !== null || route.name !== COLLECTION_ROUTE) return;
     if (text.value.trim() !== routeQuery.value) text.value = routeQuery.value;
   },
 );
