@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Pause, Play } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
-const message =
-  'Copias numeradas ✦ Envío a toda Colombia ✦ Pago seguro con tarjeta ✦ Ediciones limitadas';
+const { t } = useI18n();
 const COPY_COUNT = 6;
 const copies = Array.from({ length: COPY_COUNT }, (_, index) => ({
   key: index,
@@ -11,7 +11,8 @@ const copies = Array.from({ length: COPY_COUNT }, (_, index) => ({
 }));
 
 const paused = ref(false);
-const toggleLabel = computed(() => (paused.value ? 'Reanudar anuncio' : 'Pausar anuncio'));
+const message = computed(() => t('ui.ticker.message'));
+const toggleLabel = computed(() => (paused.value ? t('ui.ticker.resume') : t('ui.ticker.pause')));
 const trackClass = computed(() => ({ '[animation-play-state:paused]': paused.value }));
 
 function toggle() {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import CollectionSkeleton from '@/components/catalog/CollectionSkeleton.vue';
@@ -22,6 +23,7 @@ import { collectionHead } from '@/domain/seo/page-heads';
 import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 
+const { t } = useI18n();
 const store = useAppStore();
 const route = useRoute();
 const router = useRouter();
@@ -147,12 +149,12 @@ onBeforeRouteLeave((to) => {
       <LastCopiesStrip v-if="showStrip" :products="stripProducts" />
     </template>
     <section id="coleccion" ref="section" class="flex flex-col gap-3 py-4 lg:gap-4 lg:py-6" :class="PAGE_WIDTH_CLASS">
-      <component :is="headingTag" ref="heading" tabindex="-1" class="sr-only">Colección</component>
+      <component :is="headingTag" ref="heading" tabindex="-1" class="sr-only">{{ t('ui.catalog.collection') }}</component>
       <FilterChips :query="query" @change="changeFilters" />
       <p role="status" data-testid="results-status" class="sr-only">{{ statusText }}</p>
       <div v-if="showError" class="flex flex-col items-start gap-3">
         <p>{{ errorText }}</p>
-        <Button type="button" @click="retry">Reintentar</Button>
+        <Button type="button" @click="retry">{{ t('ui.retry') }}</Button>
       </div>
       <CollectionSkeleton v-else-if="showSkeleton" />
       <EmptyResults v-else-if="showEmpty" :message="emptyMessage" @clear="clearSearch" />

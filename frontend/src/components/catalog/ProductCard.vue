@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { formatCop } from '@/domain/money';
 import { stockIndicator } from '@/domain/stock/stock-indicator';
@@ -8,6 +9,7 @@ import type { Product } from '@/services/types/product';
 
 const props = defineProps<{ product: Product }>();
 
+const { t } = useI18n();
 const transitionStyle = computed(() => obraTransitionStyle(props.product.slug));
 const soldOut = computed(() => props.product.stock <= 0);
 const indicator = computed(() => stockIndicator(props.product.stock, props.product.editionSize));
@@ -15,7 +17,9 @@ const stockToneClass = computed(() =>
   indicator.value.tone === 'low' ? 'font-semibold text-terracotta' : 'text-coffee/70',
 );
 const stockLabel = computed(() =>
-  indicator.value.tone === 'normal' ? `Quedan ${props.product.stock}` : indicator.value.label,
+  indicator.value.tone === 'normal'
+    ? t('ui.catalog.left', { n: props.product.stock })
+    : indicator.value.label,
 );
 </script>
 
@@ -37,7 +41,7 @@ const stockLabel = computed(() =>
       <span
         v-if="soldOut"
         class="absolute top-2 left-2 border-2 border-border bg-paper px-2 py-0.5 font-pixel text-xs uppercase"
-      >Agotada</span>
+      >{{ t('domain.stock.soldOut') }}</span>
     </div>
     <div class="flex flex-col gap-1 p-2 lg:gap-1.5 lg:p-3">
       <span class="truncate text-xs font-semibold lg:text-sm">{{ product.name }}</span>

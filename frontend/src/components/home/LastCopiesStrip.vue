@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { copiesLeftLabel } from '@/domain/catalog/copies-left';
@@ -7,6 +8,7 @@ import type { Product } from '@/services/types/product';
 
 const props = defineProps<{ products: Product[] }>();
 
+const { t } = useI18n();
 const labelId = useId();
 const tags = computed(() =>
   props.products.map((product) => ({
@@ -24,7 +26,7 @@ const tags = computed(() =>
     class="border-t-2 border-shelf-edge bg-coffee text-paper"
   >
     <div class="flex items-center gap-2.5 overflow-x-auto whitespace-nowrap py-2" :class="PAGE_WIDTH_CLASS">
-      <h2 :id="labelId" class="shrink-0 font-pixel text-xs text-butter">¡Últimas copias!</h2>
+      <h2 :id="labelId" class="shrink-0 font-pixel text-xs text-butter">{{ t('ui.home.lastCopies') }}</h2>
       <RouterLink
         v-for="tag in tags"
         :key="tag.id"

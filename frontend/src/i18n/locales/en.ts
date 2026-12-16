@@ -1,6 +1,57 @@
 import type { MessageSchema } from '@/i18n/locales/es';
 
 export const en: MessageSchema = {
+  ui: {
+    retry: 'Try again',
+    ticker: {
+      message:
+        'Numbered copies ✦ Shipping across Colombia ✦ Secure card payment ✦ Limited editions',
+      pause: 'Pause announcement',
+      resume: 'Resume announcement',
+    },
+    search: {
+      label: 'Search works',
+      placeholder: 'Search works…',
+      close: 'Close search',
+    },
+    home: {
+      title: 'Coffee in pixels, for your wall',
+      viewCollection: 'View collection',
+      lastCopies: 'Last copies!',
+      filters: 'Filters',
+      clearSearch: 'Clear search',
+    },
+    catalog: {
+      collection: 'Collection',
+      loadingWorks: 'Loading works…',
+      loadingWork: 'Loading work…',
+      left: '{n} left',
+    },
+    stepper: {
+      quantity: 'Quantity',
+      quantityOf: 'Quantity of {name}',
+      decrease: 'Remove one copy',
+      decreaseOf: 'Remove one copy of {name}',
+      increase: 'Add one copy',
+      increaseOf: 'Add one copy of {name}',
+      current: 'Quantity: ',
+    },
+    product: {
+      add: 'Add to cart',
+      breadcrumb: 'Breadcrumb',
+      format: 'Printed at 30×30 cm · Numbered edition of {edition}',
+      delivery: 'Shipping across Colombia · Bogotá {bogota} · rest of the country {rest}',
+    },
+    notFound: {
+      title: "This page doesn't exist",
+      message: "The work or page you're looking for isn't in the collection.",
+      back: 'Back to the collection',
+    },
+    cart: {
+      buttonEmpty: 'Empty cart',
+      button: 'Cart, {n} copy | Cart, {n} copies',
+    },
+  },
   domain: {
     countWord: {
       1: 'One',

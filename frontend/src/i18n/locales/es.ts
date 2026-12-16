@@ -1,4 +1,55 @@
 export const es = {
+  ui: {
+    retry: 'Reintentar',
+    ticker: {
+      message:
+        'Copias numeradas ✦ Envío a toda Colombia ✦ Pago seguro con tarjeta ✦ Ediciones limitadas',
+      pause: 'Pausar anuncio',
+      resume: 'Reanudar anuncio',
+    },
+    search: {
+      label: 'Buscar obra',
+      placeholder: 'Buscar obra…',
+      close: 'Cerrar búsqueda',
+    },
+    home: {
+      title: 'Café en píxeles, para tu pared',
+      viewCollection: 'Ver colección',
+      lastCopies: '¡Últimas copias!',
+      filters: 'Filtros',
+      clearSearch: 'Limpiar búsqueda',
+    },
+    catalog: {
+      collection: 'Colección',
+      loadingWorks: 'Cargando obras…',
+      loadingWork: 'Cargando obra…',
+      left: 'Quedan {n}',
+    },
+    stepper: {
+      quantity: 'Cantidad',
+      quantityOf: 'Cantidad de {name}',
+      decrease: 'Quitar una copia',
+      decreaseOf: 'Quitar una copia de {name}',
+      increase: 'Agregar una copia',
+      increaseOf: 'Agregar una copia de {name}',
+      current: 'Cantidad: ',
+    },
+    product: {
+      add: 'Agregar al carrito',
+      breadcrumb: 'Migas de pan',
+      format: 'Lámina impresa 30×30 cm · Edición numerada de {edition}',
+      delivery: 'Envío a toda Colombia · Bogotá {bogota} · resto del país {rest}',
+    },
+    notFound: {
+      title: 'Esta página no existe',
+      message: 'La obra o la página que buscas no está en la colección.',
+      back: 'Volver a la colección',
+    },
+    cart: {
+      buttonEmpty: 'Carrito vacío',
+      button: 'Carrito, {n} copia | Carrito, {n} copias',
+    },
+  },
   domain: {
     countWord: {
       1: 'Una',
