@@ -9,7 +9,9 @@ import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
 import { Button } from '@/components/ui/button';
 import { ADD_NOTICE } from '@/domain/cart/add-notice.map';
 import { formatCop } from '@/domain/money';
+import { loadingHead, notFoundHead, productHead } from '@/domain/seo/page-heads';
 import { obraTransitionStyle } from '@/lib/obra-transition';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 import type { AddResult } from '@/store/modules/cart';
 import NotFoundView from './NotFoundView.vue';
@@ -31,6 +33,12 @@ const loadError = computed(() => store.state.catalog.error);
 const frozen = computed(() => store.state.payment.payAttempted);
 const addDisabled = computed(() => soldOut.value || frozen.value);
 const addLabel = computed(() => (soldOut.value ? 'Agotada' : 'Agregar al carrito'));
+
+usePageHead((origin) => {
+  if (notFound.value) return notFoundHead();
+  if (product.value) return productHead(product.value, origin);
+  return loadingHead();
+});
 
 const deliveryLine = computed(() => {
   const cities = store.getters['catalog/cities'];

@@ -6,12 +6,16 @@ import OrderResult from '@/components/order/OrderResult.vue';
 import OrderSummary from '@/components/pay/OrderSummary.vue';
 import { isFinalStatus } from '@/domain/order/order-status';
 import { orderAmounts, orderSummaryLines } from '@/domain/order/summary-lines';
+import { privateHead } from '@/domain/seo/page-heads';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 
 const store = useAppStore();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const pageWidth = PAGE_WIDTH_CLASS;
+
+usePageHead(() => privateHead('Tu pedido'));
 const transaction = computed(() => {
   const current = store.state.payment.transaction;
   return current && current.id === id.value ? current : null;

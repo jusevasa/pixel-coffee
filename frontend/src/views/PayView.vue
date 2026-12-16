@@ -20,6 +20,8 @@ import { cityNameOf } from '@/domain/checkout/city-name';
 import { paymentMessage } from '@/domain/checkout/payment-message';
 import { cardSummary, deliverySummary } from '@/domain/checkout/step-summary';
 import { cartSummaryLines } from '@/domain/order/summary-lines';
+import { privateHead } from '@/domain/seo/page-heads';
+import { usePageHead } from '@/lib/page-head';
 import { useAppStore } from '@/store';
 import { payGuard } from '@/store/resume/pay-guard';
 import type { PayStep } from '@/store/types/pay-step';
@@ -35,6 +37,8 @@ const summaryOpen = ref(false);
 const showPanel = ref(false);
 const leaving = ref(false);
 const summaryId = useId();
+
+usePageHead(() => privateHead('Pago'));
 
 const unanswered = computed(
   () => store.state.payment.payAttempted && store.state.payment.busy !== 'paying',
