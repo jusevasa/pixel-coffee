@@ -16,6 +16,7 @@ function makeRouter(): Router {
       { path: '/', name: 'collection', component: stub },
       { path: '/obras/:slug', name: 'product', component: stub },
       { path: '/pago', name: 'pay', component: stub },
+      { path: '/pedidos/:id', name: 'order', component: stub },
     ],
   });
 }
@@ -59,6 +60,20 @@ describe('installObraTransitions', () => {
     await Promise.resolve();
     expect(startViewTransition).toHaveBeenCalledTimes(1);
     expect(seen).toEqual(['product', 'collection']);
+  });
+
+  it('fades from the payment into its order, and only that way', async () => {
+    const router = makeRouter();
+    await router.push('/pago');
+    const { env, seen, startViewTransition } = recordingEnv(router);
+    installObraTransitions(router, env);
+    await router.push('/pedidos/t1');
+    await Promise.resolve();
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(['pay', 'order']);
+    await router.push('/');
+    await router.push('/pago');
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the initial navigation, filter changes and other routes alone', async () => {

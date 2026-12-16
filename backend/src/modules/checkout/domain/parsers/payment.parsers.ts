@@ -3,7 +3,7 @@ import { err, ok } from '@/shared/result';
 import { Result } from '@/shared/result.types';
 
 const MAX_INSTALLMENTS = 36;
-const CARD_BRANDS: readonly CardBrand[] = ['VISA', 'MASTERCARD'];
+const CARD_BRANDS: readonly CardBrand[] = ['VISA', 'MASTERCARD', 'AMEX'];
 const LAST4_PATTERN = /^\d{4}$/;
 
 export function parseInstallments(raw: number): Result<number, string> {

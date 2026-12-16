@@ -97,9 +97,12 @@ describe('OrderResult renders each status', () => {
     expect(text).toContain('¡Pago aprobado!');
     expect(text).toContain('Tu lámina ya tiene dueño. Guarda tu número de pedido.');
     expect(text).not.toContain('correo');
-    expect(text).toContain('Aurora · copia #4 de 10');
-    expect(text).toContain('Total pagado');
-    expect(text).toContain('$105.000');
+    expect(text).toContain('Aurora · copia #4');
+    expect(text).not.toContain(' de 10');
+    expect(text).not.toContain('Total pagado');
+    expect(wrapper.find('[data-testid="pixel-check"]').exists()).toBe(true);
+    expect(text).toContain('Entrega estimada');
+    expect(text).toContain('De 2 a 3 días hábiles');
     expect(text).toContain('PC-0001');
     expect(text).toContain('Ref. de pago');
     expect(text).not.toContain('Wompi');
@@ -172,6 +175,15 @@ describe('OrderResult renders each status', () => {
     );
     expect(wrapper.text()).not.toContain('Tu lámina ya tiene dueño');
     expect(wrapper.text()).toContain('Volver a la tienda');
+  });
+
+  it('DECLINED names the card brand the way people read it', async () => {
+    const { wrapper } = await render({
+      status: 'DECLINED',
+      card: { brand: 'AMEX', last4: '0005', installments: 1 },
+    });
+    expect(wrapper.text()).toContain('American Express •••• 0005');
+    expect(wrapper.text()).not.toContain('AMEX');
   });
 
   it('DECLINED shows the bank message, the receipt and both buttons', async () => {
@@ -247,7 +259,7 @@ describe('OrderResult', () => {
       status: 'APPROVED',
       items: [aTransactionItemView({ quantity: 2, assignedCopies: [4, 5] })],
     });
-    expect(wrapper.text()).toContain('Aurora · copias #4 y #5 de 10');
+    expect(wrapper.text()).toContain('Aurora · copias #4 y #5');
   });
 
   it('approved renders one line per item with its own copies', async () => {
@@ -270,8 +282,8 @@ describe('OrderResult', () => {
     });
     const lines = wrapper.findAll('[data-testid="order-item"]');
     expect(lines).toHaveLength(2);
-    expect(lines[0]?.text()).toBe('Aurora · copias #4 y #5 de 10');
-    expect(lines[1]?.text()).toBe('Bruma · copia #9 de 12');
+    expect(lines[0]?.text()).toBe('Aurora · copias #4 y #5');
+    expect(lines[1]?.text()).toBe('Bruma · copia #9');
   });
 
   it('lists the quantity while a work has no copies yet', async () => {

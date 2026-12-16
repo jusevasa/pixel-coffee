@@ -16,7 +16,8 @@ describe('payment parsers', () => {
   it('parseCardBrand accepts known brands and rejects others', () => {
     expect(parseCardBrand('VISA')).toEqual({ ok: true, value: 'VISA' });
     expect(parseCardBrand('MASTERCARD')).toEqual({ ok: true, value: 'MASTERCARD' });
-    expect(parseCardBrand('AMEX').ok).toBe(false);
+    expect(parseCardBrand('AMEX')).toEqual({ ok: true, value: 'AMEX' });
+    expect(parseCardBrand('DINERS').ok).toBe(false);
   });
 
   it('parseLast4 accepts four digits only', () => {

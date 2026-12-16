@@ -30,6 +30,11 @@ describe('read persisted', () => {
     expect(restored?.payment).toEqual(base.payment);
   });
 
+  it('restores an American Express card meta', () => {
+    const cardMeta = { brand: 'AMEX', last4: '0005', installments: 1 };
+    expect(readPersisted(withCheckout({ cardMeta }), NOW)?.checkout.cardMeta).toEqual(cardMeta);
+  });
+
   it('rejects every invalid checkout shape', () => {
     const patches: Record<string, unknown>[] = [
       { step: 'otro' },
@@ -43,7 +48,7 @@ describe('read persisted', () => {
       { delivery: { fullName: 'Ana' } },
       { acceptedTerms: 'si' },
       { acceptedTerms: undefined },
-      { cardMeta: { brand: 'AMEX', last4: '4242', installments: 1 } },
+      { cardMeta: { brand: 'DINERS', last4: '4242', installments: 1 } },
       { cardMeta: { brand: 'VISA', last4: '42', installments: 1 } },
       { cardMeta: { brand: 'VISA', last4: '4242', installments: 0 } },
       { cardMeta: { brand: 'VISA', last4: '4242', installments: 37 } },

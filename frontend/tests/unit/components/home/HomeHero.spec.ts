@@ -19,18 +19,17 @@ describe('HomeHero', () => {
     expect(wrapper.text()).toContain('Cinco obras, cada copia con su número.');
   });
 
-  it('links every work to its page, named after the work', async () => {
+  it('shows the works as a banner, without links', async () => {
     const wrapper = await render();
-    const links = wrapper.findAll('a[href^="/obras/"]');
-    expect(links.map((link) => link.attributes('href'))).toEqual(
-      WORKS.map((work) => `/obras/${work.slug}`),
-    );
-    expect(links[0]?.get('img').attributes('alt')).toBe('AURORA');
+    expect(wrapper.findAll('a')).toHaveLength(0);
+    expect(
+      wrapper.findAll('[data-testid="hero-work"] img').map((img) => img.attributes('alt')),
+    ).toEqual(WORKS.map((work) => work.name));
   });
 
   it('hides the fourth and fifth work on the phone', async () => {
     const wrapper = await render();
-    const links = wrapper.findAll('a[href^="/obras/"]');
+    const links = wrapper.findAll('[data-testid="hero-work"]');
     for (const link of links.slice(0, 3)) expect(link.classes()).not.toContain('hidden');
     for (const link of links.slice(3)) {
       expect(link.classes()).toContain('hidden');
@@ -40,7 +39,7 @@ describe('HomeHero', () => {
 
   it('stops floating under reduced motion', async () => {
     const wrapper = await render();
-    for (const link of wrapper.findAll('a[href^="/obras/"]')) {
+    for (const link of wrapper.findAll('[data-testid="hero-work"]')) {
       expect(link.classes()).toContain('animate-bob');
       expect(link.classes()).toContain('motion-reduce:animate-none');
     }

@@ -1,4 +1,4 @@
-export type CardBrand = 'VISA' | 'MASTERCARD';
+export type CardBrand = 'VISA' | 'MASTERCARD' | 'AMEX';
 
 export type CardField = 'number' | 'holder' | 'expiry' | 'cvc' | 'installments';
 

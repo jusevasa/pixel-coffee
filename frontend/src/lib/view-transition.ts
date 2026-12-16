@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import type { Router } from 'vue-router';
-import { isObraNavigation } from '@/lib/obra-transition';
+import { isObraNavigation, isResultNavigation } from '@/lib/obra-transition';
 
 export interface ViewTransitionHandle {
   ready: Promise<void>;
@@ -53,7 +53,7 @@ export function installObraTransitions(
       byBrowser ||
       !env.startViewTransition ||
       env.prefersReducedMotion() ||
-      !isObraNavigation(to, from)
+      !(isObraNavigation(to, from) || isResultNavigation(to, from))
     )
       return;
     const start = env.startViewTransition;

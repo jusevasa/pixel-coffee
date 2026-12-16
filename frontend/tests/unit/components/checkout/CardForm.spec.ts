@@ -26,6 +26,43 @@ describe('CardForm', () => {
     expect(wrapper.get('[data-testid="brand-label"]').text()).toBe('VISA');
   });
 
+  it('tells which cards are accepted from the start', async () => {
+    const { wrapper } = await renderForm();
+    const number = wrapper.get('input[autocomplete="cc-number"]');
+    const hintId = (number.attributes('aria-describedby') ?? '').split(' ')[0] ?? '';
+    expect(wrapper.get(`#${hintId}`).text()).toBe(
+      'Aceptamos Visa, Mastercard y American Express. No se aceptan tarjetas virtuales.',
+    );
+    await number.setValue('6011');
+    await number.trigger('blur');
+    const ids = (number.attributes('aria-describedby') ?? '').split(' ');
+    expect(ids).toContain(hintId);
+    expect(ids).toHaveLength(2);
+  });
+
+  it('shows AMEX and takes a 4-digit cvc for American Express', async () => {
+    const { wrapper } = await renderForm();
+    await wrapper.get('input[autocomplete="cc-number"]').setValue('3782822463100059');
+    expect(wrapper.get('[data-testid="brand-label"]').text()).toBe('AMEX');
+    expect((wrapper.get('input[autocomplete="cc-number"]').element as HTMLInputElement).value).toBe(
+      '3782 822463 10005',
+    );
+    const cvc = wrapper.get('input[autocomplete="cc-csc"]');
+    expect(cvc.attributes('maxlength')).toBe('4');
+    await cvc.setValue('12345');
+    expect((cvc.element as HTMLInputElement).value).toBe('1234');
+  });
+
+  it('trims the cvc when the brand changes', async () => {
+    const { wrapper, store } = await renderForm();
+    await wrapper.get('input[autocomplete="cc-number"]').setValue('378282246310005');
+    await wrapper.get('input[autocomplete="cc-csc"]').setValue('1234');
+    await wrapper.get('input[autocomplete="cc-number"]').setValue('4242424242424242');
+    await flushPromises();
+    expect(store.state.checkout.card.cvc).toBe('123');
+    expect(wrapper.get('input[autocomplete="cc-csc"]').attributes('maxlength')).toBe('3');
+  });
+
   it('shows the expiry error after blur', async () => {
     const { wrapper } = await renderForm();
     const expiry = wrapper.get('input[autocomplete="cc-exp"]');

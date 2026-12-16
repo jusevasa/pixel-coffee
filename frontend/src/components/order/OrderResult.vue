@@ -2,10 +2,12 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import OrderResultSkeleton from '@/components/order/OrderResultSkeleton.vue';
+import PixelCheck from '@/components/order/PixelCheck.vue';
 import { Button } from '@/components/ui/button';
-import { formatCop } from '@/domain/money';
+import { BRAND_NAMES } from '@/domain/card/brand-names';
 import { orderNotice, workLine } from '@/domain/order/copies';
 import { declinedStatusOf } from '@/domain/order/declined-status';
+import { deliveryEstimate } from '@/domain/order/delivery-estimate';
 import {
   copiesInOrder,
   orderMessage,
@@ -51,7 +53,6 @@ const workLines = computed(() =>
     text: workLine({
       name: item.product.name,
       copies: item.assignedCopies,
-      editionSize: item.product.editionSize,
       quantity: item.quantity,
     }),
   })),
@@ -66,9 +67,14 @@ const deliveryLine = computed(() => {
     .join(', ');
 });
 
+const estimate = computed(() => {
+  const current = transaction.value;
+  return current ? deliveryEstimate(current.delivery.cityCode) : '';
+});
+
 const cardLine = computed(() => {
   const card = transaction.value?.card;
-  return card ? `${card.brand} •••• ${card.last4}` : '';
+  return card ? `${BRAND_NAMES[card.brand]} •••• ${card.last4}` : '';
 });
 
 const declinedStatus = computed(() => declinedStatusOf(status.value));
@@ -120,7 +126,7 @@ async function retryWithNewCard() {
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-120 flex-col items-center gap-4 px-4 py-8 text-center">
+  <section class="flex flex-col items-center gap-4 border-2 border-border bg-paper p-4 text-center shadow-hard md:p-6">
     <OrderResultSkeleton v-if="view === 'loading'" :label="copy.title" />
 
     <template v-else-if="view === 'notFound'">
@@ -157,6 +163,7 @@ async function retryWithNewCard() {
     </template>
 
     <template v-else-if="view === 'approved'">
+      <PixelCheck />
       <h1 class="font-pixel text-lg uppercase">{{ copy.title }}</h1>
       <p v-if="awaitingReview" class="text-sm">{{ reviewText }}</p>
       <p v-else class="text-sm">{{ message }}</p>
@@ -166,10 +173,6 @@ async function retryWithNewCard() {
           <dd class="min-w-0 text-right font-semibold break-words">
             <p v-for="line in workLines" :key="line.key" data-testid="order-item">{{ line.text }}</p>
           </dd>
-        </div>
-        <div class="flex justify-between gap-3">
-          <dt class="shrink-0">Total pagado</dt>
-          <dd class="font-semibold">{{ formatCop(transaction?.amounts.totalInCents ?? 0) }}</dd>
         </div>
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Pedido</dt>
@@ -182,6 +185,10 @@ async function retryWithNewCard() {
         <div class="flex justify-between gap-3">
           <dt class="shrink-0">Entrega</dt>
           <dd class="min-w-0 text-right break-words">{{ deliveryLine }}</dd>
+        </div>
+        <div class="flex justify-between gap-3">
+          <dt class="shrink-0">Entrega estimada</dt>
+          <dd class="min-w-0 text-right">{{ estimate }}</dd>
         </div>
       </dl>
       <Button type="button" size="lg" class="w-full" @click="backToStore">{{ copy.buttons.back }}</Button>

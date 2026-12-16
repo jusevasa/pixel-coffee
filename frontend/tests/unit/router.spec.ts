@@ -10,6 +10,7 @@ describe('router', () => {
     expect(router.resolve('/pedidos/123').name).toBe('order');
     expect(router.resolve('/pago').name).toBe('pay');
     expect(router.resolve('/pago').meta.header).toBe('pay');
+    expect(router.resolve('/pedidos/123').meta.header).toBe('pay');
     expect(router.resolve('/cualquier/cosa').name).toBe('not-found');
   });
 

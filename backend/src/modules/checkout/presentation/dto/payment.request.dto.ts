@@ -20,7 +20,7 @@ export class PaymentRequestDto {
   @Max(36)
   installments!: number;
 
-  @ApiProperty({ example: 'VISA', enum: ['VISA', 'MASTERCARD'] })
+  @ApiProperty({ example: 'VISA', enum: ['VISA', 'MASTERCARD', 'AMEX'] })
   @IsString()
   @MaxLength(20)
   brand!: string;

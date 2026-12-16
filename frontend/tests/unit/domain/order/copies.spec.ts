@@ -2,20 +2,18 @@ import { expect, it } from 'vitest';
 import { copiesLabel, orderNotice, workLine } from '@/domain/order/copies';
 
 it.each([
-  [[4], 10, 'copia #4 de 10'],
-  [[4, 5], 10, 'copias #4 y #5 de 10'],
-  [[3, 4, 5], 12, 'copias #3, #4 y #5 de 12'],
-])('copiesLabel(%j, %i)', (copies, edition, text) =>
-  expect(copiesLabel(copies, edition)).toBe(text),
-);
+  [[4], 'copia #4'],
+  [[24, 25], 'copias #24 y #25'],
+  [[3, 4, 5], 'copias #3, #4 y #5'],
+])('copiesLabel(%j)', (copies, text) => expect(copiesLabel(copies)).toBe(text));
 
 it.each([
-  ['Tinto espacial', [4, 5], 10, 2, 'Tinto espacial · copias #4 y #5 de 10'],
-  ['Tinto espacial', [4], 10, 1, 'Tinto espacial · copia #4 de 10'],
-  ['Tinto espacial', [], 10, 1, 'Tinto espacial · 1 copia'],
-  ['Tinto espacial', [], 10, 2, 'Tinto espacial · 2 copias'],
-])('workLine(%s, %j, %i, %i)', (name, copies, edition, quantity, text) =>
-  expect(workLine({ name, copies, editionSize: edition, quantity })).toBe(text),
+  ['Tinto espacial', [4, 5], 2, 'Tinto espacial · copias #4 y #5'],
+  ['Tinto espacial', [4], 1, 'Tinto espacial · copia #4'],
+  ['Tinto espacial', [], 1, 'Tinto espacial · 1 copia'],
+  ['Tinto espacial', [], 2, 'Tinto espacial · 2 copias'],
+])('workLine(%s, %j, %i)', (name, copies, quantity, text) =>
+  expect(workLine({ name, copies, quantity })).toBe(text),
 );
 
 it.each([

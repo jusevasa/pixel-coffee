@@ -3,6 +3,7 @@ import {
   addToCart,
   cartButton,
   expectNoOverflow,
+  goToCardStep,
   pickOne,
   pickPair,
   pickScarce,
@@ -68,4 +69,25 @@ test('never overflows on iPhone SE with the cart sheet open', async ({ page, req
   await expect(page.getByRole('dialog')).toContainText(first.name);
   await expect(page.getByRole('dialog')).toContainText(second.name);
   await expectNoOverflow(page);
+});
+
+test('the installments list stays short and never covers its field', async ({ page, request }) => {
+  const work = await pickOne(request);
+  await seedCart(page, [{ productId: work.id, quantity: 1 }]);
+  await page.goto('/pago');
+  await goToCardStep(page);
+  const trigger = page.getByRole('combobox', { name: 'Cuotas' });
+  await trigger.scrollIntoViewIfNeeded();
+  const triggerBox = await trigger.boundingBox();
+  await trigger.click();
+  const list = page.getByRole('listbox');
+  await expect(list).toBeVisible();
+  const listBox = await list.boundingBox();
+  expect(listBox).not.toBeNull();
+  expect(triggerBox).not.toBeNull();
+  if (!listBox || !triggerBox) return;
+  expect(listBox.height).toBeLessThanOrEqual(240);
+  const below = listBox.y >= triggerBox.y + triggerBox.height - 1;
+  const above = listBox.y + listBox.height <= triggerBox.y + 1;
+  expect(below || above).toBe(true);
 });

@@ -13,6 +13,7 @@ const props = defineProps<{
 const formatted = computed(() => formatCardNumber(props.number));
 const visaDimmed = computed(() => props.brand !== null && props.brand !== 'VISA');
 const mastercardDimmed = computed(() => props.brand !== null && props.brand !== 'MASTERCARD');
+const amexDimmed = computed(() => props.brand !== null && props.brand !== 'AMEX');
 </script>
 
 <template>
@@ -38,6 +39,12 @@ const mastercardDimmed = computed(() => props.brand !== null && props.brand !== 
           <i class="block size-4 rounded-full bg-terracotta" />
           <i class="-ml-2 block size-4 rounded-full bg-butter mix-blend-screen" />
         </span>
+        <span
+          data-testid="badge-amex"
+          :data-dimmed="amexDimmed"
+          class="border-2 border-butter px-1 font-pixel text-[10px] leading-none text-butter"
+          :class="{ 'opacity-30': amexDimmed }"
+        >AMEX</span>
       </span>
     </div>
     <span data-testid="preview-number" class="font-pixel text-base tracking-wider break-all sm:text-lg">{{ formatted || '•••• •••• •••• ••••' }}</span>

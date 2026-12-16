@@ -1,1 +1,1 @@
-export type CardBrand = 'VISA' | 'MASTERCARD';
+export type CardBrand = 'VISA' | 'MASTERCARD' | 'AMEX';

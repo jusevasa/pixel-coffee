@@ -7,6 +7,7 @@ import { cartRaw, rawWithPayment } from '@tests/support/persistence.fixtures';
 import { renderWithStore } from '@tests/support/render';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import { CART_STORAGE_KEY } from '@/store/persistence/cart-persistence';
 import { STORAGE_KEY } from '@/store/persistence/persistence.constants';
 import type { AppActions, AppStore } from '@/store/types/app-store';
@@ -243,6 +244,22 @@ describe('PayView', () => {
       expect(wrapper.text()).toContain('Entrega');
       expect(wrapper.text()).toContain('Tarjeta');
       expect(wrapper.text()).toContain('Revisar y pagar');
+    });
+
+    it('locks the card form while validating', async () => {
+      const { store } = await atCard();
+      const { wrapper } = await render(store);
+      const card = step(wrapper, 'card');
+      const controls = () => [
+        card.get('fieldset').element,
+        card.get('input[autocomplete="cc-number"]').element,
+        card.get('[role="combobox"]').element,
+        card.get('[role="checkbox"]').element,
+      ];
+      for (const element of controls()) expect(element.matches(':disabled')).toBe(false);
+      store.commit('payment/SET_BUSY', 'tokenizing');
+      await nextTick();
+      for (const element of controls()) expect(element.matches(':disabled')).toBe(true);
     });
 
     it('shows the delivery summary and edits it', async () => {
