@@ -23,14 +23,14 @@ describe('ProductCardSkeleton', () => {
     expect(wrapper.find('.aspect-square').exists()).toBe(true);
   });
 
-  it('hides every block from assistive tech and pulses only without reduced motion', () => {
+  it('hides every block from assistive tech and sweeps only without reduced motion', () => {
     const wrapper = mount(ProductCardSkeleton);
     const blocks = wrapper.findAll('[data-slot="skeleton"]');
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) {
       expect(block.attributes('aria-hidden')).toBe('true');
-      expect(block.classes()).toContain('motion-safe:animate-pulse');
-      expect(block.classes()).not.toContain('animate-pulse');
+      expect(block.classes()).toContain('motion-safe:animate-shimmer');
+      expect(block.classes()).not.toContain('animate-shimmer');
     }
   });
 });

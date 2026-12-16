@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import PixelSkeleton from '@/components/feedback/PixelSkeleton.vue';
 import { PAGE_WIDTH_CLASS } from '@/components/layout/page-width.constants';
-import { Skeleton } from '@/components/ui/skeleton';
 </script>
 
 <template>
@@ -8,23 +8,23 @@ import { Skeleton } from '@/components/ui/skeleton';
     <div role="status" aria-busy="true" class="contents">
       <span class="sr-only">Cargando obra…</span>
       <div class="flex h-6 items-center md:col-span-2">
-        <Skeleton class="h-4 w-24" />
+        <PixelSkeleton class="h-4 w-24" />
       </div>
       <div class="border-2 border-border bg-paper shadow-hard">
-        <Skeleton class="aspect-square w-full" />
+        <PixelSkeleton class="aspect-square w-full" />
       </div>
       <div class="flex min-w-0 flex-col gap-4">
-        <Skeleton class="h-8 w-2/3" />
-        <Skeleton class="h-5 w-full" />
-        <Skeleton class="h-6 w-full" />
-        <Skeleton class="h-6 w-5/6" />
-        <Skeleton class="h-6 w-4/6" />
-        <Skeleton class="h-5 w-1/3" />
-        <Skeleton class="h-8 w-1/3" />
-        <Skeleton class="h-11 w-34" />
+        <PixelSkeleton class="h-8 w-2/3" />
+        <PixelSkeleton class="h-5 w-full" />
+        <PixelSkeleton class="h-6 w-full" />
+        <PixelSkeleton class="h-6 w-5/6" />
+        <PixelSkeleton class="h-6 w-4/6" />
+        <PixelSkeleton class="h-5 w-1/3" />
+        <PixelSkeleton class="h-8 w-1/3" />
+        <PixelSkeleton class="h-11 w-34" />
         <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t-2 border-border bg-cream p-3 md:static md:border-0 md:bg-transparent md:p-0">
-          <Skeleton class="h-12 w-full" />
-          <Skeleton class="mx-auto h-4 w-4/5 md:mx-0" />
+          <PixelSkeleton class="h-12 w-full" />
+          <PixelSkeleton class="mx-auto h-4 w-4/5 md:mx-0" />
         </div>
       </div>
     </div>
