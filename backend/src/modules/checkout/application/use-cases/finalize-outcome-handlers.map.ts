@@ -1,4 +1,4 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { Outcome } from '@/modules/checkout/application/ports/in/finalize-outcome.types';
 import { FinalizeContext } from '@/modules/checkout/application/use-cases/finalize-context.types';
 import { assignCopies } from '@/modules/checkout/domain/copies';

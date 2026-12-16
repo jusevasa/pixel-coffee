@@ -1,8 +1,9 @@
 import { InMemoryCheckoutDb } from '@test/fakes/checkout/in-memory-checkout-db';
-import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
-import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/catalog.constants';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductFilters } from '@/modules/catalog/domain/product-filters';
+import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
+import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/constants/catalog.constants';
+import { ProductAvailability } from '@/modules/catalog/domain/enums/product-availability.enum';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductFilters } from '@/modules/catalog/domain/interfaces/product-filters.interface';
 
 function fold(value: string): string {
   return value
@@ -11,16 +12,18 @@ function fold(value: string): string {
     .toLowerCase();
 }
 
-export class FakeProductRepository implements ProductRepository {
+export class FakeProductReader implements ProductReader {
   constructor(private readonly db: InMemoryCheckoutDb) {}
 
   findMatching(filters: ProductFilters): Promise<ProductRecord[]> {
     const text = filters.text === undefined ? undefined : fold(filters.text);
     const found = [...this.db.products.values()]
       .filter((p) => text === undefined || fold(p.name).includes(text))
-      .filter((p) => filters.availability !== 'available' || p.stock > 0)
+      .filter((p) => filters.availability !== ProductAvailability.Available || p.stock > 0)
       .filter(
-        (p) => filters.availability !== 'low' || (p.stock >= 1 && p.stock <= LOW_STOCK_THRESHOLD),
+        (p) =>
+          filters.availability !== ProductAvailability.Low ||
+          (p.stock >= 1 && p.stock <= LOW_STOCK_THRESHOLD),
       )
       .filter(
         (p) => filters.maxPriceInCents === undefined || p.priceInCents <= filters.maxPriceInCents,

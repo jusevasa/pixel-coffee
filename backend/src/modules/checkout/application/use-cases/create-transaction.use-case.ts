@@ -1,8 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  PRODUCT_REPOSITORY,
-  ProductRepository,
-} from '@/modules/catalog/application/ports/out/product-repository.port';
+import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
 import { CreateTransactionCommand } from '@/modules/checkout/application/ports/in/create-transaction.command';
 import { CreateTransactionInput } from '@/modules/checkout/application/ports/in/create-transaction.input';
 import { CreateTransactionPort } from '@/modules/checkout/application/ports/in/create-transaction.port';
@@ -83,7 +80,7 @@ interface Placed {
 @Injectable()
 export class CreateTransactionUseCase implements CreateTransactionPort {
   constructor(
-    @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
+    private readonly products: ProductReader,
     @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly registry: PaymentGatewayRegistry,
     @Inject(TRANSACTION_READER) private readonly transactions: TransactionReader,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,

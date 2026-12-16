@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 
 export function buildProduct(overrides: Partial<ProductRecord> = {}): ProductRecord {
   return {

@@ -1,8 +1,10 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { GetProductQuery } from '@/modules/catalog/application/queries/get-product.query';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { UseCase } from '@/shared/ports/use-case.port';
 import { AppError } from '@/shared/types/app-error.types';
 import { Result } from '@/shared/types/result.types';
 
-export interface GetProductPort extends UseCase<string, Result<ProductRecord, AppError>> {}
-
-export const GET_PRODUCT_PORT = Symbol('GET_PRODUCT_PORT');
+export abstract class GetProductPort extends UseCase<
+  GetProductQuery,
+  Result<ProductRecord, AppError>
+> {}

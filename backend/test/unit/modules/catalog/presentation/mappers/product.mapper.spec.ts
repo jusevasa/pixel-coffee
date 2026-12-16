@@ -1,5 +1,6 @@
 import { buildProduct } from '@test/support/product.factory';
 import { AppConfig } from '@/config/app-config';
+import { ProductAvailability } from '@/modules/catalog/domain/enums/product-availability.enum';
 import { ProductMapper } from '@/modules/catalog/presentation/mappers/product.mapper';
 
 describe('ProductMapper', () => {
@@ -42,8 +43,16 @@ describe('ProductMapper', () => {
   it('maps q to text and keeps the other filters', () => {
     const mapper = new ProductMapper({ mediaBaseUrl: '/media' } as AppConfig);
     expect(
-      mapper.toFilters({ q: 'tinto', availability: 'low', maxPriceInCents: 7000000 }),
-    ).toStrictEqual({ text: 'tinto', availability: 'low', maxPriceInCents: 7000000 });
+      mapper.toFilters({
+        q: 'tinto',
+        availability: ProductAvailability.Low,
+        maxPriceInCents: 7000000,
+      }),
+    ).toStrictEqual({
+      text: 'tinto',
+      availability: ProductAvailability.Low,
+      maxPriceInCents: 7000000,
+    });
   });
 
   it('leaves out the filters that are not present', () => {

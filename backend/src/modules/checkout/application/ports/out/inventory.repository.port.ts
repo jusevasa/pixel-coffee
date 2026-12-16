@@ -1,4 +1,4 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 
 export interface InventoryRepository {
   lockProducts(productIds: readonly string[]): Promise<ProductRecord[]>;

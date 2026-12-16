@@ -1,18 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { ProductRepository } from '@/modules/catalog/application/ports/out/product-repository.port';
-import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/catalog.constants';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductFilters } from '@/modules/catalog/domain/product-filters';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
-import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
+import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
+import { LOW_STOCK_THRESHOLD } from '@/modules/catalog/domain/constants/catalog.constants';
+import { ProductAvailability } from '@/modules/catalog/domain/enums/product-availability.enum';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductFilters } from '@/modules/catalog/domain/interfaces/product-filters.interface';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
+import { toProductRecord } from '@/modules/catalog/infrastructure/mappers/product-record.mapper';
 
 @Injectable()
-export class TypeOrmProductRepository implements ProductRepository {
-  constructor(
-    @InjectRepository(ProductOrmEntity) private readonly rows: Repository<ProductOrmEntity>,
-  ) {}
+export class TypeOrmProductReader implements ProductReader {
+  constructor(@InjectRepository(ProductEntity) private readonly rows: Repository<ProductEntity>) {}
 
   async findMatching(filters: ProductFilters): Promise<ProductRecord[]> {
     const query = this.rows.createQueryBuilder('product');
@@ -21,10 +20,10 @@ export class TypeOrmProductRepository implements ProductRepository {
         text: filters.text,
       });
     }
-    if (filters.availability === 'available') {
+    if (filters.availability === ProductAvailability.Available) {
       query.andWhere('product.stock > 0');
     }
-    if (filters.availability === 'low') {
+    if (filters.availability === ProductAvailability.Low) {
       query.andWhere('product.stock BETWEEN 1 AND :low', { low: LOW_STOCK_THRESHOLD });
     }
     if (filters.maxPriceInCents !== undefined) {

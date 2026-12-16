@@ -1,8 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  PRODUCT_REPOSITORY,
-  ProductRepository,
-} from '@/modules/catalog/application/ports/out/product-repository.port';
+import { ProductReader } from '@/modules/catalog/application/ports/out/readers/product.reader.port';
 import { Quote } from '@/modules/checkout/application/ports/in/quote';
 import { QuoteInput } from '@/modules/checkout/application/ports/in/quote-input';
 import { QuoteTransactionPort } from '@/modules/checkout/application/ports/in/quote-transaction.port';
@@ -20,7 +17,7 @@ import { andThenAsync, err, ok, validateAll } from '@/shared/utils/result';
 
 @Injectable()
 export class QuoteTransactionUseCase implements QuoteTransactionPort {
-  constructor(@Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository) {}
+  constructor(private readonly products: ProductReader) {}
 
   async execute(input: QuoteInput): Promise<Result<Quote, AppError>> {
     const valid = validateAll({

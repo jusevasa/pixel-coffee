@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { CatalogModule } from '@/modules/catalog/catalog.module';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
 import { CREATE_TRANSACTION_PORT } from '@/modules/checkout/application/ports/in/create-transaction.port';
 import { FINALIZE_TRANSACTION_PORT } from '@/modules/checkout/application/ports/in/finalize-transaction.port';
 import { GET_DELIVERY_OPTIONS_PORT } from '@/modules/checkout/application/ports/in/get-delivery-options.port';
@@ -42,7 +42,7 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
       TransactionItemOrmEntity,
       DeliveryOrmEntity,
       AssignedCopyOrmEntity,
-      ProductOrmEntity,
+      ProductEntity,
     ]),
     CatalogModule,
     PaymentsModule,

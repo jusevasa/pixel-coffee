@@ -1,4 +1,4 @@
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { CustomerRecord } from '@/modules/checkout/domain/records/customer.record';
 import { DeliveryRecord } from '@/modules/checkout/domain/records/delivery.record';
 import { TransactionRecord } from '@/modules/checkout/domain/records/transaction.record';

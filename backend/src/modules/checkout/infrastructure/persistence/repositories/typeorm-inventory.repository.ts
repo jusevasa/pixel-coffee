@@ -1,7 +1,7 @@
 import { EntityManager, In } from 'typeorm';
-import { ProductRecord } from '@/modules/catalog/domain/product';
-import { ProductOrmEntity } from '@/modules/catalog/infrastructure/product.orm-entity';
-import { toProductRecord } from '@/modules/catalog/infrastructure/product-record.mapper';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
+import { ProductEntity } from '@/modules/catalog/infrastructure/entities/product.entity';
+import { toProductRecord } from '@/modules/catalog/infrastructure/mappers/product-record.mapper';
 import { InventoryRepository } from '@/modules/checkout/application/ports/out/inventory.repository.port';
 import { AssignedCopyOrmEntity } from '@/modules/checkout/infrastructure/persistence/entities/assigned-copy.orm-entity';
 
@@ -9,7 +9,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
   constructor(private readonly manager: EntityManager) {}
 
   async lockProducts(productIds: readonly string[]): Promise<ProductRecord[]> {
-    const rows = await this.manager.find(ProductOrmEntity, {
+    const rows = await this.manager.find(ProductEntity, {
       where: { id: In([...productIds]) },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },

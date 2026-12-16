@@ -3,7 +3,7 @@ import { readStock } from '@test/support/checkout-contract/checkout-seed';
 import { describeInventoryRepositoryContract } from '@test/support/checkout-contract/inventory-repository.contract';
 import { makeTypeOrmCheckout } from '@test/support/checkout-contract/make-typeorm-checkout';
 import { buildProduct } from '@test/support/product.factory';
-import { ProductRecord } from '@/modules/catalog/domain/product';
+import { ProductRecord } from '@/modules/catalog/domain/interfaces/product.interface';
 import { ok } from '@/shared/utils/result';
 
 describeInventoryRepositoryContract('TypeOrmInventoryRepository', makeTypeOrmCheckout);

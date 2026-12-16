@@ -27,7 +27,7 @@ const USE_CASE_FOLDER = '/application/use-cases/';
 const CLASS_HEADER = /^export\s+(?:abstract\s+)?class\s[^{]*/m;
 const CONSTRUCTOR = /constructor\s*\([^{]*/g;
 const USE_CASE_TYPE = /:\s*\w*UseCase\b/;
-export const STRUCTURED_ROOTS = ['backend/src/shared/'];
+export const STRUCTURED_ROOTS = ['backend/src/shared/', 'backend/src/modules/catalog/'];
 const UNSTRUCTURED_PREFIXES = ['backend/src/shared/http/'];
 const SUFFIX_FOLDERS = [
   ['ports', '.port.ts'],
